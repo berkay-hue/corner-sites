@@ -4,12 +4,13 @@
 var d=document;
 /* tas6: telefon ve tablet sonucu (<1024). Üst satır: konu + simge düğmeler; ekranın altında tek yapışık çubuk (#li-arac): o anki paylaş
    eylemi, Kopyala, Düzenle, Metni ayarla. Öğeler kopyalanmaz, taşınır: dinleyiciler ve yayın akışı aynı kalır. ≥1024'te, form açılınca ya da
-   sonuç kapanınca hepsi eski yerine döner. Kısa pencerede (≤500) çubuk taslağın altında, akışta kalır. */
+   sonuç kapanınca hepsi eski yerine döner. Kısa pencerede (≤500) çubuk akışta kalır: dar ekranda taslağın altında, yatay
+   telefonda (≥560 genişlik) gönderinin sağında, Paylaş'la birlikte. */
 /* taşınan öğe odağı elinde tutar */
 function tasi(oge,is){var a=d.activeElement,od=a&&a!==d.body&&oge.contains(a);is();if(od&&d.activeElement!==a)a.focus({preventScroll:true})}
 function telKur(sat,gm,sonucAc,Y){
   var $=Y.$,$$=Y.$$,el=Y.el,T=Y.T,simge=Y.simge;
-  var ar=$('#li-arac'),so=$('#d-sonuc'),ur=$('#uret'),yk=window.matchMedia&&window.matchMedia('(min-height:501px)'),yer=[],son=[false,false,false];
+  var ar=$('#li-arac'),so=$('#d-sonuc'),ur=$('#uret'),yk=window.matchMedia&&window.matchMedia('(min-height:501px)'),yt=window.matchMedia&&window.matchMedia('(min-width:560px) and (max-height:500px)'),yer=[],son=[false,false,false];
   if(!ar||!so||!ur||!gm)return null;
   var ye=el('button','btn btn-cizgi btn-kucuk li-konu-yeniden'),yb=el('span','li-konu-bedel'),ge=el('a','btn btn-cizgi btn-kucuk li-konu-gecmis'),ga=T('Geçmiş','History');
   ye.type='button';ye.appendChild(simge(['M20 11a8 8 0 0 0-14.3-4.3L3.5 9M3.5 4v5h5M4 13a8 8 0 0 0 14.3 4.3l2.2-2.3M20.5 20v-5h-5']));ye.appendChild(yb);
@@ -52,7 +53,7 @@ function telKur(sat,gm,sonucAc,Y){
     if(w){ge.removeAttribute('href');ge.setAttribute('role','link');ge.setAttribute('aria-disabled','true')}
     else{ge.href=gh;ge.removeAttribute('role');ge.removeAttribute('aria-disabled')}
     if(u)gotur($('#son-menu[data-grup]')||$('#yeni-taslak'),sat);else geri(function(x){return x.id==='son-menu'||x.id==='yeni-taslak'});
-    if(t)gotur($('#li-arac-paylas'),$('.li-metin'),$('#li-arac-not'));else geri(function(x){return x.id==='li-arac-paylas'});
+    if(t&&!(yt&&yt.matches))gotur($('#li-arac-paylas'),$('.li-metin'),$('#li-arac-not'));else geri(function(x){return x.id==='li-arac-paylas'});
     if(al){gotur(ar,so);cubuk()}else{geri(function(x){return x.matches('.li-yy-bir,.li-yy-gonder,.li-yy-asama')});geri(function(x){return x===ar})}
     ar.toggleAttribute('data-li-alt',al);
     if(al)ar.classList.remove('li-arac--serbest','li-arac--yapisik');
@@ -69,6 +70,7 @@ function telKur(sat,gm,sonucAc,Y){
     else if(!g||g.hidden)iste=false;
   }
   if(yk&&yk.addEventListener)yk.addEventListener('change',esle);
+  if(yt&&yt.addEventListener)yt.addEventListener('change',esle);
   if(gm.addEventListener)gm.addEventListener('change',esle);
   /* yayın kartı, kabuk menüsü ve hesap durumu sonradan gelir. Yalnız yeri değişecek öğe taşınır, döngü olmaz */
   new MutationObserver(function(){if(son[0]){esle();goster()}}).observe(so,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});

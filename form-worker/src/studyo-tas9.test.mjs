@@ -54,3 +54,18 @@ test('tas9 masaüstü: bekleme, sonuç ve taslak sütunu aynı üst paydan başl
   assert.ok(kural(b, 'body[data-ts-sonuc] #icerik #d-sonuc>.st-sonuc-ust').includes('padding:var(--s6) '));
   assert.ok(!/\.li-bk-cubuk\{[^}]*height:\d/.test(CSS), 'kartı ortalamak için verilen sabit boylar kalmadı');
 });
+
+/* ---- yatay telefon ---- */
+const YATAY = '(min-width:560px) and (max-width:1023px) and (max-height:500px)';
+test('tas9 yatay telefon: taslaklar solda, araçlar sağda üst çubuğun altında yapışır; sabit ya da alta yapışık öğe yok', () => {
+  const b = medya(YATAY), arac = kural(b, '#icerik #d-sonuc .li-metin>#li-arac');
+  assert.ok(arac.includes('position:sticky;top:calc(var(--st-ust) + var(--s2));bottom:auto'));
+  assert.ok(kural(b, '#icerik#icerik #d-sonuc>#sekmeler>[role=tab]').includes('position:sticky;top:calc(var(--st-ust) + var(--s2) + var(--lk-once,0)*var(--lk-adim))'));
+  assert.ok(!/position:fixed|(?:^|[;{\s])order:|bottom:0/.test(b), 'görünen sıra belge sırası');
+  assert.ok(b.includes('#li-arac>#li-arac-paylas{display:inline-flex}'), 'Paylaş araçların içinde görünür');
+  assert.ok(kural(b, '#li-arac #li-ton-menu>ul').includes('grid-template-columns:repeat(2,'), 'menü alçak ekrana sığar');
+});
+test('tas9 yatay telefon: sekme yönü ve Paylaş yeri aynı ölçüye bakar', () => {
+  assert.ok(LI.includes("matchMedia('(min-width:1024px),(min-width:560px) and (max-height:500px)')"));
+  assert.ok(TEL.includes("matchMedia('(min-width:560px) and (max-height:500px)')"));
+});

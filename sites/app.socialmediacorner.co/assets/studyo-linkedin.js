@@ -1783,8 +1783,8 @@ function aracIzle(){
 
 function kur(){
   kartBas();gKur();
-  var s=$('#sekmeler'),yn=window.matchMedia&&window.matchMedia('(min-width:1024px)');
-  /* tas3: ≥1024'te taslak şeridi dikey (solda), altında üç sütun; dört ok da çalışır */
+  var s=$('#sekmeler'),yn=window.matchMedia&&window.matchMedia('(min-width:1024px),(min-width:560px) and (max-height:500px)');
+  /* tas3: ≥1024'te ve yatay telefonda taslak şeridi dikey (solda), altında üç sütun; dört ok da çalışır */
   function sekmeYon(){s.setAttribute('aria-orientation',yn&&yn.matches?'vertical':'horizontal')}
   sekmeYon();if(yn&&yn.addEventListener)yn.addEventListener('change',sekmeYon);
   s.addEventListener('keydown',function(e){var n=st.ds.length;if(!n)return;var i=st.i;
