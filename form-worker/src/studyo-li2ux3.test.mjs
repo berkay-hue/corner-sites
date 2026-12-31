@@ -29,7 +29,8 @@ test('DZ-1 CSS: ölçü solda, araçlar sağda tek satır; not ve durum tam geni
   assert.match(CSS, /\.li-metin\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s2\)\}/);
   assert.match(CSS, /\.li-metin>:is\(\.li-kart,\.li-arac-not,\.li-arac-durum\)\{flex:0 0 100%\}/);
   assert.match(CSS, /#icerik #li-olcu\{flex:1 1 0;[^}]*align-items:flex-start;[^}]*text-align:start\}/);
-  assert.match(CSS, /@media \(max-width:860px\)\{\s*\.li-metin>#li-arac,#icerik #li-olcu\{flex:0 0 100%\}/);
+  /* tas6: <1024'te çubuk ya yapışık (ekranın altı) ya da kendi satırında */
+  assert.match(CSS, /\n  #li-arac\{flex:0 0 100%;flex-wrap:wrap;gap:var\(--s2\)\}/);
   assert.ok(!/#li-arac\{[^}]*align-self:center/.test(CSS) && !/li-arac-not\{[^}]*(?:align-self|text-align):center/.test(CSS), 'ortalama kalmadı');
   assert.ok(!CSS.includes('#d-sonuc>.li-arac'), 'eski üst öğe seçicisi kalmadı');
 });
@@ -67,7 +68,7 @@ test('DZ-4: önce ses profili, yoksa hesap adı ve baş harfi, o da yoksa bugün
 /* çubuk 50 px, pay 16 px, pencere 800: yapıştığı yer 734–784 */
 function serbest(ust, onceden, menu, panel) {
   const kls = new Set(onceden ? ['li-arac--serbest'] : []);
-  const a = { offsetHeight: 50, getBoundingClientRect: () => ({ bottom: 0 }), querySelector: (x) => (menu && x === '[aria-expanded="true"]' ? {} : null), classList: { remove: (x) => kls.delete(x), toggle: (x, v) => { if (v) kls.add(x); else kls.delete(x); } } };
+  const a = { hasAttribute: () => false, offsetHeight: 50, getBoundingClientRect: () => ({ bottom: 0 }), querySelector: (x) => (menu && x === '[aria-expanded="true"]' ? {} : null), classList: { remove: (x) => kls.delete(x), toggle: (x, v) => { if (v) kls.add(x); else kls.delete(x); } } };
   const m = ust === null ? { getClientRects: () => [] } : { getClientRects: () => [1], getBoundingClientRect: () => ({ top: ust }) };
   /* tas3: ≥1024'te metin sütunu (#li-panel) kendi içinde kayar; alt sınır o zaman pencere değil sütun */
   const p = panel && { scrollHeight: 900, clientHeight: 500, getBoundingClientRect: () => ({ top: 57, bottom: panel }) };
@@ -92,7 +93,7 @@ test('DZ-8: açık "Metni ayarla" menüsü varken çubuk yer değiştirmez (men�
 });
 test('?v: studyo-linkedin.css f64, .js f59; eski sürüm kalmadı (TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.ok(s.includes('studyo-linkedin.css?v=f68') && s.includes('studyo-linkedin.js?v=f65'), ad);
+    assert.ok(s.includes('studyo-linkedin.css?v=f69') && s.includes('studyo-linkedin.js?v=f66'), ad);
     assert.ok(!/studyo-linkedin\.(?:css\?v=f4[0-4]|js\?v=f4[0-3])\b/.test(s), ad);
   }
 });

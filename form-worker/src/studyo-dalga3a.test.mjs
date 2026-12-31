@@ -78,20 +78,20 @@ test('1: birincil değişirken (paylaşınca) sıra ne olursa olsun gizli kalır
   const y = gozcu(); y.D.activeElement = y.gb; y.bildir([y.gb, true]); assert.ok(y.D.activeElement === y.gb);
 });
 
-test('2: ≤1023 stok fotoğraf en çok 320 px, kırpılmaz; geniş ekran sınırı ayrı (324)', () => {
-  const m = kes(CSS.slice(CSS.lastIndexOf('@media (max-width:1023px){', CSS.indexOf('.li-kart .li-gorsel img{max-height:320px'))), '@media');
-  assert.ok(m.includes('.li-kart .li-gorsel img{max-height:320px;object-fit:contain}'));
+test('2: ≤1023 stok fotoğraf en çok 520 px (tas6: kart boyunca), kırpılmaz; geniş ekran sınırı ayrı (324)', () => {
+  const m = kes(CSS.slice(CSS.lastIndexOf('@media (max-width:1023px){', CSS.indexOf('.li-kart .li-gorsel img{max-height:520px'))), '@media');
+  assert.ok(m.includes('.li-kart .li-gorsel img{max-height:520px;object-fit:contain}'));
   assert.match(CSS, /@media \(min-width:1024px\)\{[^@]*\.li-kart \.li-gorsel img\{max-height:324px;object-fit:contain\}/);
 });
 
-test('2: 360 telefonda çubuk taşmasın: "Metni ayarla"nın yalnız simgesi kalkar', () => {
-  assert.ok(CSS.includes('@media (max-width:374px){#li-ton>.ikon:first-child{display:none}}'));
+test('2: 360 telefonda çubuk taşmasın: (tas6) "Metni ayarla" simge durur, Kopyala yalnız yazı', () => {
+  assert.ok(CSS.includes('@media (max-width:374px){#li-arac[data-li-alt]>#li-kopya>.ikon{display:none}'));
   for (const [ad, s] of SAYFA) assert.match(s, /id="li-ton"[^>]*><svg class="ikon"[^]*?<\/svg><span>/, ad);
 });
 
 test('3: konu satırı yalnız form kapalıyken; düğme hep durur, aria-expanded doğru (sonuç ve hak duvarı)', () => {
   const y = kes(LI.slice(LI.indexOf('\nfunction formKatla(')), 'function yaz(');
-  const i = y.indexOf('me.hidden=a;'); assert.ok(i > 0 && i < y.indexOf('dg.textContent='));
+  const i = y.indexOf('me.hidden=a;'); assert.ok(i > 0 && i < y.indexOf('dy0.textContent='));
   assert.ok(!/dg\.hidden=a\b/.test(y), 'düğme formla birlikte gizlenmez');
   assert.match(y, /aria-expanded/);
   assert.match(CSS, /#form \.li-konu-satir \.li-konu-metin\[hidden\]\{display:none\}/);

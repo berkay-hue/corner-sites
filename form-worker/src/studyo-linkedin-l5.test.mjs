@@ -499,7 +499,7 @@ test('Değişmeyen: planlama sınırları (5 dk–180 gün), saat ipucu (ykux6: 
 
 test('L5 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f68'], ['studyo-linkedin.js', 'f65'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f69'], ['studyo-linkedin.js', 'f66'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }

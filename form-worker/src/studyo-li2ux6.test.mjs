@@ -74,9 +74,9 @@ test('DZ-19: Esc yalnız açıkken küçültür ve odağı düğmeye verir; tık
   assert.match(islev('ekYaz'), /alan\.classList\.remove\('li-ek--tam'\)/, 'yeni medya kısa başlar');
 });
 
-test('DZ-19: telefonda sınır görselde 320 px, videoda 224 px; açıkken kalkar; masaüstü sınırları aynı', () => {
+test('DZ-19: telefonda sınır görselde ve videoda 520 px (tas6: kart boyunca); açıkken kalkar; masaüstü sınırları aynı', () => {
   const dar = CSS.slice(CSS.indexOf('li2ux6 · Ekli medya'));
-  assert.match(dar, /@media \(max-width:520px\)\{\n  \.li-ek:not\(\.li-ek--tam\) \.li-ek-kar img\{max-height:320px\}\n  \.li-ek:not\(\.li-ek--tam\) video\{max-height:224px\}/);
+  assert.match(dar, /@media \(max-width:520px\)\{\n  \.li-ek:not\(\.li-ek--tam\) \.li-ek-kar img\{max-height:520px\}\n  \.li-ek:not\(\.li-ek--tam\) video\{max-height:520px\}/);
   assert.match(dar, /\.li-ek--tam :is\(video,\.li-ek-kar img\)\{max-height:none\}/);
   assert.match(dar, /\.li-ek-tam:not\(\[hidden\]\)\{[^}]*min-height:var\(--dokunma\)/);
   assert.match(CSS, /@media screen and \(max-width:520px\)\{\s*\.li-ek-tam:not\(\[hidden\]\)\{[^}]*z-index:var\(--ck-z-ust\)/, 'düğme yalnız ekranda, z-index token');

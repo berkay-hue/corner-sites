@@ -168,7 +168,7 @@ test('4: "Paylaş ↓" birincil düğme ekrandayken gizlenir, çıkınca döner 
   f(false); assert.ok(!t.atla.hasAttribute('data-kart-ekranda'));
   t.atla.focus(); f(true);
   assert.ok(t.belge.activeElement === t.id('li-yy-h')); assert.equal(t.id('li-yy-h').odakSecenek.preventScroll, true);
-  assert.match(CSS, /#li-arac-paylas\{display:none\}/); assert.match(CSS, /#li-arac-paylas:not\(\[data-kart-ekranda\]\)\{display:inline-flex/);
+  assert.match(CSS, /#li-arac-paylas\{display:none\}/); assert.ok(CSS.includes('#li-arac~#li-arac-paylas[data-kart-ekranda]{display:none}'), 'tas6: çubuk akıştayken gizlenir; yapışıkken asıl düğme hep ekranda, bağlantı karta götürür');
   const e = kur({ gozcu: false }); await bekleN(); assert.ok(!e.atla.hasAttribute('data-kart-ekranda'), 'gözcü yoksa düğme önceki gibi');
 });
 
@@ -250,5 +250,5 @@ test('9: otomatik görsel araması 503 verse de cümlede "(Kod: …)" yok; kod a
 });
 
 test('?v: studyo-linkedin.css, .js ve -yayin.js TR + EN tek sürüm', () => {
-  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f68', 'studyo-linkedin.js?v=f65', 'studyo-linkedin-yayin.js?v=f36']);
+  for (const s of [TR, EN]) assert.deepEqual(s.match(/studyo-linkedin(?:-yayin)?\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f69', 'studyo-linkedin.js?v=f66', 'studyo-linkedin-yayin.js?v=f36']);
 });
