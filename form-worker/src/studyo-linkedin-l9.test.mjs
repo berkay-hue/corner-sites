@@ -253,38 +253,36 @@ test('B2-3 davranış: menüdeki Kısalt/Uzat/ton odağı tetikleyiciye alır, r
   assert.deepEqual(t.cagri[3], ['shorten', null, 'dis', false], 'menü dışındaki data-op kendi düğmesiyle (genel yol aynen)');
 });
 
-test('B2-3 CSS: tek satır (nowrap), --r-dugme, en az --kontrol-k genişlik; ≤420 Kopyala/Düzenle simgesiz + ayraç yok; ≤359 sarar; eski ≤520 kuralları yok', () => {
+test('B2-3 CSS: ≥1024 tek satır (nowrap), --r-dugme, en az --kontrol-k genişlik; (tas6) telefon ölçüsü yapışık çubukta; eski ≤520 kuralları yok', () => {
   assert.match(L9_CSS, /#li-arac\{flex-wrap:nowrap\}/);
   assert.match(L9_CSS, /#li-arac \.btn\{min-width:var\(--kontrol-k\);border-radius:var\(--r-dugme\);white-space:nowrap\}/);
   assert.match(L9_CSS, /#li-tm \.li-ton-bas\{margin:0;padding:var\(--s1\) var\(--s3\) var\(--s0\);font:var\(--t-12-k\);color:var\(--ink2\)\}/);
-  assert.match(L9_CSS, /@media \(max-width:420px\)\{\s*#li-arac \.st-arac-ayr,#li-kopya>\.ikon,#li-duzenle>\.ikon\{display:none\}/);
-  // ≤359: "Paylaş ↓" yalnız simge (ad aria-label'da), ✦ süsü gizli, iç boşluk s1: çubuk sarmaz (toast/odak payı tek satır hesabıyla doğru)
-  assert.match(L9_CSS, /@media \(max-width:359px\)\{\s*#li-arac-paylas>span,#li-ton>\.ikon:first-child\{display:none\}\s*#li-arac \.btn\{padding:0 var\(--s1\)\}\s*\}/);
-  // ≤319: sarar ve çubuk payı iki satır (2 × --kontrol-k + s1 aralık)
-  assert.match(L9_CSS, /@media \(max-width:319px\)\{\s*#li-arac\{flex-wrap:wrap\}\s*html:has\(\.st-onizle\[data-gorunum="sonuc"\]\)\{--li-arac-ust:calc\([^}]*2 \* var\(--kontrol-k\) \+ var\(--s1\)[^}]*\)\}\s*\}/);
-  assert.equal((KURAL_CSS.match(/#li-arac\{flex-wrap:wrap\}/g) || []).length, 1, 'sarma yalnız ≤319');
+  /* tas6: ≤420, ≤359 ve ≤319 daraltmaları kalktı; dar telefonda paylaş ve Kopyala yazı, Düzenle ve Metni ayarla simge (studyo-tas6) */
+  for (const g of [420, 319]) assert.ok(!new RegExp(`@media \\(max-width:${g}px\\)\\{\\s*#li-arac`).test(L9_CSS), g);
+  assert.ok(L9_CSS.includes('@media (max-width:374px){#li-arac[data-li-alt]>#li-kopya>.ikon{display:none}#li-arac[data-li-alt]{column-gap:var(--s1)}}'));
   for (const [ad, s, m] of [['TR', TR, 'Paylaş bölümüne git'], ['EN', EN, 'Share options below']]) assert.ok(s.includes(`id="li-arac-paylas" aria-label="${m}"><span>`), ad);
   assert.ok(!/#li-arac #li-kopya,#li-arac #li-duzenle\{flex:1 1 calc/.test(KURAL_CSS) && !/\.btn\.st-rf/.test(KURAL_CSS) && !/#li-arac #li-ton\{width:100%\}/.test(KURAL_CSS));
 });
 
 /* ---------- B2-2b + C1-6: yapışkan araç çubuğu + Paylaş ↓ ---------- */
-test('B2-2b CSS: ≤860 araç çubuğu alt çubuğun üstüne yapışık (alt çubuk + güvenli alan + çerez + s2); ≥861 eski yapışma; toast ve odak payı çubuğun üstünde', () => {
+test('B2-2b CSS: (tas6) <1024 araç çubuğu alt çubuğun üstünde sabit (alt çubuk + güvenli alan + çerez); ≥861 akıştaki çubuk eski yapışma; toast ve odak payı çubuğun üstünde', () => {
   assert.match(KURAL_CSS, /@media \(min-width:861px\)\{\s*#li-arac\{position:sticky;bottom:calc\(var\(--g2\) \+ var\(--cerez-h,0px\)\);z-index:var\(--ck-z-ust\)\}/);
   assert.ok(!/@media \(min-width:769px\)\{\s*#li-arac\{position:sticky/.test(KURAL_CSS), '769–860 arası alt çubuğun altında kalmaz');
-  const m = L9_CSS.match(/@media \(max-width:860px\)\{([^@]*)\}/)[1];
-  assert.match(m, /#li-arac\{position:sticky;bottom:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\) \+ var\(--s2\)\);z-index:var\(--ck-z-ust\)\}/);
-  // çubuğun üst kenarı tek değişkende; odak payı panel.css formülündeki açık bildirim payını (--toast-h) korur; iki toast da çubuğun üstünde
-  assert.match(m, /html:has\(\.st-onizle\[data-gorunum="sonuc"\]\)\{--li-arac-ust:calc\(var\(--alt-bar\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\) \+ var\(--s2\) \+ var\(--kontrol-k\) \+ 2 \* var\(--s1b\) \+ 2px\);scroll-padding-bottom:calc\(var\(--li-arac-ust\) \+ var\(--toast-h,0px\) \+ var\(--s4\)\)\}/);
-  assert.match(m, /body:has\(\.st-onizle\[data-gorunum="sonuc"\]\) :is\(\.ck-toast-bolge,#toast\)\{bottom:calc\(var\(--li-arac-ust\) \+ var\(--s2\)\)\}/);
+  const DIP = 'calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px)';
+  assert.ok(L9_CSS.includes(`.st-onizle[data-gorunum="sonuc"]{--li-dip:${DIP})}`));
+  assert.match(L9_CSS, /#icerik#icerik #li-arac\[data-li-alt\]\{position:fixed;inset:auto 0 var\(--li-dip\);z-index:var\(--ck-z-yapiskan\)/);
+  // çubuğun üst kenarı tek değişkende (52 + 2 × 8 + 1 = 69 px); odak payı açık bildirim payını (--toast-h) korur; iki toast da çubuğun üstünde
+  assert.ok(L9_CSS.includes(`:root:has(#li-arac[data-li-alt]){--li-arac-ust:${DIP} + var(--li-arac-boy,69px));scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}`));
+  assert.ok(L9_CSS.includes('body:has(#li-arac[data-li-alt]) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}'));
   assert.match(oku('assets/panel.css'), /html:root\{scroll-padding-bottom:calc\([^}]*var\(--toast-h,0px\)/, 'panel.css formülü (ezilen) --toast-h taşır');
   // st.css A7 kalıbı (yapışkan gönder) aynen; kalıp li.css'te kopyalandı
   assert.ok(ST.includes('.st-gonder[data-ck-sabit]{--ck-alt-ortu:var(--alt-bar);padding-bottom:calc(var(--s3) + var(--ck-alt-ortu,0px) + env(safe-area-inset-bottom,0px))!important}'));
 });
 
-test('C1-6 CSS: "Paylaş ↓" varsayılan gizli; yalnız ≤768 ve Yayınla kartı görünürken, satırın sağında; kartın kaydırma payı üst çubuğun altında', () => {
+test('C1-6 CSS: "Paylaş ↓" varsayılan gizli; (tas6) <1024 ve Yayınla kartı görünürken, satırın sağında; kartın kaydırma payı üst çubuğun altında', () => {
   assert.match(L9_CSS, /#li-arac-paylas\{display:none\}/);
-  const m = L9_CSS.match(/@media \(max-width:768px\)\{([^@]*)\}/)[1];
-  assert.match(m, /#d-sonuc:has\(>\.li-yayin:not\(\[hidden\]\)\) #li-arac-paylas:not\(\[data-kart-ekranda\]\)\{display:inline-flex;margin-inline-start:auto\}/);
+  const m = L9_CSS.slice(L9_CSS.indexOf('#icerik#icerik #form:has([data-li-ust])'));
+  assert.ok(m.includes('.li-metin>#li-arac-paylas{display:inline-flex;') && m.includes('#d-sonuc:not(:has(>.li-yayin:not([hidden]))) #li-arac-paylas,'));
   assert.match(m, /#li-yayin\{scroll-margin-top:calc\(var\(--st-ust\) \+ var\(--s2\)\)\}/);
 });
 
@@ -437,8 +435,8 @@ test('L9 değişmeyen: kabuk #uret mantığı/metni, refine istemi, saklama ve g
 
 test('L9 ?v: studyo-linkedin.css f64, .js f59, -yayin.js f30 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.equal(s.split('/assets/studyo-linkedin.css?v=f68"').length - 1, 1, ad);
-    assert.equal(s.split('/assets/studyo-linkedin.js?v=f65"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.css?v=f70"').length - 1, 1, ad);
+    assert.equal(s.split('/assets/studyo-linkedin.js?v=f67"').length - 1, 1, ad);
     assert.equal(s.split('/assets/studyo-linkedin-yayin.js?v=f36"').length - 1, 1, ad);
     assert.ok(!/studyo-linkedin\.css\?v=f(29|30|31)"|studyo-linkedin\.js\?v=f(30|31|32)"|studyo-linkedin-yayin\.js\?v=f(14|15|16|17)"/.test(s), ad);
   }

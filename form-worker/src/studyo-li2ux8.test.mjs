@@ -99,7 +99,7 @@ test('1.1) CSS: özet kesilmez, sığmazsa alt satıra iner', () => {
 function duvar(en, deger) {
   const { oge, D, MO, tetik } = dom();
   const bas = oge(), db = oge(), gm = oge({ matches: false }), form = oge({ querySelector: (x) => (x === '.st-sayfa-bas' ? bas : null) }), du = oge({ hidden: true }), ko = oge({ value: deger }), sy = oge();
-  vm.runInNewContext(govde('formKatla') + '\nformKatla();', { $: (x) => ({ '#form': form, '#d-duvar': du, '#konu': ko, '#konu-sayac': sy, '#duvar-baslik': db })[x] || null, SAF, EN: en, T: (t, e) => (en ? e : t), d: D, window: { MutationObserver: MO, matchMedia: (q) => (gm.q = q, gm) }, MutationObserver: MO, setTimeout: (f) => f(), el: (t, c) => oge({ t, className: c }) });
+  vm.runInNewContext(govde('formKatla') + '\nformKatla();', { $: (x) => ({ '#form': form, '#d-duvar': du, '#konu': ko, '#konu-sayac': sy, '#duvar-baslik': db })[x] || null, SAF, EN: en, T: (t, e) => (en ? e : t), d: D, window: { MutationObserver: MO, matchMedia: (q) => (gm.q = q, gm) }, MutationObserver: MO, setTimeout: (f) => f(), el: (t, c) => oge({ t, className: c }), simge: () => oge(), telKur: () => null });
   const satir = bas.c[0];
   return { bas, db, gm, form, ko, D, satir, me: satir.c[0], dg: satir.c[1], ac(h) { du.hidden = !h; tetik(du); }, sayac() { tetik(sy); } };
 }
@@ -108,11 +108,11 @@ test('7.1) satır konuyu söyler, düğme formu açar kapar (TR + EN)', () => {
   assert.equal(x.bas.c.length, 1); assert.equal(x.me.textContent, 'Konun duruyor: Sepet terkini azalt');
   assert.deepEqual([x.dg.t, x.dg.type, x.dg.a['aria-controls'], x.dg.a['aria-describedby']], ['button', 'button', 'form', 'duvar-baslik']);
   assert.ok(x.dg.className.split(' ').includes('btn') && !/birincil|amber/.test(x.dg.className));
-  assert.deepEqual([x.dg.textContent, x.dg.a['aria-expanded']], ['Formu göster', 'false']);
-  x.dg.olay('click'); assert.ok(x.form.hasAttribute('data-form-acik')); assert.deepEqual([x.dg.textContent, x.dg.a['aria-expanded']], ['Formu gizle', 'true']);
+  assert.deepEqual([x.dg.c[1].textContent, x.dg.a['aria-expanded']], ['Formu göster', 'false']);
+  x.dg.olay('click'); assert.ok(x.form.hasAttribute('data-form-acik')); assert.deepEqual([x.dg.c[1].textContent, x.dg.a['aria-expanded']], ['Formu gizle', 'true']);
   x.dg.olay('click'); assert.ok(!x.form.hasAttribute('data-form-acik'));
   assert.deepEqual([duvar(false, '').me.textContent, duvar(true, '').me.textContent, duvar(true, 'Cart').me.textContent], ['Konu formu burada duruyor.', 'Your topic form is right here.', 'Your topic: Cart']);
-  assert.equal(duvar(true, '').dg.textContent, 'Show form');
+  assert.equal(duvar(true, '').dg.c[1].textContent, 'Show form');
 });
 test('7.1) duvar kalkınca form açılır, konu aynen durur, odak satırdaysa konuya geçer; kodla yazılan konu satırda yenilenir', () => {
   const x = duvar(false, 'Konu'); x.ac(true); x.dg.olay('click'); x.dg.focus(); x.ac(false);
@@ -152,5 +152,5 @@ test('kurulum: iki iş de kur() içinde, l10Kur’dan sonra, birer kez; satır i
   for (const f of ['sesGrupYaz', 'sesNotAc', 'sesGrupKur', 'formKatla']) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde(f)), f);
 });
 test('?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eskisi yok)', () => {
-  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f68', 'studyo-linkedin.js?v=f65'], ad); }
+  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f70', 'studyo-linkedin.js?v=f67'], ad); }
 });

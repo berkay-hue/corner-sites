@@ -101,7 +101,7 @@ const V = {
   "studyo-kurgu.js": ["f102", "f103", "f104"],
   "studyo-kuyruk.js": ["f52", "f53", "f54"],
   "studyo-linkedin-yayin.js": ["f34", "f35", "f36"],
-  "studyo-linkedin.js": ["f63", "f64", "f65"],
+  "studyo-linkedin.js": ["f65", "f66", "f67"],
   "ust-hesap.js": ["f56", "f57", "f58"],
   "varlik.js": ["f1", "f2", "f3"],
   "varlik-kit.js": ["f9", "f10", "f11"],

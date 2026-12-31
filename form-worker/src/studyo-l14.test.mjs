@@ -370,7 +370,7 @@ test("L3 notu CSS: kalıcı bildirim varken #icerik alt boşluğu bildirim payı
   const sec = 'html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:calc(var(--ck-s16) + var(--cerez-h,0px) + var(--ck-toast-pay,0px) + var(--s2))}';
   assert.ok(LICSS.includes(sec));
   assert.ok(LICSS.includes('html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--ck-s8) + var(--ck-toast-pay,0px) + var(--s2))}'));
-  assert.ok(LICSS.includes('html:has(.st-onizle[data-gorunum="sonuc"]):has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:calc(var(--li-arac-ust) + var(--s2) + var(--ck-toast-pay,0px) + var(--s2))}'));
+  assert.ok(LICSS.includes('body:has(#li-arac[data-li-alt]) #icerik{padding-bottom:calc(var(--li-arac-ust) + var(--ck-toast-pay,0px) + var(--s4))}'));
 });
 
 /* ---- ?v ---- */
@@ -382,8 +382,8 @@ test("?v: studyo-kabuk.js f46 her HTML'de; studyo-linkedin.js f59/.css f64 TR + 
   for (const p of html) {
     const h = oku(p);
     for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f82", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f65", p); say.li++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f68", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.js?v=f67", p); say.li++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f70", p); say.licss++; }
   }
   assert.deepEqual(say, { kabuk: 20, li: 2, licss: 2 });
 });
