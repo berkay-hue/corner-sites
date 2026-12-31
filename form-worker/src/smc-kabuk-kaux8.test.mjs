@@ -270,11 +270,11 @@ test("6) sayfa başına kabuk isteği 2, çift istek 0: hesap (GK me+quota → J
 
 /* ================= 7) HTML, CSP, metin ================= */
 const HTML = (() => { const l = []; const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) l.push(p); } }; gez(""); return l; })();
-test("7a) HTML: kapı <head>'de ilk betik (tema-boot/theme.js'ten önce), kabuk betiklerinden önce; hesap sayfaları (smc-hesap.js, 22) ve Stüdyo (studyo-kabuk.js, 18) \"me quota\"", () => {
+test("7a) HTML: kapı <head>'de ilk betik (tema-boot/theme.js'ten önce), kabuk betiklerinden önce; hesap sayfaları (smc-hesap.js, 24) ve Stüdyo (studyo-kabuk.js, 18) \"me quota\"", () => {
   const say = { hesap: 0, studyo: 0 };
   for (const p of HTML) {
     const h = oku(p); if (!h.includes("giris-kapisi.js")) continue;
-    const m = h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g12" data-erken="(me quota)( paylas)?"><\/script>/); assert.ok(m, p); assert.equal(!!m[2], h.includes("/assets/studyo-kabuk.js?v=") && h.includes("id=\"hak\""), p + ": paylaşım AI Video ve hak hapı olan Stüdyo sayfalarında (kaux8d)");
+    const m = h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g13" data-erken="(me quota)( paylas)?"><\/script>/); assert.ok(m, p); assert.equal(!!m[2], h.includes("/assets/studyo-kabuk.js?v=") && h.includes("id=\"hak\""), p + ": paylaşım AI Video ve hak hapı olan Stüdyo sayfalarında (kaux8d)");
     const hs = h.includes("/assets/smc-hesap.js?v="), st = h.includes("/assets/studyo-kabuk.js?v=");
     assert.ok(hs !== st, p + ": tek kabuk türü");
     say[hs ? "hesap" : "studyo"]++;
@@ -283,7 +283,7 @@ test("7a) HTML: kapı <head>'de ilk betik (tema-boot/theme.js'ten önce), kabuk 
     assert.ok(h.indexOf('<meta name="api-base"') >= 0 && h.indexOf('<meta name="api-base"') < i, p + ": api-base kapıdan önce");
     for (const f of ["smc-hesap.js", "ust-hesap.js", "hak-cip.js", "studyo-kabuk.js"]) { const k = h.indexOf("/assets/" + f); if (k >= 0) assert.ok(i < k, p + " " + f); }
   }
-  assert.deepEqual(say, { hesap: 22, studyo: 18 });
+  assert.deepEqual(say, { hesap: 24, studyo: 18 });
 });
 
 test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi betiğe izin vermez (unsafe-inline/nonce/hash yok); kapı dış dosya; kaux8 dilimleri metin eklemez; kapı metin yazmaz", () => {
@@ -310,12 +310,12 @@ test("7b) CSP kuralı: connect-src API kökenini içerir, script-src satır içi
 
 /* ================= 8) ?v ================= */
 test("8) ?v: kapı ve kabuk betikleri tüm yükleyicilerde tek sürüm (TR + EN); eski yok", () => {
-  const V = { "giris-kapisi.js": ["g12", 40], "smc-hesap.js": ["f121", 33], "ust-hesap.js": ["f58", 43], "hak-cip.js": ["f47", 41], "studyo-kabuk.js": ["f82", 20] };
+  const V = { "giris-kapisi.js": ["g13", 42], "smc-hesap.js": ["f122", 35], "ust-hesap.js": ["f59", 45], "hak-cip.js": ["f47", 43], "studyo-kabuk.js": ["f82", 20] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g"); let say = 0;
     for (const p of HTML) for (const m of oku(p).matchAll(re)) { assert.equal(m[1], v, p + " " + f); say++; }
     assert.equal(say, n, f);
   }
   for (const [p, en] of [["genel-bakis.html", "en/overview.html"], ["index.html", "en/index.html"], ["kutuphane.html", "en/library.html"], ["ai-video.html", "en/ai-video.html"], ["hesap/ayarlar.html", "en/hesap/settings.html"]])
-    for (const x of [p, en]) assert.match(oku(x), /\/assets\/giris-kapisi\.js\?v=g12" data-erken="me quota( paylas)?"/, x);
+    for (const x of [p, en]) assert.match(oku(x), /\/assets\/giris-kapisi\.js\?v=g13" data-erken="me quota( paylas)?"/, x);
 });

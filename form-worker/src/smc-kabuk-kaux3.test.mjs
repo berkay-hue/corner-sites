@@ -101,7 +101,7 @@ test("1c) CSS + HTML: kopya görünmez; boş menü başı çizilmez; [data-oturu
   gez("");
   let n = 0;
   for (const p of html) for (const m of oku(p).matchAll(/<div class="st-hesap-k"[^>]*data-oturum[^>]*>/g)) { assert.ok(/ hidden>$/.test(m[0]), p); n++; }
-  assert.equal(n, 23);
+  assert.equal(n, 25);
   assert.ok(PJ.includes("var o=d.body&&d.body.hasAttribute('data-korumali')?d.querySelector('.st-ust [data-oturum]')||d.querySelector('[data-oturum]'):null;"));
   assert.ok(PJ.includes("var bak=function(){if(!o.hidden||(mesgul&&ic.getAttribute('aria-busy')!=='true'))bitir()};"));
   /* çıkış hata ekranında da aynı yol: POST /auth/logout → girişe replace */
@@ -366,7 +366,7 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "ust-hesap.js": ["f58", 43], "smc-hesap.js": ["f121", 33], "hak-cip.js": ["f47", 41], "studyo.css": ["f62", 53] };
+  const V = { "ust-hesap.js": ["f59", 45], "smc-hesap.js": ["f122", 35], "hak-cip.js": ["f47", 43], "studyo.css": ["f62", 55] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -374,5 +374,5 @@ test("7) ?v: ust-hesap.js f41 (43), smc-hesap.js f107 (33), hak-cip.js f33 (41),
     assert.equal(say, n, f);
   }
   for (const x of ["genel-bakis.html", "en/overview.html", "index.html", "en/index.html", "video.html", "en/video.html"])
-    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f58" defer') && oku(x).includes('/assets/hak-cip.js?v=f47" defer') && oku(x).includes('/assets/studyo.css?v=f62"'), x);
+    assert.ok(oku(x).includes('/assets/ust-hesap.js?v=f59" defer') && oku(x).includes('/assets/hak-cip.js?v=f47" defer') && oku(x).includes('/assets/studyo.css?v=f62"'), x);
 });

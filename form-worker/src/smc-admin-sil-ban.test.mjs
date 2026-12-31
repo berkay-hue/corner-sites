@@ -306,24 +306,24 @@ test("yan menü: her app sayfasında Otomasyon/Automate grubunda Chatbot bağlan
 // hidden gelir (kendi sayfasında görünür + etkin), ayrıntısı smc-aivideo-on.test.mjs'te.
 // 21.12 E1a: Oluştur'da AI Video'nun ardından Editör (/editor, /en/editor; 39 sayfa), aynı hidden deseni (data-editor); ayrıntı smc-editor-e1a-istemci.test.mjs.
 // 21.12 K2: Marka'da Bağlı hesaplar'ın ardından Kütüphane (/kutuphane, /en/library; 37 sayfa), aynı hidden deseni; ayrıntı smc-kutuphane-on.test.mjs.
-test("yan menü: 39 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, Diğer araçlar katlanır, en çok bir etkin sayfa, teklif kartı yok", () => {
+test("yan menü: 41 sayfada aynı dört grup (Çalışma alanı başta), aynı sırada aynı bağlantılar, Diğer araçlar katlanır, en çok bir etkin sayfa, teklif kartı yok", () => {
   const site = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
-  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "ai-video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "kutuphane", "editor", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum"];
-  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/ai-video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/library", "en/editor", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup"];
-  assert.equal(TR.length + EN.length, 39);
+  const TR = ["genel-bakis", "index", "instagram-aciklama-uretici", "reels-kanca-uretici", "video", "ai-video", "gorsel", "blog", "blog-otomatik", "seo-analizi", "yayin-kuyrugu", "chatbot", "rakip-radari", "kutuphane", "editor", "hesap/admin", "hesap/ayarlar", "hesap/baglantilar", "hesap/gecmis", "hesap/kurulum", "rehber"];
+  const EN = ["en/overview", "en/index", "en/instagram-caption-generator", "en/reels-hook-generator", "en/video", "en/ai-video", "en/visual", "en/blog", "en/blog-autopilot", "en/seo-analysis", "en/publish-queue", "en/chatbot", "en/competitor-radar", "en/library", "en/editor", "en/hesap/settings", "en/hesap/connections", "en/hesap/history", "en/hesap/setup", "en/guide"];
+  assert.equal(TR.length + EN.length, 41);
   // Ayarlar ve Yönetim kullanıcı menüsünde: bu sayfalarda yan menüde etkin öğe olmaz.
   const MENUDE = new Set(["hesap/admin", "hesap/ayarlar", "en/hesap/settings"]);
   const ANAHTAR = ["calisma", "olustur", "otomasyon", "marka"];
   const BEKLENEN = {
     tr: {
       ad: ["Çalışma alanı", "Oluştur", "Otomasyon", "Marka"],
-      href: [["/genel-bakis", "/hesap/gecmis"], ["/", "/video", "/ai-video", "/editor", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar", "/kutuphane"]],
+      href: [["/genel-bakis", "/hesap/gecmis", "/rehber"], ["/", "/video", "/ai-video", "/editor", "/gorsel", "/blog", "/instagram-aciklama-uretici", "/reels-kanca-uretici", "/seo-analizi"], ["/blog-otomatik", "/yayin-kuyrugu", "/chatbot", "/rakip-radari"], ["/hesap/kurulum", "/hesap/baglantilar", "/kutuphane"]],
       menu: "Ana menü",
       diger: "Diğer araçlar",
     },
     en: {
       ad: ["Workspace", "Create", "Automate", "Brand"],
-      href: [["/en/overview", "/en/hesap/history"], ["/en/", "/en/video", "/en/ai-video", "/en/editor", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections", "/en/library"]],
+      href: [["/en/overview", "/en/hesap/history", "/en/guide"], ["/en/", "/en/video", "/en/ai-video", "/en/editor", "/en/visual", "/en/blog", "/en/instagram-caption-generator", "/en/reels-hook-generator", "/en/seo-analysis"], ["/en/blog-autopilot", "/en/publish-queue", "/en/chatbot", "/en/competitor-radar"], ["/en/hesap/setup", "/en/hesap/connections", "/en/library"]],
       menu: "Main menu",
       diger: "More tools",
     },

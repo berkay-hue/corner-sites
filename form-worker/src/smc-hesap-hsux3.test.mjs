@@ -358,10 +358,10 @@ test("?v: smc-hesap.js f103 (33; hsux7), studyo-auth.css f18 (16; hsux8) TR + EN
   const say = { j: 0, sa: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f121" defer><\/script>/g) || []).length;
+    say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f122" defer><\/script>/g) || []).length;
     say.sa += (h.match(/<link rel="stylesheet" href="\/assets\/studyo-auth\.css\?v=f18">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[5-9]|9[0-3])"|studyo-auth\.css\?v=f1[4-7]"/.test(h), p);
   }
-  assert.deepEqual(say, { j: 33, sa: 16 });
+  assert.deepEqual(say, { j: 35, sa: 16 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f10','hesap-ayar\.js':'f18','hesap-kurulum\.js':'f7'\}/);
 });

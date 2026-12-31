@@ -71,6 +71,7 @@ function jKur({ yerel = {}, oturum = {}, yol = "/hesap/kurulum", dil = "tr" } = 
     dilim(J, "function tokenYaz(tok,kalici){", "\n"),
     dilim(J, "var HESAP_VAR=", "\n"),
     dilim(J, "function hesapIsaret(v){", "\n"),
+    dilim(J, "var R_TASLAK=", "\n"),
     dilim(J, "function girisYolu(){", "\n"),
     dilim(J, "var YEREL_ON=", "\n"),
     dilim(J, "function yerelTemizle(){", "deleteDatabase('smc-aivideo-taslak')}catch(e){}}"),
@@ -320,12 +321,12 @@ test("?v: smc-hesap.js f103 (33; hsux7), ust-hesap.js f37 (43), giris-kapisi.js 
   const say = { j: 0, uh: 0, gk: 0 };
   for (const p of html) {
     const h = oku(p);
-    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f121" defer/g) || []).length;
-    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f58"/g) || []).length;
-    say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g12" data-erken="me( quota( paylas)?)?"><\/script>/g) || []).length;
+    say.j += (h.match(/\/assets\/smc-hesap\.js\?v=f122" defer/g) || []).length;
+    say.uh += (h.match(/\/assets\/ust-hesap\.js\?v=f59"/g) || []).length;
+    say.gk += (h.match(/<script src="\/assets\/giris-kapisi\.js\?v=g13" data-erken="me( quota( paylas)?)?"><\/script>/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(8[3-9]|9[0-3])"|ust-hesap\.js\?v=f3[456]"|giris-kapisi\.js(\?v=g1)?"/.test(h), p);
-    if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g12") < h.indexOf("</head>"), p + ": kapı <head>'de");
+    if (h.includes("giris-kapisi.js")) assert.ok(h.indexOf("giris-kapisi.js?v=g13") < h.indexOf("</head>"), p + ": kapı <head>'de");
   }
-  assert.deepEqual(say, { j: 33, uh: 43, gk: 40 });
+  assert.deepEqual(say, { j: 35, uh: 45, gk: 42 });
   assert.match(J, /var MV=\{'hesap-giris\.js':'f10','hesap-ayar\.js':'f18','hesap-kurulum\.js':'f7'\}/);
 });

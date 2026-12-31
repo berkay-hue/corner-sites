@@ -356,5 +356,5 @@ test("?v: studyo-kabuk.js f46 her stüdyo HTML'sinde (20), studyo.css f42 (53; g
     }
   };
   gez("");
-  assert.deepEqual(say, { kabuk: 20, css: 53 });
+  assert.deepEqual(say, { kabuk: 20, css: 55 });
 });

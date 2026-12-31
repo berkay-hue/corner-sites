@@ -1,5 +1,5 @@
 // node --test src/smc-kabuk-gbux12.test.mjs — gbux12 kabuk: üst çubukta "Ara" düğmesi ve kbd (gbux/YOL.md §1 gbux12; HZ-4.1). Ağ yok.
-// 1) HTML: raylı 41 sayfanın .st-ust-orta'sında ray düğmesinden hemen sonra kitin .ck-ara düğmesi (BL §2): ikon + "Sayfa ya da araç ara"
+// 1) HTML: raylı 43 sayfanın .st-ust-orta'sında ray düğmesinden hemen sonra kitin .ck-ara düğmesi (BL §2): ikon + "Sayfa ya da araç ara"
 //    (EN "Search pages or tools") + <kbd>/</kbd>, aria-keyshortcuts="/", aria-haspopup="dialog", ad aria-label'da (görünür metinle aynı).
 //    Kütüphane ve İçerik geçmişi (TR + EN): "/" sayfa araması (#981, igux8) olduğu için kbd ve kısayol Ctrl/⌘K (data-kisayol="k").
 //    Raysız sayfalarda düğme yok.
@@ -31,8 +31,8 @@ const IK = '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="
 /* ---------- 1) üst çubuk HTML ---------- */
 /* "/" sayfa araması olan sayfalar: Kütüphane (varlik-sayfa.js, #981) ve İçerik geçmişi (smc-hesap.js igux8) — Ara düğmesi Ctrl/⌘K bildirir */
 const SAYFA_ARA = ["kutuphane.html", "en/library.html", "hesap/gecmis.html", "en/hesap/history.html"];
-test("raylı 41 sayfa: .st-ust-orta = ray düğmesi + Ara (kit .ck-ara); TR/EN ad, kbd /, aria-keyshortcuts /, aria-haspopup dialog", () => {
-  assert.equal(rayli.length, 41);
+test("raylı 43 sayfa: .st-ust-orta = ray düğmesi + Ara (kit .ck-ara); TR/EN ad, kbd /, aria-keyshortcuts /, aria-haspopup dialog", () => {
+  assert.equal(rayli.length, 43);
   for (const p of rayli) {
     const h = oku(p), en = p.startsWith("en/"), kut = SAYFA_ARA.includes(p);
     const ad = en ? "Search pages or tools" : "Sayfa ya da araç ara";
@@ -196,7 +196,7 @@ test("ust-hesap.js gbux12 bölümü: satır içi stil ve HTML dizesi yok", () =>
 
 /* ---------- 5) ?v ---------- */
 test("?v: ust-hesap.js f34 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (12); eski sürüm yok", () => {
-  const V = { "ust-hesap.js": "f58", "studyo.css": "f62", "smc-hesap.css": "f75" }, say = {};
+  const V = { "ust-hesap.js": "f59", "studyo.css": "f62", "smc-hesap.css": "f75" }, say = {};
   for (const p of html) {
     const h = oku(p);
     for (const [f, v] of Object.entries(V)) {
@@ -206,5 +206,5 @@ test("?v: ust-hesap.js f34 (43 sayfa), studyo.css f42 (53), smc-hesap.css f59 (1
       say[f] = (say[f] || 0) + 1;
     }
   }
-  assert.deepEqual(say, { "ust-hesap.js": 43, "studyo.css": 53, "smc-hesap.css": 12 });
+  assert.deepEqual(say, { "ust-hesap.js": 45, "studyo.css": 55, "smc-hesap.css": 12 });
 });

@@ -120,7 +120,7 @@ for (const en of [false, true]) {
      çıkardığı için ön seçim yapılmaz: Enter sayfadan çıkarmaz, tema değiştirmez (gbux11 kuralının özü korunur) */
   test(`${L} boş sorgu: gruplar Sayfalar → Buradasınız (ayar satırları yok); birincil yoksa ön seçim yok, Enter sayfadan çıkarmaz`, async () => {
     const P = await paletKur({ en });
-    assert.equal(P.ctx.istenen.join(" "), "palet-veri.js f11");
+    assert.equal(P.ctx.istenen.join(" "), "palet-veri.js f12");
     assert.deepEqual(P.gruplar(), en ? ["Pages", "You are here"] : ["Sayfalar", "Buradasınız"]);
     assert.equal(P.secili(), undefined);
     assert.equal(P.q.getAttribute("aria-activedescendant"), null);
@@ -248,15 +248,15 @@ test("ust-hesap.js: açık modal (mobil ray, çekmece) varken \"/\" ve Ctrl/⌘K
 
 /* ---------- 4) ?v ---------- */
 test("?v zinciri: palet-veri f11 → palet.js f27 → ust-hesap.js f45 (kaux6); panel.css f20 → panel.js f22 → theme.js f22; eski sürüm yok", () => {
-  assert.ok(PV.includes("ckModulAl('palet-veri.js','f11')"));
-  assert.ok(PL.includes("Y('palet-veri.js','f11')") && PL.includes("ckModulAl('palet.js','f29')") && PL.includes("ckModulAl('palet-veri.js','f11')"));
-  assert.ok(UH.includes("Y('palet.js','f29'):import('/assets/palet.js?v=f29')"));
-  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f29';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f11';"));
+  assert.ok(PV.includes("ckModulAl('palet-veri.js','f12')"));
+  assert.ok(PL.includes("Y('palet-veri.js','f12')") && PL.includes("ckModulAl('palet.js','f30')") && PL.includes("ckModulAl('palet-veri.js','f12')"));
+  assert.ok(UH.includes("Y('palet.js','f30'):import('/assets/palet.js?v=f30')"));
+  assert.ok(UH.includes("if(!Y.MOD_V['palet.js'])Y.MOD_V['palet.js']='f30';if(!Y.MOD_V['palet-veri.js'])Y.MOD_V['palet-veri.js']='f12';"));
   assert.ok(!/'palet\.js','f2[12]'|palet\.js\?v=f2[12]\b|'palet-veri\.js'\]='f[78]'/.test(UH + PL));
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "panel.css": "f22", "panel.js": "f30", "theme.js": "f30", "ust-hesap.js": "f58" }, say = {};
+  const V = { "panel.css": "f22", "panel.js": "f30", "theme.js": "f30", "ust-hesap.js": "f59" }, say = {};
   /* kabukek1: eşlik geri geldi — panel.js'teki panel.css yedeği ve theme.js'teki panel.js yedeği HTML'lerin bağladığı sürümle aynı */
   assert.deepEqual(PJ.match(/\/assets\/panel\.css\?v=[a-z0-9]+/g), ["/assets/panel.css?v=" + V["panel.css"]]);
   assert.deepEqual(TEMA.match(/\/assets\/panel\.js\?v=[a-z0-9]+/g), ["/assets/panel.js?v=" + V["panel.js"]]);
@@ -269,6 +269,6 @@ test("?v zinciri: palet-veri f11 → palet.js f27 → ust-hesap.js f45 (kaux6); 
       say[f] = (say[f] || 0) + 1;
     }
   }
-  assert.deepEqual(say, { "panel.css": 59, "panel.js": 59, "theme.js": 59, "ust-hesap.js": 43 });
+  assert.deepEqual(say, { "panel.css": 61, "panel.js": 61, "theme.js": 61, "ust-hesap.js": 45 });
   assert.ok(html.includes("genel-bakis.html") && html.includes("en/overview.html"));
 });
