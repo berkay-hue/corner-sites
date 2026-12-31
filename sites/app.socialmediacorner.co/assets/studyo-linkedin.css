@@ -1078,14 +1078,14 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   .li-bk-yazi{padding-top:var(--s2)}
 }
 /* durum bloğu sonuçtaki yapışık çubuğun yerinde ve boyunda; söz uzarsa yukarı büyür, kart oynamaz */
-@media (max-width:1023px) and (min-height:501px){
+@media (max-width:1023px) and (min-height:361px){
   .li-bk-cubuk{position:fixed;inset:auto 0 var(--li-dip);z-index:var(--ck-z-yapiskan);margin:0;padding:0 max(var(--s4),calc(50% - var(--lk-cubuk-yari))) var(--s2);border-top:1px solid var(--line);background:var(--bg)}
   .li-bk-cubuk .st-ilerleme{position:absolute;inset:-1px 0 auto}
   :root:has(#d-yuk:not([hidden])){--li-arac-ust:calc(var(--li-alt-bar,var(--alt-bar)) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + 69px);scroll-padding-bottom:calc(var(--li-arac-ust) + var(--toast-h,0px) + var(--s4))}
   body:has(#d-yuk:not([hidden])) :is(.ck-toast-bolge,#toast){bottom:calc(var(--li-arac-ust) + var(--s2))}
   body:has(#d-yuk:not([hidden])) #icerik{padding-bottom:calc(var(--li-arac-ust) + var(--ck-toast-pay,0px) + var(--s4))}
 }
-@media (min-width:861px) and (max-width:1023px) and (min-height:501px){.li-bk-cubuk{left:var(--kb-ray)}}
+@media (min-width:861px) and (max-width:1023px) and (min-height:361px){.li-bk-cubuk{left:var(--kb-ray)}}
 @media (max-width:359px){#icerik #d-yuk:not([hidden]){--bk-ust:40px}}
 @media (prefers-reduced-motion:no-preference){
   .li-bk-govde i::after{--bk-hiz:calc(4*var(--sure-1000));animation:li-bk-yaz var(--bk-hiz) var(--bk-gec,0s) linear forwards}

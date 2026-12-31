@@ -55,8 +55,8 @@ test('tas7 §7.5 Vazgeç en az 44/52 px ve amber değil; pasif üretme düğmesi
   assert.match(T7, /#uret\[aria-busy="true"\]\{[^}]*background:var\(--sunken\)/); assert.ok(!/--accent/.test(T7));
   for (const h of Object.values(HTML)) assert.match(blok(h), /<button type="button" class="btn btn-cizgi" id="yuk-vazgec">/);
 });
-test('tas7 telefonda durum bloğu sonuçtaki çubuğun yerinde (69 px, çerez bandı düşülür), kısa pencerede akışta', () => {
-  const m = T7.slice(T7.indexOf('@media (max-width:1023px) and (min-height:501px){'));
+test('tas7 telefonda durum bloğu sonuçtaki çubuğun yerinde (69 px, çerez bandı düşülür), 361 px ve üstü her yükseklikte görünür', () => {
+  const m = T7.slice(T7.indexOf('@media (max-width:1023px) and (min-height:361px){'));
   assert.match(m, /\.li-bk-cubuk\{position:fixed;inset:auto 0 var\(--li-dip\)/);
   assert.match(m, /--li-arac-ust:calc\([^}]*var\(--cerez-h,0px\) \+ 69px\)/);
   assert.ok(CSS.includes('.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="yuk"]){--li-dip:'));
