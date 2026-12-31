@@ -591,7 +591,7 @@ body[data-studyo=gorsel] .kr-panel>.kr-grup[open]{padding-block-end:var(--s4)}
 body[data-studyo=gorsel] .kr-panel>.kr-grup~.kr-grup{margin-block-start:calc(0px - var(--s2))}
 
 /* ---- 11) tas2: sahne önde, deste seçici ---- */
-body[data-studyo=gorsel]{--ts-zemin:var(--ck-surface-3,var(--sunken));--ts-iz:color-mix(in srgb,var(--ink) 18%,transparent);--ts-isk:color-mix(in srgb,var(--ink) 11%,transparent);--ts-golge:color-mix(in srgb,var(--ink) 35%,transparent);--ts-isk-oran:4/5}
+body[data-studyo=gorsel]{--ts-zemin:var(--ck-surface-3,var(--sunken));--ts-iz:color-mix(in srgb,var(--ink) 18%,transparent);--ts-isk:color-mix(in srgb,var(--ink) 11%,transparent);--ts-golge:color-mix(in srgb,var(--ink) 35%,transparent);--ts-isk-oran:4/5} /* lint-izin: sahne tonları --ink karışımı, sabit renk yok */
 /* tek görselde gezinecek slayt yok: şeritle birlikte ‹ › da kalkar */
 .ts-sahne[data-tur=gorsel]:has(>.ts-serit[hidden])>.ts-alt{display:none}
 /* Slayt sayısı: her seçenek slayt adedi kadar kalın bir deste (şekil uzunluğu sayıyı anlatır) */
@@ -601,7 +601,7 @@ body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip{--n:5;--gs-cz:var
 body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip:has(#u-7){--n:7}
 body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip:has(#u-10){--n:10}
 body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip:has(:checked){--gs-cz:var(--ink)}
-body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip>label{position:relative;display:block;box-sizing:border-box;height:auto;min-height:94px;margin:0;padding:52px 0 var(--s2);border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:var(--t-13);text-align:center}
+body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip>label{position:relative;display:block;box-sizing:border-box;height:auto;min-height:94px;margin:0;padding:calc(var(--s6) + var(--s6b)) 0 var(--s2);border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:var(--t-13);text-align:center}
 body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip>label small{display:block;margin:0;color:var(--ink2);font:var(--t-12)}
 body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip>label:hover{border-bottom-color:var(--edge)}
 body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk .cip>input:checked+label{border-bottom-color:var(--ink);font:var(--t-13-k)}
