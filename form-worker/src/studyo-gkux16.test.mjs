@@ -154,7 +154,7 @@ test("c4) MD: yükleme adımları ve hazır duyurusu biçime göre; Görsel dı�
   assert.match(MD, /if\(!TEK_R\)BIC=null;/);
   assert.match(MD, /if\(o&&o\.geri\)bicimUygula\(q\)/);
   assert.match(MD, /window\.addEventListener\('load',bicimYaz\)/);
-  assert.ok(GC.includes("body[data-studyo=gorsel] #d-bos[data-bicim=tek] .kr-ornek-cerceve::after{content:none}"));
+  assert.ok(GC.includes(".ts-sahne[data-tur=gorsel]:has(>.ts-serit[hidden])>.ts-alt{display:none}"));
   const v = oku("video.html"), ve = oku("en/video.html");
   for (const h of [v, ve]) { assert.ok(!h.includes('id="gs-bicim"') && !h.includes('id="u-1"')); assert.deepEqual([...h.matchAll(/name="length"[^>]*value="(\d+)"/g)].map((m) => m[1]), ["15", "30", "60"]); }
 });
@@ -208,13 +208,11 @@ test("e1b) K: inceleme 6 — tek görselde brif görsel çipi sayısız (\"Görs
   }
   assert.ok(K.includes("[T('Görsel','Visuals'),oz?gorselOzet(oz,tk):brifEtiket('scene_images')]]"));
 });
-test("e1c) KE: inceleme 5 — boş durum örneği Biçim'i izler: tek görselde tek kart, dönmez, oynat yok, ekran okuyucu metni tekil", () => {
-  assert.ok(KE.includes("function bicimUyg(){var tk=!VID&&bos.getAttribute('data-bicim')==='tek';if(tk===tekO)return;tekO=tk;p.scenes=tk?TEK:KAR;i=0;etiketYaz();"));
-  assert.ok(KE.includes("tg.hidden=tk;if(tk||bos.hidden)dur();else if(calis)bas();ciz()}"));
-  /* gk2ux1: araya yalnız yorum girdi (görünmeyen tuvale çizim yok) */
-  assert.ok(/clearInterval\(zam\);if\(tekO\)return;(\/\*[^*]*\*\/)?zam=setInterval\(/.test(KE));
-  assert.ok(KE.includes("attributeFilter:['hidden','data-bicim']"));
-  assert.ok(KE.includes("T('Örnek görsel önizlemesi: ilk mesaj ipucu, tek görsel.','Sample image preview: a first-message tip, single image.')"));
+test("e1c) inceleme 5 — boş durum örneği Biçim'i izler: tek görselde tek kare, şerit yok, etiket tekil (tas2: ortak sahne)", () => {
+  const TJ = oku("assets/tasarim-sahne.js");
+  assert.ok(TJ.includes("function tekMi(){var b=q('#gs-bicim [aria-checked=true]');return !!b&&b.dataset.deger==='tek'}"));
+  assert.ok(TJ.includes("tekMi()?'1':")); assert.ok(TJ.includes("serit.hidden=adet<2;")); assert.ok(TJ.includes("T('Tek görsel','Single image')"));
+  assert.ok(TJ.includes("e.target.closest('[data-konu],#gs-bicim')"), "Biçim değişince yeniden kurulur");
 });
 test("e2) KU: tek görselde gezinme (‹ › sayaç), şerit, Slayt ekle, satır başı gizli; etiketler tekil", () => {
   assert.ok(KU.includes("if(st.tek){g.hidden=true;R.sira.hidden=true;n.hidden=true}"));

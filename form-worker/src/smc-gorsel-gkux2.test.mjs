@@ -62,7 +62,7 @@ test("1c) hak ve KVKK metinleri, #uret içeriği bayt bayt aynı (TR + EN)", () 
 
 test("1d) CSS: kutular varsayılan display:contents; <1024 ilk ekranda bant yapışkan (yalnız yükseklik ≥501), 48 px düğme, alt çubuk + safe-area üstünde; akış kutusu", () => {
   assert.ok(GC.includes("body[data-studyo=gorsel] #form :is(.gs-bant,.gs-akis){display:contents}"));
-  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
+  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel] #form .gs-ornek-ad");
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder{display:contents}"));
   assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-bant{display:flex;flex-direction:column;"));
   assert.ok(m.includes("#form .gs-bant .st-uret{min-height:var(--s-px48)}"));
@@ -79,7 +79,7 @@ test("1d) CSS: kutular varsayılan display:contents; <1024 ilk ekranda bant yap�
 
 test("1d-2) plan bilgisi alınamadıysa kabuk uyarısı bantta (#uret'in üstü): sıkı düzen (düğme sağda, grid alanı, order yok), kaydırma payı uyarı kadar artar", () => {
   assert.ok(K.includes("var yer=uretB.parentNode!==form&&uretB.parentNode.children.length===1?uretB.parentNode:uretB;"), "uyarı #uret'in kardeşi olarak eklenir (bant içi)");
-  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
+  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel] #form .gs-ornek-ad");
   assert.ok(m.includes("#form .gs-bant>.st-kota-uyari .ck-uyari__govde{display:grid;grid-template-columns:minmax(0,1fr) auto;"));
   assert.ok(m.includes("#form .gs-bant>.st-kota-uyari .ck-uyari__eylem{grid-column:2;grid-row:1/span 3;margin-top:0}"));
   assert.ok(medya(GC, "@media (max-width:1023px) and (min-height:501px){").includes("html:has(>body[data-studyo=gorsel]:not([data-kip=kompakt])){scroll-padding-bottom:calc(var(--gs-bant-h) + var(--gs-ek) + ")); // dalga2a: uyarı, doğrulama notu ve form hatası aynı payda
@@ -96,11 +96,11 @@ test("1d-3) kısa ekran (yükseklik ≤500, yatay telefon): bant yapışmaz, kay
 });
 
 test("1e) ≥1024 ve çekmece düzeni değişmedi: eski yapışkan .st-gonder kuralları aynen", () => {
-  const g = medya(GC, "@media (min-width:1024px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form.st-yaz{position:sticky;");
-  assert.ok(g.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s3) var(--s4);border-top:1px solid var(--line);background:var(--surface)}"));
+  const g = medya(GC, "@media (min-width:1024px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder"); // tas2: sağ panelin alt bandı, panel boşluğu s5
+  assert.ok(g.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s5)) 0;padding:var(--s3) var(--s5);border-top:1px solid var(--line);background:var(--surface)}"));
   assert.ok(GC.includes("body[data-studyo=gorsel][data-kip=kompakt] #form .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:auto calc(0px - var(--s4)) 0;padding:var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}"));
   /* <1024 kuralları yalnız ilk ekranda (kompakt dışı): çekmecede bant ve şerit kuralı yok */
-  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
+  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel] #form .gs-ornek-ad");
   for (const sat of m.split("\n").filter((s) => /\.gs-bant\{|\.st-gonder\{|\.gs-akis\{|\.gs-ornek-serit\{/.test(s))) assert.ok(sat.includes(":not([data-kip=kompakt])"), "kompakt dışı: " + sat.trim().slice(0, 80));
 });
 
@@ -120,17 +120,17 @@ test("2a) örnek şeridi: konu alanının hemen altında 3 data-konu düğmesi, 
   }
 });
 
-test("2b) şerit CSS: yalnız <1024 ilk ekranda, yatay kaydırma, 44 px; tuvaldeki eş liste <1024'te gizli; ≥1024'te şerit yok", () => {
+test("2b) şerit CSS (tas2: her genişlikte konu kutusunun altında); <1024'te yatay kaydırma, 44 px; sahnedeki eş liste görünmez", () => {
   assert.ok(GC.includes("body[data-studyo=gorsel] #form .gs-ornek-serit{display:none}"));
-  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit");
-  assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit{display:grid;"));
+  const m = medya(GC, "@media (max-width:1023px){\n  body[data-studyo=gorsel] #form .gs-ornek-ad");
+  assert.ok(GC.includes("\nbody[data-studyo=gorsel]:not([data-kip=kompakt]) #form .gs-ornek-serit{display:grid;"));
   assert.ok(/#form \.gs-ornek-kay\{display:flex;[^}]*overflow-x:auto;/.test(m), "yatay kaydırma");
   assert.ok(m.includes("#form .gs-ornek-kay>.btn{flex:none;min-height:var(--dokunma);white-space:nowrap}"), "44 px hedef");
   assert.ok(m.includes("margin-block-start:calc(0px - var(--s1));padding:var(--s1) var(--s4);overflow-x:auto;"), "odak halkası üstte kırpılmaz (üst pay + eşit eksi kenar)");
   /* gk2ux1: konu bir örneğin kendisiyse (aria-pressed) ezilecek yazı yok, şerit kalır; kullanıcının kendi yazısında yine kalkar */
-  assert.ok(m.includes('body[data-studyo=gorsel]:not([data-kip=kompakt]) #form:has(#konu:not(:placeholder-shown)):not(:has(.gs-ornek-serit [aria-pressed="true"])) .gs-ornek-serit{display:none}'), "yazılmış konu varken şerit yok (onaysız ezme olmaz)");
+  assert.ok(GC.includes('\nbody[data-studyo=gorsel]:not([data-kip=kompakt]) #form:has(#konu:not(:placeholder-shown)):not(:has(.gs-ornek-serit [aria-pressed="true"])) .gs-ornek-serit{display:none}'), "yazılmış konu varken şerit yok (onaysız ezme olmaz)");
   for (const h of [TR, EN]) assert.ok(/<textarea class="st-girdi st-konu" id="konu"[^>]* placeholder="[^"]+"/.test(h), "konu alanında boş olmayan placeholder (:placeholder-shown çalışır)");
-  assert.ok(m.includes("body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik #d-bos>.st-ornekler{display:none}"));
+  assert.ok(oku("assets/tasarim-sahne.css").includes("#d-bos>:is(.st-simge,.kr-ornek,.st-ornekler){display:none}"));
 });
 
 test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sırası); tek istisna gkux6 hata/duvar kartı (O8)", () => {
@@ -141,7 +141,6 @@ test("2c) GC'de order: yok; boş durum kuralları yerinde (görsel sıra DOM sı
   const yer = "html[data-gs-duvar] body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden]){order:-1;";
   assert.equal(GC.split(yer).length, 2, "kaux8f yer tutucusu");
   assert.ok(!/(^|[;{\s])order\s*:/.test(GC.replace(ist, "").replace(yer, "")), "order kalmadı");
-  for (const s of ["main#icerik #d-bos>h2{max-width:20ch;", "main#icerik #d-bos>p{max-width:46ch;", "main#icerik #d-bos>.st-ornekler{width:100%;", "main#icerik #d-bos>.kr-ornek{position:relative;"]) assert.ok(GC.includes("body[data-studyo=gorsel] " + s), s);
 });
 
 test("3) terim: kart → slayt (TR), cards → slides (EN); EN örnek metin akordeonu \"Match a sample’s style\"", () => {

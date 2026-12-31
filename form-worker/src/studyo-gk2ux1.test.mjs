@@ -20,20 +20,19 @@ function kes(src, bas, son) {
 }
 const kural = (sec) => { const i = GC.indexOf(sec + "{"); assert.ok(i >= 0, "kural yok: " + sec); return GC.slice(i + sec.length + 1, GC.indexOf("}", i)); };
 
-test("1.1) hayalet kartlar her genişlikte dar yelpaze (3%/3°, 6%/6°); tek tanım", () => {
-  assert.ok(GC.includes("#d-bos .kr-ornek-cerceve::before{transform:translateX(3%) rotate(3deg)}"));
-  assert.ok(GC.includes("#d-bos .kr-ornek-cerceve::after{transform:translateX(6%) rotate(6deg);opacity:.6}"));
-  assert.equal((GC.match(/kr-ornek-cerceve::(before|after)\{transform:/g) || []).length, 2);
+test("1.1) hayalet kart yelpazesi yok (tas2: örnek sahnede küçük slayt şeridi var)", () => {
+  assert.doesNotMatch(GC, /kr-ornek-cerceve/); assert.ok(TR.includes('class="ts-serit"') && EN.includes('class="ts-serit"'));
 });
 
 test("1.2, 1.7) üç segment tek kit görünümünde; slayt sayısı üç eş sütun, iç boşluk --ck-s8", () => {
-  assert.equal(kural(G + "#form .cipler:not(.st-gorsel) .st-bolum"), "grid-template-columns:repeat(3,minmax(0,1fr))");
-  assert.equal(kural(G + "#form .st-bolum .cip label:has(small)"), "min-height:44px;padding-inline:var(--ck-s8)");
-  assert.match(kural(G + "#form .st-bolum"), /background:var\(--ck-surface-3\)/);
-  assert.match(kural(G + "#form .st-bolum .cip label"), /font-weight:var\(--ck-fw-orta\)/);
-  assert.match(kural(G + "#form .st-bolum .cip input:checked+label"), /background:var\(--ck-seg-thumb\)/);
+  /* tas2: slayt sayısı deste seçici; üç eş sütun kalır */
+  assert.match(kural(G + "#icerik#icerik #form #gs-uzunluk .cip-sira"), /^display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\);/);
+  /* tas2: görsel seçimi ortak sahne dilinde küçük resim sırası; dokunma hedefi 44×44, seçili alt çizgiyle */
+  const TC = oku("assets/tasarim-sahne.css");
+  assert.match(TC, /:is\(#oran-secim,#gorsel-secim\) \.cip-sira \.cip>label\{[^}]*min-width:44px;min-height:44px/);
+  assert.match(TC, /:is\(#oran-secim,#gorsel-secim\) \.cip-sira \.cip>input:checked\+label\{[^}]*border-bottom-color:var\(--ink\)/);
   assert.match(kural(G + '.gs-bicim .ck-seg>[role="radio"]'), /;padding:var\(--ck-s4\) var\(--ck-s8\);font-weight:var\(--ck-fw-orta\)/);
-  assert.doesNotMatch(kes(GC, "/* gk2ux1: Biçim, Slayt sayısı", "/* gk2ux1: not ile"), /amber|--accent|#ffb71b/i, "segmentte amber yok");
+  for (const r of GC.replace(/\/\*[\s\S]*?\*\//g, "").split("}").filter((r) => /#gs-uzunluk|\.gs-bicim|#gorsel-secim/.test(r.split("{")[0]))) assert.doesNotMatch(r, /amber|--accent|#ffb71b/i, "segmentte amber yok");
 });
 
 /* gNotYaz: sahte sayfa */
@@ -63,19 +62,18 @@ test("Video dalı aynı: Görselsiz notu, deneme notu ve gizlilik değişmez", (
   const a = notSahne({ vid: true });
   assert.equal(a.textContent, "Sahneler yalnız metin ve renkle hazırlanır. Görsel istersen “Görselli”yi seç."); assert.equal(a.hidden, true, "Video'da hidden'a dokunulmaz");
   assert.equal(notSahne({ vid: true, deneme: "var" }).textContent, "Sahneler yalnız metin ve renkle hazırlanır. Görsel istersen “Görselli”yi seç. 1 deneme görseli hakkın var; Pro’da sınırsız.");
-  assert.ok(KE.includes("VID?T('Örnek önizleme · taslağın böyle oynar','Sample preview · your draft plays like this'):T('Slaytların böyle görünür','Your slides look like this')"));
   assert.doesNotMatch(VC, /gk2ux1/);
 });
 
-test("1.5) <1024'te boş önizleme yok; hak duvarı iskeleti ve öteki durumlar görünür", () => {
-  const sec = "html:not([data-gs-duvar]) body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden]))";
-  assert.equal(kural(sec), "display:none");
-  const m = GC.lastIndexOf("\n@media", GC.indexOf(sec)); assert.match(GC.slice(m, m + 60), /max-width:1023/);
+test("1.5) boş önizleme her genişlikte görünür (tas2: örnek sahne formun üstünde); yalnız hak duvarında gizlenir", () => {
+  /* tek istisna: kayıtlı taslak/iş beklenirken örnek hiç parlamaz */
+  for (const r of GC.split("}").filter((r) => /\.st-onizle:has\(>#d-bos:not\(\[hidden\]\)\)\{display:none$/.test(r))) assert.match(r, /(^|\{)html\[data-gs-bekle\] /, r);
+  const k = GC.split("}").filter((r) => /#d-bos\{display:none$/.test(r)); assert.ok(k.length >= 1);
+  for (const r of k) assert.ok(r.includes("html[data-gs-duvar]"), r);
 });
 
-test("1.6) örnek alt yazısı kısa; oynat düğmesi kenarlı kare, yalnız Görsel'de", () => {
+test("1.6) örnek alt yazısı kısa", () => {
   assert.ok(MD.includes("T('Görselin böyle görünür','Your image looks like this')"));
-  assert.match(kural(G + "main#icerik #d-bos .kr-ornek-alt>.kr-ikon-d"), /width:var\(--kontrol-k\);min-height:var\(--kontrol-k\);border-color:var\(--line\)/);
 });
 
 /* örnek konular + aria-pressed: MD'den kesilen kod, sahte düğmelerle */
@@ -111,7 +109,7 @@ test("3.1) seçili örnek aria-pressed olur, konu değişince kalkar; şerit se�
   s.konu.value = " " + s.serit[1].getAttribute("data-konu") + " "; s.ctx.konuDurum(); assert.equal(basili(), "false,true,false|false,true,false");
   s.konu.value += "x"; s.ctx.konuDurum(); assert.equal(basili(), "false,false,false|false,false,false");
   assert.ok(GC.includes('#form:has(#konu:not(:placeholder-shown)):not(:has(.gs-ornek-serit [aria-pressed="true"])) .gs-ornek-serit{display:none}'));
-  assert.match(GC, /@media \(forced-colors:active\)\{body\[data-studyo=gorsel\] :is\([^{]+\[aria-pressed="true"\]\{border:2px solid Highlight\}\}/);
+  assert.match(GC, /@media \(forced-colors:active\)\{body\[data-studyo=gorsel\] #form \.gs-ornek-kay>\.btn\[aria-pressed="true"\]\{border:2px solid Highlight\}\}/);
   assert.ok(MD.includes("new MutationObserver(konuDurum).observe($('#konu-sayac')"), "her konu değişiminde");
 });
 test("inceleme 1) örnek seçiliyken biçim değişince yeni biçimin aynı sıradaki örneği yazılır; elle yazılan, geri yüklenen ve taslağı ekranda olan konu kalır", () => {
@@ -160,8 +158,8 @@ test("11.1, 12.2) boşluklar s2/s3; kütüphane satırının yeri notla ve not g
   assert.equal(kural(G + "#form .st-gorsel-eylem"), "margin:var(--s2) 0 var(--s3)");
   const k = GC.split("\n").filter((l) => l.startsWith("html[data-gs-kut]"));
   assert.equal(k.length, 2);
-  assert.ok(k[0].endsWith("{--gs-kut-h:calc(16px + 2.25rem);margin-top:calc(var(--s2) + var(--s2) + var(--gs-kut-h))}"));
-  assert.ok(k[1].includes(":has(>.st-gorsel-not[hidden])>.st-bolum{--gs-kut-h:calc(16px + 2.25rem);margin-bottom:calc(var(--s2) + var(--gs-kut-h))}"));
+  assert.ok(k[0].endsWith("{--gs-kut-h:var(--dokunma);margin-top:calc(var(--s2) + var(--s2) + var(--gs-kut-h))}"));
+  assert.ok(k[1].includes(":has(>.st-gorsel-not[hidden])>.st-bolum{--gs-kut-h:var(--dokunma);margin-bottom:calc(var(--s2) + var(--gs-kut-h))}"));
 });
 test("?v: sayfalar yeni sürümleri çağırır", () => {
   for (const h of [TR, EN]) for (const v of ["studyo-gorsel.css?v=f59", "studyo-medya.js?v=ap29", "studyo-kurgu.js?v=f103", "studyo-kurgu-ek.js?v=f52"]) assert.ok(h.includes(v), v);

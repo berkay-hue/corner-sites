@@ -269,7 +269,6 @@ test("3) Görsel'de alttaki satır boş ve gizli, İndir ona bağlanmaz; Video'n
 test("4) Görsel örnek etiketleri Video ile aynı biçimde: büyük harf ve mono yok", () => {
   const kural = (s) => { const i = GC.indexOf(s + "{"); assert.ok(i >= 0, s); return GC.slice(i, GC.indexOf("}", i)); };
   assert.ok(kural("#form .gs-ornek-ad").includes("font:var(--t-13-o)"));
-  const b = kural("#d-bos .st-ornekler-ad"); assert.ok(b.includes("var(--govde)") && b.includes("text-transform:none") && b.includes("letter-spacing:0"));
   assert.doesNotMatch(GC, /(gs-ornek-ad|st-ornekler-ad)[^{}]*\{[^}]*(uppercase|--mono)/);
 });
 

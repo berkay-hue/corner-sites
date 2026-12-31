@@ -52,21 +52,17 @@ test("6) 320 px'te Yeniden üret düğmesi kredi yazısını içine alır; metin
   assert.equal(govde(b, "body[data-studyo=gorsel] main#icerik .st-brif-d"), "flex:1 1 auto;padding-inline:var(--s2);gap:var(--s1)");
   assert.equal(govde(b, "body[data-studyo=gorsel] main#icerik .st-brif-bedel"), "margin-left:var(--s0)");
 });
-test("7) kısa pencerede slayt 200 px'in altına inmez, iskelet ile sonuç aynı ölçüde; tam ekran ve <1024 değişmez", () => {
-  const b = blok(KISA, "--gs-kr-pay");
-  assert.match(b, /--gs-kr-pay:min\(calc\([^;]*\),calc\(100dvh - var\(--s-px200\)\)\)\}/);
-  assert.equal(say(GC, KISA), 1);
-  for (const l of b.split("\n").filter((x) => x.includes(".kr-oyn-sar") && !x.includes("{--kr-pay:"))) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)"), l);
-  assert.equal(govde(b, "body[data-studyo=gorsel] #icerik .st-onizle .kr-kare"), govde(b, "body[data-studyo=gorsel] #d-yuk .isk-serit>.isk"));
-  assert.equal(say(b, "grid-template-columns:minmax(var(--dokunma),1fr)"), 1, "‹ › 44 px'ten dar sütuna düşmez");
-  assert.doesNotMatch(b.slice(b.indexOf("{")), /[{;]order:|overflow|max-height/);
+test("7) kısa pencerede slayt sahnenin kalan boyundan gelir (tas2): kontrol satırının 60 px'i düşülür, iskelet aynı pencereyi doldurur, tam ekran değişmez", () => {
+  const b = GC.slice(GC.indexOf("/* büyük slayt sahnenin ortasında"), GC.indexOf("/* sahne düğmeleri gri zeminde"));
+  assert.match(b, /\.kr-oyn-sar:not\(\.kr-tam\)>\.kr-cerceve\{grid-area:1\/1;width:min\(100cqw,\(100cqh - 60px\)\*var\(--kr-oran,\.8\)\)\}/);
+  for (const l of b.split("\n").filter((x) => x.includes(".kr-oyn-sar"))) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)"), l);
+  assert.doesNotMatch(GC, /--gs-kr-pay/);
+  assert.match(GC, /#d-yuk>\.isk-izgara\.kare::after\{height:min\(96%,720px\);aspect-ratio:var\(--ts-isk-oran\);max-width:100%\}/);
+  assert.match(GC, /\.kr-kontrol>\.kr-ikon-d,\n[^{]*\{min-height:var\(--dokunma\)\}/, "‹ › 44 px");
 });
-test("7) 16:9 slayt yan sütunlarla daralmaz: kontrol satırı altta, payı slayttan düşülür", () => {
-  const b = blok(KISA, "--gs-kr-pay"), G169 = ':not(:has(>.kr-cerceve[data-aspect="16:9"]))';
-  const yan = b.split("\n").filter((l) => l.includes(".kr-oyn-sar:not(.kr-tam)"));
-  assert.equal(yan.length, 7);
-  for (const l of yan) assert.ok(l.includes(".kr-oyn-sar:not(.kr-tam)" + G169), l);
-  assert.equal(say(b, "{--kr-pay:calc(var(--gs-kr-pay) + var(--dokunma) + var(--s3))}"), 1);
+test("7) 16:9 slayt yan sütunlarla daralmaz: her oranda tek sütun, kontrol satırı altta", () => {
+  assert.match(GC, /\.kr-sahne-k>\.kr-oyn-sar:not\(\.kr-tam\)\{grid-template-columns:minmax\(0,1fr\);column-gap:0\}/);
+  assert.match(GC, /\.kr-oyn-sar:not\(\.kr-tam\)>\.kr-kontrol:not\(\[hidden\]\)\{grid-area:2\/1;/);
   assert.ok(oku("assets/studyo-kurgu.js").includes("R.cerceve.setAttribute('data-aspect',st.t.aspect)"));
 });
 test("?v: studyo-gorsel.css f52, TR + EN tek sürüm", () => {
