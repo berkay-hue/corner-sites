@@ -1124,6 +1124,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
   #sekmeler>[role=tab]:nth-last-child(2){--lk-sonra:1}
   #sekmeler>[role=tab]:nth-last-child(3){--lk-sonra:2}
   #icerik#icerik #d-sonuc>#sekmeler>[role=tab][aria-selected=true]{box-shadow:inset 2px 0 0 var(--ink)}
+  /* forced-colors'ta seçili işaret alt kenarlık (yukarıda); soldaki gölge ikinci çizgi olmasın */
+  @media (forced-colors:active){#icerik#icerik #d-sonuc>#sekmeler>[role=tab][aria-selected=true]{box-shadow:none}}
   #d-sonuc>#li-panel{grid-column:2}
   #d-sonuc #li-panel>.li-metin{display:grid;grid-template:repeat(3,auto) minmax(0,1fr)/minmax(0,1fr) auto;gap:0 var(--s2);align-items:start;padding:var(--s2)}
   #d-sonuc .li-metin>*{grid-column:1}
