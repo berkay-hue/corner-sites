@@ -31,7 +31,7 @@ test("tas10 yatay telefon: bekleme aynı kareyi aynı yerde kurar; durum ve Vazg
     assert.ok(y.includes("#d-yuk#d-yuk:not([hidden]){display:grid;grid-template:repeat(3,auto) 1fr/minmax(0,auto) var(--yt-sag);"), ad);
     const son = y.match(/\.kr-cerceve\.kr-cerceve\{[^}]*width:(calc\([^;]*);/)[1], bek = y.match(/\.bk-cerceve\{[^}]*width:(calc\([^;]*);/)[1];
     assert.equal(son.replace("--kr-oran", "X"), bek.replace("--bk-oran", "X"), ad + ": iki çerçeve aynı formül");
-    assert.ok(y.includes("padding:28px var(--st-kenar)") && /-not:28px;/.test(y), ad + ": kayıt satırının yeri baştan ayrılır");
+    assert.ok(y.includes("padding:calc(var(--s6) + var(--s1)) var(--st-kenar)") && /-not:28px;/.test(y), ad + ": kayıt satırının yeri baştan ayrılır");
     assert.ok(y.includes(".bk-bilgi{grid-area:1/2;visibility:visible;"), ad); assert.ok(y.includes(".bk-cubuk{grid-area:3/2;position:static;"), ad);
     assert.ok(y.includes(">#yuk-vazgec{min-height:var(--dokunma)}"), ad);
   }
@@ -51,8 +51,8 @@ test("tas10 küçük telefon: ≤389'da sonuç sayfanın başında açılır (ka
   }
 });
 test("tas10 kayıt satırı: 'Geçmişi aç' her telefonda en az 44 px yüksek hedef, satır boyu değişmez", () => {
-  for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{position:relative;z-index:1;padding-block:var(--gec-ust,4px) calc(28px - var(--gec-ust,4px));margin-block:calc(0px - var(--gec-ust,4px)) calc(var(--gec-ust,4px) - 28px)}"), ad);
-  for (const [k, c] of [['body[data-studyo="video"]', VC], ["body[data-studyo=gorsel]", GC]]) { assert.ok(c.includes(k + "{--gec-ust:14px}" + k + " #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}"), "≤389: satır yukarıda, hedef yukarı büyür"); assert.match(c, /-not:28px;--gec-ust:18px;--yt-yer:/, "yatay telefon"); }
+  for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{position:relative;z-index:var(--ck-z-ic);padding-block:var(--gec-ust,4px) calc(var(--s6) + var(--s1) - var(--gec-ust,4px));margin-block:calc(0px - var(--gec-ust,4px)) calc(var(--gec-ust,4px) - var(--s6) - var(--s1))}"), ad);
+  for (const [k, c] of [['body[data-studyo="video"]', VC], ["body[data-studyo=gorsel]", GC]]) { assert.ok(c.includes(k + "{--gec-ust:14px}" + k + " #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}"), "≤389: satır yukarıda, hedef yukarı büyür"); assert.match(c, /-not:28px;--gec-ust:18px;--yt-ara:6px;--yt-yer:/, "yatay telefon"); }
   assert.ok(!VC.includes("--vd-not:40px")); assert.ok(!GC.includes("--gt-not:40px"));
 });
 
