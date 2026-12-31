@@ -94,8 +94,29 @@ test('tas7 "Yeniden yaz"dan sonra Vazgeç: eski taslak kapalı formla döner, od
 test('tas7 üst satırın eylemleri üretim sürerken pasif, bitince açılır', () => {
   assert.ok(JS.includes("sat.toggleAttribute('data-li-bekle',w);ye.disabled=w;if(dg)dg.disabled=w;")); assert.ok(JS.includes("dg=$('.li-konu-ac',sat)"));
 });
-test('tas7 sürümler: LinkedIn sayfası TR + EN css f71, js f68; yalnız bu iki dosya', () => {
-  for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f71"')); assert.ok(h.includes('studyo-linkedin.js?v=f68"')); }
+test('tas7 telefonda doğrulama kutusu (#turnstile) beklerken gizlenen atanın içinde kalmaz; boşken kartı kaydırmaz', () => {
+  const k = T7.split('\n').filter((x) => x.includes('[data-gorunum="yuk"])>#form') && x.includes('{display:none}'));
+  assert.equal(k.length, 1);
+  const y = 'main#icerik>.st-izgara:has(>.st-onizle[data-gorunum="yuk"])>#form:has(.li-konu-satir)>.st-sayfa-bas~';
+  assert.equal(k[0].trim(), `${y}:not(.li-gonder),${y}.li-gonder>:not(#turnstile){display:none}`);
+  assert.ok(T7.includes(`${y}.li-gonder>#turnstile{margin-top:calc(0px - var(--yaz-ara))}`));
+  for (const h of Object.values(HTML)) { const g = h.slice(h.search(/class="[^"]*\bli-gonder(?=[ "])/)); assert.ok(g.indexOf('id="turnstile"') > 0 && g.indexOf('id="turnstile"') < g.indexOf('</form>'), 'kutu .li-gonder içinde'); }
+});
+test('tas7 alçak telefonda (≤640, ≤580) kart kısalır, durum satırının altında kalmaz', () => {
+  const a = T7.indexOf('(max-height:640px){#icerik #d-yuk:not([hidden]){--bk-sat:4}}'), b = T7.indexOf('(max-height:580px){#icerik #d-yuk:not([hidden]){--bk-sat:3}}');
+  assert.ok(a > 0 && b > a);
+});
+test('tas7 beklerken ekran 1024 altına inerse kapanan formdaki odak Vazgeç\'e geçer; başka yerdeki odak yerinde kalır', () => {
+  const kos = (odak, dar = true, yuk = true) => {
+    const vz = { focus() { d.activeElement = vz; } }, f = { contains: (x) => x === 'konu', hasAttribute: () => false }, d = { body: 'govde', activeElement: odak };
+    const i = JS.indexOf('  function esikGec(){'), kod = JS.slice(i, JS.indexOf("  if(gm&&gm.addEventListener)gm.addEventListener('change',esikGec);", i)); assert.ok(i > 0);
+    new Function('gm', 'f', 'd', '$', 'yazimda', 'sonucta', 'sonucAc', 'esle', 'setTimeout', kod + ';esikGec()')({ matches: !dar }, f, d, () => vz, () => yuk, () => false, () => {}, () => {}, (g) => g());
+    return d.activeElement === vz;
+  };
+  assert.equal(kos('konu'), true); assert.equal(kos('govde'), true); assert.equal(kos('menu'), false); assert.equal(kos('konu', false), false); assert.equal(kos('konu', true, false), false);
+});
+test('tas7 sürümler: LinkedIn sayfası TR + EN css f72, js f69; yalnız bu iki dosya', () => {
+  for (const h of Object.values(HTML)) { assert.ok(h.includes('studyo-linkedin.css?v=f72"')); assert.ok(h.includes('studyo-linkedin.js?v=f69"')); }
   assert.ok(JS.split('\n').length <= 2000);
 });
 test('tas7 %200 yakınlaştırma (195 px): üç biçim ve taslak adı simgenin altına iner, "paylaş" kendi satırında; kural dar kalır', () => {

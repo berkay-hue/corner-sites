@@ -152,5 +152,5 @@ test('kurulum: iki iş de kur() içinde, l10Kur’dan sonra, birer kez; satır i
   for (const f of ['sesGrupYaz', 'sesNotAc', 'sesGrupKur', 'formKatla']) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde(f)), f);
 });
 test('?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eskisi yok)', () => {
-  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f71', 'studyo-linkedin.js?v=f68'], ad); }
+  for (const [ad, s] of SAYFA) { assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f72', 'studyo-linkedin.js?v=f69'], ad); }
 });

@@ -1627,7 +1627,7 @@ function formKatla(){
   /* perdeye basış: arka plan inert, hedef formu saran öğe olur */
   d.addEventListener('pointerdown',function(e){if(cekmecede()&&e.target!==f&&e.target.contains&&e.target.contains(f)){e.preventDefault();cekKapat()}});
   /* 1024 eşiği: genişlerken çekmece yalnız odak formdaysa açık kalır; daralırken form olduğu gibi sürer, arka plan serbest kalır */
-  function esikGec(){if(gm.matches&&sonucta()&&f.hasAttribute('data-sonuc-acik')&&!f.contains(d.activeElement))sonucAc(false);else esle()}
+  function esikGec(){if(gm.matches&&sonucta()&&f.hasAttribute('data-sonuc-acik')&&!f.contains(d.activeElement))sonucAc(false);else esle(); /* tas7 */ if(!gm.matches&&yazimda())setTimeout(function(){var a=d.activeElement,z=$('#yuk-vazgec');if(z&&!gm.matches&&yazimda()&&(!a||a===d.body||f.contains(a)))z.focus({preventScroll:true})},0)}
   if(gm&&gm.addEventListener)gm.addEventListener('change',esikGec);
   /* özniteliği kabuk geçişindeki goster da yazar: ardından data-gorunum değişir, aşağıdaki gözlemci yaz'ı çağırır (ayrı gözlemci yok) */
   function sonucAc(a){if(a)f.setAttribute('data-sonuc-acik','');else f.removeAttribute('data-sonuc-acik');yaz()}
