@@ -21,7 +21,7 @@
    Uygulama bileşenleri (bölüm başlığını bu dosyada arayın): .btn + .btn-p birincil / .btn-g ikincil / .btn-t metin / .btn-d tehlike / .btn-s küçük / .btn-w tam genişlik (Düğmeler)
    · .fgrp form grubu, .form (Form) · .msg satır içi ileti, .pill hap (Mesaj/hap) · .side .nav sol menü, .top üst bar, .crumb konum (Çerçeve)
    · .menu-p açılır menü · .card kart, .stat istatistik · .tool araç ekranı · .fy fiyatlar · .hs Hesabım bölüm gezgini · .row liste satırı
-   · .eg Eğitim sayfası: .eg-nav ders listesi, .eg-ders ders görünümü, .eg-ilerleme ilerleme satırı (Eğitim)
+   · .eg Eğitim sayfası: .eg-nav ders listesi, .eg-ders ders görünümü, .eg-vid ders videosu, .eg-ilerleme ilerleme satırı (Eğitim)
    · .isk iskelet, .hk hata kutusu (K7 Durumlar) · .toast bildirim yığını · .pal komut paleti · .tbl tablo.
    Ortak durum kalıpları: yükleniyor = .isk, hata = .hk (Tekrar dene), boş = başlık + tek eylem, kilit = .mq + plan kutusu. */
 *,*::before,*::after{box-sizing:border-box}
@@ -388,6 +388,7 @@ details.menu[data-r] .menu-p{animation:none}
 .mt b{font-weight:var(--fw-500)}
 .mt span{font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
 .mq{flex:none;display:inline-flex;align-items:center;font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-500);color:var(--mute)}
+.mq .sy-ek{white-space:pre} /* .mq inline-flex: " bu ay" başındaki boşluk yutulmasın ("1 / 4bu ay") */
 /* ---------- Kart, istatistik şeridi ---------- */
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--ck-r-md);box-shadow:var(--sh)}
 .pad{padding:var(--ck-s20)}
@@ -1661,7 +1662,7 @@ details.menu:not([open])>.menu-p{display:none}
 .eg-nav button{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:var(--ck-s8);width:100%;min-height:36px;padding:var(--ck-s8) var(--ck-s12);border:0;border-radius:var(--ck-r-ms);background:none;color:var(--fg-2);font-size:var(--fs-body);line-height:var(--lh-body);text-align:start;cursor:pointer}
 .eg-nav button:hover{background:var(--hover);color:var(--fg)}
 .eg-nav button[aria-current]{background:var(--sel-row);color:var(--fg);font-weight:var(--fw-600);box-shadow:inset 2px 0 var(--sel-mark)}
-.eg-ns{font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-400);color:var(--mute);font-variant-numeric:tabular-nums}
+.eg-ns{display:inline-flex;align-items:center;gap:var(--ck-s4);font-size:var(--fs-micro);line-height:var(--lh-micro);font-weight:var(--fw-400);color:var(--mute);font-variant-numeric:tabular-nums}
 .eg-ni{display:inline-flex;color:var(--ok)}
 .eg-ders{min-width:0;padding:var(--ck-s24);--h2-m:var(--ck-s8) 0 var(--ck-s4)}
 .eg-geri,.eg-devam{display:none}
@@ -1672,6 +1673,11 @@ details.menu:not([open])>.menu-p{display:none}
 .eg-hak{display:flex;align-items:flex-start;gap:var(--ck-s8);margin:var(--ck-s12) 0 0;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute)}
 .eg-hak>.ico{flex:none;margin-top:1px}
 .eg-hak b{color:var(--fg);font-weight:var(--fw-600)}
+.eg-vid{margin-top:var(--ck-s24)}
+.eg-vid-hata{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ck-s8) var(--ck-s12);margin-top:var(--ck-s24)}
+.eg-vid-hata p{margin:0}
+.eg-vid video{display:block;width:100%;height:auto;aspect-ratio:16/9;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface-2)}
+.eg-vid p{margin:var(--ck-s8) 0 0;font-size:var(--fs-meta);line-height:var(--lh-meta);color:var(--mute);font-variant-numeric:tabular-nums}
 .eg-b{margin-top:var(--ck-s24)}
 .eg-b>h3{margin:0 0 var(--ck-s8)}
 .eg-b>p{margin:0 0 var(--ck-s8);max-width:70ch;text-wrap:pretty}
@@ -1714,7 +1720,7 @@ details.menu:not([open])>.menu-p{display:none}
 @media print{
   .eg{display:block}
   .eg[data-gor]>.eg-ders{display:block} /* kâğıt ≤860 sayılır: liste görünümünde de ders basılır */
-  .eg-nav,.eg-geri,.eg-ey,.eg-git,.eg-bas,.eg[data-gor]>.eg-devam{display:none}
+  .eg-nav,.eg-geri,.eg-ey,.eg-git,.eg-bas,.eg-vid,.eg-vid-hata,.eg[data-gor]>.eg-devam{display:none}
 }
 /* Yapışkan üst çubuk odaklanan alanı örtmesin (2.4.11): klavye/kaydırma hedefi çubuğun altında durur */
 html{scroll-padding-top:calc(var(--bar) + var(--ck-s8))}
@@ -1776,6 +1782,7 @@ html{scrollbar-color:var(--line-strong) transparent} /* token değil: :root yaln
   .shell.open .side,:root[data-ray=acik] .side{border-right:1px solid CanvasText}
   .shell.shell:has(>.frame>.top details.yeni[open])::after{background:none} /* yeni menü perdesi de saydam; menü CanvasText kenarlı */
   :root[data-ray=acik] .shell.shell::after{background:none} /* ray perdesi zorunlu renklerde saydam (tıklamayı yine yakalar); ayrım CanvasText kenarı */
+  .eg-nav button[aria-current] :is(.eg-ns,.eg-ni){forced-color-adjust:none;color:inherit} /* Seçili satırda süre, video ve tamamlandı işareti yazının rengini alır */
   .meter{border:1px solid CanvasText}
   .meter i{forced-color-adjust:none;background:Highlight}
   .av{border:1px solid CanvasText}
