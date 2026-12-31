@@ -36,7 +36,7 @@ test("dalga1c 5) stok boş sonucu tek öneri cümlesi taşır (ikincisi eklenmez
 
 test("dalga1c ?v: değişen dosyalar yükleyen TÜM sayfalarda tek ve yeni sürümde; MV kurgu-ses-ui f5, kurgu-degis f25", () => {
   const dort = ["gorsel.html", "video.html", "en/visual.html", "en/video.html"], sekiz = [...dort, "ai-video.html", "editor.html", "en/ai-video.html", "en/editor.html"];
-  for (const [f, v, l] of [["studyo-kurgu.js", "f106", dort], ["studyo-kurgu.css", "f44", dort], ["studyo-kurgu-ek.js", "f52", dort], ["studyo-kurgu-ses.js", "f21", dort], ["studyo-kurgu-yayin.js", "f55", sekiz]])
+  for (const [f, v, l] of [["studyo-kurgu.js", "f106", dort], ["studyo-kurgu.css", "f44", dort], ["studyo-kurgu-ek.js", "f53", dort], ["studyo-kurgu-ses.js", "f21", dort], ["studyo-kurgu-yayin.js", "f55", sekiz]])
     for (const s of l) assert.deepEqual([...new Set(oku(s).match(new RegExp("/assets/" + f.replace(/\./g, "\\.") + "\\?v=\\w+", "g")))], ["/assets/" + f + "?v=" + v], s);
   assert.ok(KU.includes("'kurgu-ses-ui.js':'f7'") && KU.includes("'kurgu-degis.js':'f29'"));
 });

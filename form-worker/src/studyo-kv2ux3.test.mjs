@@ -108,11 +108,11 @@ test("bas 3.1) konu alanı 7 satıra kadar büyür; boş boy aynı (geniş 4, da
   const ic = UST.filter(([b]) => b === DAR).flatMap(([, g]) => bloklar(g)).find(([b]) => b === FS); assert.equal(ic[1], `${IK}textarea.st-konu{height:auto;min-height:${boy(3)}}`);
 });
 
-test("bas 4.3) dar ekranda üretilirken seçimler tek satır özet; yalnız üretim kartı açıkken", () => {
-  const u = 'body[data-studyo="video"]:has(#d-yuk:not([hidden])) #icerik ';
-  for (const s of [".st-brif-bilgi", ".st-brif-cip", ".st-brif-c"]) assert.equal(kural(u + s, DAR).length, 1, s + ": 768 değil 1023'e kadar");
-  assert.ok(VC.includes(u + ".st-brif-cip{display:flex")); assert.ok(VC.includes(u + '.st-brif-c+.st-brif-c::before{content:"·"'));
-  assert.ok(!duz(UST).some(([b]) => b.startsWith(u)), "geniş ekranda çipler olduğu gibi");
+test("bas 4.3, tas8) dar ekranda üretilirken seçimler tek satır özet: çiplerin kendi metni çerçevenin altında; geniş ekranda çipler üst satırda, özet yok", () => {
+  const KE = oku("assets/studyo-kurgu-ek.js"), T = oku("assets/tasarim-sahne.css");
+  assert.ok(KE.includes("document.querySelectorAll('.st-brif-cip .st-brif-c')")); assert.ok(KE.includes("cip.join(' · ')")); assert.ok(KE.includes("+' · '+oran;"));
+  assert.ok(T.includes("#d-yuk .bk-cerceve>.bk-yan,#d-yuk .bk-bilgi{display:none}"));
+  assert.ok(T.indexOf("#d-yuk .bk-bilgi{display:none}") > T.indexOf("@media (min-width:1024px)", T.indexOf("tas8: üretim anı")), "yalnız geniş ekranda gizli");
 });
 
 test("bas 6.1) duvarda gönder bandı yapışmaz; form kilidi (inert + ck-kilitli) kabukta aynen", () => {
@@ -136,7 +136,7 @@ test("bas 6.2) dar ekranda duvar varken form yerine tek satır; konu boşsa yaln
 test("yalnız Video: ortak studyo-medya.js Görsel'de bu işlevi çağırmaz; satır içi stil ve HTML dizesi yok; ?v TR + EN", () => {
   assert.equal(MD.split("videoForm()").length, 3); assert.match(MD, /if\(MOD==='video'&&form&&window\.MutationObserver\)videoForm\(\);/);
   assert.doesNotMatch(kes(MD, "function videoForm()"), /\.style\b|innerHTML|insertAdjacentHTML/);
-  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f62")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
+  for (const h of Object.values(HTML)) { assert.ok(h.includes("studyo-video.css?v=f63")); assert.ok(h.includes("studyo-medya.js?v=ap29")); }
   for (const p of ["gorsel.html", "en/visual.html"]) { const h = oku(p); assert.ok(h.includes("studyo-medya.js?v=ap29"), p); assert.ok(!h.includes("studyo-video.css"), p); }
 });
 

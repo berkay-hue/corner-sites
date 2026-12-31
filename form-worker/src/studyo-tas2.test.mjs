@@ -49,7 +49,7 @@ test("tas2 tek görsel: şerit ve ‹ › kalkar, boş sütun kalmaz; iskelette 
   assert.match(JS, /serit\.hidden=/);
   assert.equal(kural(GC, ".ts-sahne[data-tur=gorsel]:has(>.ts-serit[hidden])>.ts-alt"), "display:none");
   assert.match(TS, /:has\(>\.ts-serit\[hidden\]\)/);
-  assert.match(GC, /:has\(#u-1:checked\) #d-yuk>\.isk-izgara\.kare::before\{visibility:hidden\}/);
+  assert.ok(KE.includes("serit.hidden=n<2;")); assert.ok(TS.includes("#d-yuk .bk-serit[hidden]{display:none}"));
   assert.ok(JS.includes("T('Tek görsel','Single image')"));
 });
 test("tas2 örnek konular: form şeridi ile sahne listesi aynı üç konu, aynı sırada (TR + EN)", () => {
@@ -77,8 +77,8 @@ test("tas2 hak bitince: gönder bandı panelin altında kalır, altından form y
   assert.match(GC, /#form\.ck-kilitli \.st-gonder\{position:sticky\}/); assert.match(GC, /#form\.ck-kilitli>\.st-gonder\[inert\]\{opacity:1\}/);
 });
 test("tas2 iskelet: gelecek sonuçla aynı çerçeve (112 px şerit + 4:5 slayt), maketteki gibi", () => {
-  assert.match(GC, /#d-yuk>\.isk-izgara\.kare\{display:grid;grid-row:4;grid-template:minmax\(0,1fr\)\/112px minmax\(0,1fr\)/);
-  assert.match(GC, /--ts-isk-oran:4\/5/);
+  assert.match(TS, /#d-yuk \.bk-sahne\{display:grid;[^}]*grid-template:minmax\(0,1fr\)\/calc\(112px \+ var\(--s6\)\) minmax\(0,1fr\)/);
+  assert.ok(KE.includes("oran=VID?'9:16':'4:5'"));
 });
 test("tas2 forced-colors: seçili deste ve odak renkten bağımsız", () => {
   const f = GC.slice(GC.indexOf("@media (forced-colors:active){\n  body[data-studyo=gorsel] #icerik#icerik #form #gs-uzunluk"));
@@ -106,8 +106,8 @@ test("tas2 açılışta yer kayması yok: hak yanıtı beklenirken ve HTML yarı
   assert.ok(TS.includes("grid-template:44px clamp(212px,30dvh,340px) 52px/"), "ayrılan yer sahnenin satırlarıyla aynı (44 + 52 = 96)");
 });
 test("tas2 iskelet: küçük slayt sayısı seçilen adet kadar (5, 7, 10)", () => {
-  assert.ok(GC.includes("--gs-dilim:calc(100%/var(--n,7))"));
-  for (const n of [5, 10]) assert.ok(GC.includes("body[data-studyo=gorsel]:has(#u-" + n + ":checked) #d-yuk{--n:" + n + "}"));
+  assert.ok(KE.includes("tek?1:+(uz&&secili(uz.name))||7")); assert.ok(KE.includes("y.style.setProperty('--ts-n',n<5?7:Math.min(n,8))"));
+  assert.ok(TS.includes("#d-yuk .bk-serit>li{height:min(153px,(100dvh - 300px)/var(--ts-n,7))"));
 });
 test("tas2 örnek slaytlar: tek görselin kendi metni var; kapak TR + EN", () => {
   for (const m of ["İlk mesajındaki *hatalar*", "İlk mesajında *tek soru* sor", "*Mistakes* in your first message", "Ask *one question* in your first message"]) assert.ok(JS.includes(m), m);

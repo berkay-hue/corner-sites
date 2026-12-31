@@ -24,7 +24,7 @@ const koyuBlok = TK.slice(TK.indexOf(':root[data-theme="dark"]{'), TK.indexOf("}
 const kokBlok = TK.slice(TK.indexOf(":root{"), TK.indexOf("}", TK.indexOf(":root{")));
 const kural = (css, sec) => { const i = css.indexOf(sec + "{"); assert.ok(i >= 0, sec); return css.slice(i + sec.length + 1, css.indexOf("}", i)); };
 const SAHNE = kural(VC, 'body[data-studyo="video"] #icerik .st-onizle .kr-sahne-k');
-const YUK = kural(VC, 'body[data-studyo="video"] #icerik #d-yuk');
+const YUK = kural(VC, 'body[data-studyo="video"] #icerik #d-yuk .bk-sahne'), TSC = yorumsuz(oku("assets/tasarim-sahne.css"));
 
 test("C1 tokens.css: yeni sahne durum belirteçleri koyu temanın değerleriyle; mevcut belirteçler aynı", () => {
   const yeni = { "--renk-sahne-ok-zemin": "--ok-soft", "--renk-sahne-uyari-zemin": "--warn-soft", "--renk-sahne-hata-zemin": "--danger-soft", "--renk-sahne-ok": "--ok", "--renk-sahne-uyari": "--warn" };
@@ -66,58 +66,47 @@ test("C2 (O7): sahnede pasif düğme düz kenarlı; kilitli seçenek (.cip / .kr
   assert.match(VC, /@media \(forced-colors:active\)\{[^@]*body\[data-studyo="video"\] #icerik \.st-onizle \.kr-sahne-k \.btn:is\(:disabled,\[aria-disabled="true"\]\):not\(\[aria-busy="true"\]\):not\(\.cip \*\)\{color:GrayText;border-color:GrayText\}/);
 });
 
-test("B1 #d-yuk: odak nötr (--sahne-odak üçlüsü), ray --yuzey-2 sahne çukuru, dönen halka nötr; ilerleme dolusu amber kalır", () => {
-  assert.ok(YUK.includes("--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);--odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus)"));
-  assert.ok(!/--focus:var\(--sahne-accent\)/.test(VC) && !/var\(--sahne-accent\)\}?$/.test(YUK.split("--odak-halka:")[1] || ""), "amber odak halkası yok");
-  assert.ok(YUK.includes("--yuzey-2:var(--renk-sahne-cukur)"), "ray koyu");
-  assert.ok(YUK.includes("--accent:var(--sahne-accent)"), "ilerleme dolusu amber (studyo.css .st-ilerleme span → --accent)");
-  assert.ok(YUK.includes("--accent-soft:var(--renk-sahne-cukur)") && YUK.includes("--accent-isaret:var(--sahne-ink2)"), "dönen halka sahnede nötr");
+test("B1 bekleme sahnesi (tas8): odak nötr (--sahne-odak üçlüsü), ray sahne çizgisi; ilerleme dolusu mürekkep rengi, dönen halka yok, amber yalnız sayfanın birincil düğmesinde", () => {
+  const CUB = kural(VC, 'body[data-studyo="video"] #icerik #d-yuk .bk-cubuk');
+  for (const [ad, y] of [["sahne", YUK], ["çubuk", CUB]]) {
+    assert.ok(y.includes("--ck-focus:var(--sahne-odak);--focus:var(--ck-focus);--odak-halka:0 0 0 var(--ck-focus-off) var(--sahne-bg),0 0 0 calc(var(--ck-focus-off) + var(--ck-focus-w)) var(--ck-focus)"), ad);
+    assert.ok(y.includes("--line:var(--sahne-cizgi)") && y.includes("--ink:var(--sahne-ink)"), ad + ": ray ve dolu sahne renklerinden");
+  }
+  assert.ok(!/--focus:var\(--sahne-accent\)/.test(VC), "amber odak halkası yok");
+  assert.match(kural(TSC, "#d-yuk .bk-cubuk .st-ilerleme"), /height:2px;border-radius:0;background:var\(--line\)/);
+  assert.match(kural(TSC, "#d-yuk .bk-cubuk .st-ilerleme span"), /background:var\(--ink\)$/);
+  for (const h of [TR, EN, GTR, GEN]) assert.ok(!h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"')).includes("st-cark"), "ikinci hareket yok");
   assert.match(SC, /\.st-ilerleme\{[^}]*background:var\(--yuzey-2\)/);
-  assert.match(SC, /\.st-ilerleme span\{[^}]*background:var\(--accent\)/);
-  assert.match(SC, /\.st-cark\{[^}]*border:2px solid var\(--accent-soft\);border-top-color:var\(--accent-isaret\)/);
-  // azaltılmış harekette sahnede duran yay (kabuktaki tek renk halka radyo düğmesi gibi okunuyordu)
-  assert.match(VC, /@media \(prefers-reduced-motion:reduce\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.st-cark\{border-color:var\(--renk-sahne-cukur\);border-top-color:var\(--sahne-ink2\)\}\s*\}/);
-  // aynı üçlü örnek kartta (kr-ornek) ve sahnede (kr-sahne-k) de var: bekleme kartı artık onlarla tutarlı
+  // aynı üçlü örnek kartta (kr-ornek) ve sahnede (kr-sahne-k) de var: bekleme kartı onlarla tutarlı
   assert.ok(SAHNE.includes("--ck-focus:var(--sahne-odak)"));
 });
 
-test("B2 iskelet (kv2ux10: bir kare + dört sahne satırı): TR + EN .yuk-isk aria-busy; sahne eşlemesi; azaltılmış harekette ışıltı yok, yüksek karşıtlıkta çerçeve", () => {
-  const satir = '<div class="isk-satir"><span class="isk isk-kutu"></span><div><span class="isk isk-sat o"></span><span class="isk isk-sat k"></span></div></div>';
-  const izgara = '<div class="yuk-isk" aria-busy="true"><span class="isk isk-kutu"></span><div>' + satir.repeat(4) + '</div></div>';
+test("B2 (tas8) bekleme çizimi: TR + EN boş kap, kareleri motor çizer; gri iskelet kutusu yok; kabuğun .isk kuralı değişmedi", () => {
   for (const [ad, h] of [["video.html", TR], ["en/video.html", EN]]) {
     const y = h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"'));
-    assert.ok(y.includes(izgara), ad);
-    assert.ok(!y.includes('<span class="isk-kutu">'), ad + ": sınıfsız kutu kalmadı");
+    assert.ok(y.includes('<div class="bk-cerceve" aria-hidden="true"></div>') && y.includes('<ol class="bk-serit" aria-hidden="true"></ol>'), ad);
+    assert.ok(!/\bisk(-kutu)?\b/.test(y), ad + ": iskelet kutusu kalmadı");
   }
   assert.ok(YUK.includes("--iskelet:var(--renk-sahne-cukur)") && YUK.includes("--iskelet-parlak:var(--renk-sahne-hover)"));
   assert.match(SC, /\.isk\{[^}]*background:linear-gradient\(90deg,var\(--iskelet\) 0,var\(--iskelet-parlak\) 40%,var\(--iskelet\) 80%\)[^}]*animation:st-parla/);
   assert.match(SC, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.isk\{animation:none;background:var\(--iskelet\)\}/);
-  assert.match(VC, /@media \(forced-colors:active\)\{\s*body\[data-studyo="video"\] #icerik #d-yuk \.isk\{background:Canvas;border:1px solid GrayText\}/);
-  // oran: 9:16 dar kare sütunu, öteki oranlarda iki eş sütun
-  assert.match(VC, /#d-yuk \.yuk-isk\{display:grid;grid-template-columns:minmax\(0,2fr\) minmax\(0,3fr\)/);
-  assert.match(VC, /:not\(:has\(#o-916:checked\)\) #icerik #d-yuk \.yuk-isk\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
-  assert.match(VC, /:has\(#o-11:checked\) #icerik #d-yuk \.isk-kutu\{aspect-ratio:1\}/);
+  assert.match(TSC, /@media \(prefers-reduced-motion:reduce\)\{#d-yuk \.bk-serit>li\+li canvas\{animation:none/);
 });
 
-test("B3 Vazgeç: TR + EN ilerleme satırında btn btn-cizgi btn-kucuk; Görsel'deki satırla aynı yapı; kartın dibindeki eski düğme ve kural yok", () => {
-  const satir = (h) => { const i = h.indexOf('<div class="st-yuk-ust">'); return h.slice(i, h.indexOf("</div>", i) + 6); };
-  // yapı parça parça (Görsel'in metnine bayt bayt bağlanmaz): çark → durum metni (role=status) → Vazgeç
-  const yapi = (s) => [/^<div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"><\/span>/.test(s), /<p id="yuk-metin" role="status">[^<]+<\/p>/.test(s), /<button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">[^<]+<\/button><\/div>$/.test(s)];
+test("B3 Vazgeç (tas8): TR + EN durum bloğunda btn btn-cizgi; Görsel'deki blokla aynı yapı; kartın dibindeki eski düğme ve kural yok", () => {
+  const blok = (h) => { const i = h.indexOf('<div class="bk-cubuk">'); assert.ok(i > 0); return h.slice(i, h.indexOf("</button></div>", i) + 15); };
   for (const [ad, h, g, lab] of [["video.html", TR, GTR, "Vazgeç"], ["en/video.html", EN, GEN, "Cancel"]]) {
-    const s = satir(h);
-    assert.ok(s.endsWith(`<button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">${lab}</button></div>`), ad);
-    assert.deepEqual(yapi(s), [true, true, true], ad + ": çark + durum metni + Vazgeç");
-    assert.deepEqual(yapi(satir(g)), [true, true, true], ad + ": Görsel'in Üretiliyor satırı aynı yapıda");
+    const s = blok(h);
+    assert.match(s, /<div class="bk-yazi"><p id="yuk-metin" role="status">[^<]+<\/p><p class="st-yuk-sure" id="yuk-sure"><\/p><\/div>/, ad + ": durum metni + süre");
+    assert.ok(s.endsWith(`<button type="button" class="btn btn-cizgi" id="yuk-vazgec">${lab}</button></div>`), ad);
+    assert.equal(s.replace(/>[^<]+</g, "><"), blok(g).replace(/>[^<]+</g, "><"), ad + ": Görsel'in bloğu aynı yapıda");
     assert.equal(h.split('id="yuk-vazgec"').length - 1, 1, ad + ": tek Vazgeç");
     assert.ok(!h.includes("btn-hafif btn-kucuk\" id=\"yuk-vazgec\""), ad);
     assert.ok(!/ style="/.test(h.slice(h.indexOf('id="d-yuk"'), h.indexOf('id="d-sonuc"'))), ad + ": satır içi stil yok");
   }
   assert.ok(!VC.includes("#yuk-vazgec{align-self:flex-start}"), "eski dip kuralı kalktı");
-  assert.ok(VC.includes('body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}'));
-  assert.ok(VC.includes('body[data-studyo="video"] #icerik #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto}'));
-  // Görsel'deki eşi (kalıp kaynağı; değişmez)
-  assert.ok(GC.includes("body[data-studyo=gorsel] #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}"));
-  assert.ok(GC.includes("body[data-studyo=gorsel] #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto}"));
+  assert.ok(TSC.includes("#d-yuk .bk-yazi{flex:1 1 0;min-width:0}"));
+  assert.match(kural(TSC, "#d-yuk .bk-cubuk>#yuk-vazgec"), /flex:none;min-height:var\(--dokunma\)/);
   // JS bağlantısı yalnız kimlikle (studyo-kabuk.js değişmedi)
   assert.match(oku("assets/studyo-kabuk.js"), /var vz=\$\('#yuk-vazgec'\);if\(vz\)vz\.addEventListener\('click',vazgec\);/);
 });
@@ -131,7 +120,7 @@ test("kvux1 ?v: tokens.css f21 tokens.css'i yükleyen TÜM sayfalarda, studyo-vi
     const h = readFileSync(p, "utf8");
     const t = h.match(/\/assets\/tokens\.css\?v=[a-z0-9]+/g) || [], v = h.match(/\/assets\/studyo-video\.css\?v=[a-z0-9]+/g) || [];
     if (t.length) { assert.deepEqual(t, ["/assets/tokens.css?v=f21"], p); tk++; }
-    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f62"], p); vd++; }
+    if (v.length) { assert.deepEqual(v, ["/assets/studyo-video.css?v=f63"], p); vd++; }
   }
   assert.ok(tk >= 58, "tokens.css " + tk);
   assert.equal(vd, 2);
