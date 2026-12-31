@@ -88,3 +88,8 @@ test("tas5 Kısa video: hak beklenirken gizlenen sahnenin yeri, sahnenin kendi b
   assert.ok(SC.includes("44px clamp(212px,30dvh,340px) 52px"), "boy sahnenin satırlarından gelir: 44 + 52 = 96");
   for (const h of ["video.html", "en/video.html"].map(oku)) assert.ok(h.includes("studyo-video.css?v=f61"));
 });
+test("tas5 küçük slaytlar: kare slaytın kendi oranını alır (9:16'ya sıkışmaz), dokunma eni en az 44px", () => {
+  const k = B.match(/>\.kr-serit \.kr-kare\{[^}]*\}/)[0];
+  assert.ok(k.includes("min-width:44px;aspect-ratio:auto"));
+  assert.match(B, />\.kr-serit \.kr-kare canvas\{width:auto;margin-inline:auto;/);
+});

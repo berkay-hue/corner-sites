@@ -738,9 +738,9 @@ body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit:not([hidden]){gap:var(--s2);margin:0 calc(0px - var(--st-kenar));padding:var(--s1) var(--st-kenar) var(--s2);scroll-padding-inline:var(--st-kenar);scrollbar-width:none}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit>li:first-child{margin-inline-start:auto}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit>li:last-child{margin-inline-end:auto}
-  body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare{box-sizing:border-box;height:var(--gt-ser);border-radius:var(--ck-r-sm);background:transparent;opacity:1}
+  body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare{box-sizing:border-box;height:var(--gt-ser);min-width:44px;aspect-ratio:auto;border-radius:var(--ck-r-sm);background:transparent;opacity:1}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare[aria-current=true]{padding:2px}
-  body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare canvas{border-radius:4px}
+  body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-serit .kr-kare canvas{width:auto;margin-inline:auto;border-radius:4px}
   /* iskelet, gelecek slaytın yerinde ve boyunda durur */
   body[data-studyo=gorsel] #icerik#icerik #d-yuk .isk-izgara .isk-kapak{width:min(100% - 26px,var(--gt-slayt)*.8)}
 
