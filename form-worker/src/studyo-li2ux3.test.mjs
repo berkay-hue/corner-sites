@@ -53,7 +53,7 @@ test('DZ-3: "Konuyu değiştir" / "Change topic"; simge geri oku, yenileme deği
 
 function kart(profil, uye, en) {
   const e = { '#li-ad': {}, '#li-av': {} };
-  const c = { window: { smcUye: uye }, profil: () => profil, $: (s) => e[s], T: (a, b) => (en ? b : a), basHarf: (a) => (a ? a.split(/\s+/).map((x) => x[0]).join('') : en ? 'YN' : 'AD') };
+  const c = { window: { smcUye: uye }, profil: () => profil, $: (s) => e[s], $$: (s) => s.split(',').map((x) => e[x]).filter(Boolean), T: (a, b) => (en ? b : a), basHarf: (a) => (a ? a.split(/\s+/).map((x) => x[0]).join('') : en ? 'YN' : 'AD') };
   vm.createContext(c); vm.runInContext(govde(LI, 'function kartBas(') + '\nkartBas()', c);
   return [e['#li-ad'].textContent, e['#li-av'].textContent];
 }
@@ -93,7 +93,7 @@ test('DZ-8: açık "Metni ayarla" menüsü varken çubuk yer değiştirmez (men�
 });
 test('?v: studyo-linkedin.css f64, .js f59; eski sürüm kalmadı (TR + EN)', () => {
   for (const [ad, s] of SAYFA) {
-    assert.ok(s.includes('studyo-linkedin.css?v=f70') && s.includes('studyo-linkedin.js?v=f67'), ad);
+    assert.ok(s.includes('studyo-linkedin.css?v=f71') && s.includes('studyo-linkedin.js?v=f68'), ad);
     assert.ok(!/studyo-linkedin\.(?:css\?v=f4[0-4]|js\?v=f4[0-3])\b/.test(s), ad);
   }
 });

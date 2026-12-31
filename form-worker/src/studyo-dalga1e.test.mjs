@@ -25,7 +25,7 @@ function sayfa(en, deger, gorunum = 'bos') {
   let bekle = false; const sira = [];
   const o = oge(); o.a['data-gorunum'] = gorunum;
   vm.runInNewContext(govde('formKatla') + '\nformKatla();', { $: (x) => ({ '#form': form, '#d-duvar': du, '#konu': ko, '#konu-sayac': sy, '#duvar-baslik': db, '.st-onizle': o, '#aktarim-not': an, '#st-kota-uyari': uy, '#st-kota-uyari-b': uy && ub })[x] || null, SAF, EN: en, T: (t, e) => (en ? e : t), d: D,
-    window: { MutationObserver: MO, matchMedia: () => gm }, MutationObserver: MO, setTimeout: (f) => { if (bekle) sira.push(f); else f(); }, el: (t, c) => oge({ t, className: c }), simge: () => oge(), telKur: () => null });
+    window: { MutationObserver: MO, matchMedia: () => gm, scrollTo() {} }, MutationObserver: MO, setTimeout: (f) => { if (bekle) sira.push(f); else f(); }, el: (t, c) => oge({ t, className: c }), simge: () => oge(), telKur: () => null, bekleYaz: () => {} });
   const satir = bas.c[0];
   return { D, get sn() { return bas.c[1] || { hidden: true }; }, du,
     /* kabuk: önce studyo:hak, aynı görevde uyarı kurulur ya da gizlenir; setTimeout burada elle akar */
@@ -117,5 +117,5 @@ test('CSS: kapanma yalnız ≤1023 + sonuç görünümü + satır varken; geniş
 
 test('formKatla: satır içi stil ve HTML dizesi yok; ?v TR + EN tek sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde('formKatla')));
-  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f70', 'studyo-linkedin.js?v=f67'], ad);
+  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f71', 'studyo-linkedin.js?v=f68'], ad);
 });
