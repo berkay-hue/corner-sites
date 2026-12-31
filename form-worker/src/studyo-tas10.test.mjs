@@ -34,6 +34,7 @@ test("tas10 yatay telefon: bekleme aynı kareyi aynı yerde kurar; durum ve Vazg
     assert.ok(y.includes("padding:calc(var(--s6) + var(--s1)) var(--st-kenar)") && /-not:28px;/.test(y), ad + ": kayıt satırının yeri baştan ayrılır");
     assert.ok(y.includes(".bk-bilgi{grid-area:1/2;visibility:visible;"), ad); assert.ok(y.includes(".bk-cubuk{grid-area:3/2;position:static;"), ad);
     assert.ok(y.includes(">#yuk-vazgec{min-height:var(--dokunma)}"), ad);
+    assert.ok(y.includes(".bk-serit>li{height:var(--yt-ser);--ts-no:var(--s4)}"), ad + ": sıra rozeti dar kareden taşmaz");
   }
 });
 
@@ -52,7 +53,7 @@ test("tas10 küçük telefon: ≤389'da sonuç sayfanın başında açılır (ka
 });
 test("tas10 kayıt satırı: 'Geçmişi aç' her telefonda en az 44 px yüksek hedef, satır boyu değişmez", () => {
   for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{position:relative;z-index:var(--ck-z-ic);padding-block:var(--gec-ust,4px) calc(var(--s6) + var(--s1) - var(--gec-ust,4px));margin-block:calc(0px - var(--gec-ust,4px)) calc(var(--gec-ust,4px) - var(--s6) - var(--s1))}"), ad);
-  for (const [k, c] of [['body[data-studyo="video"]', VC], ["body[data-studyo=gorsel]", GC]]) { assert.ok(c.includes(k + "{--gec-ust:14px}" + k + " #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}"), "≤389: satır yukarıda, hedef yukarı büyür"); assert.match(c, /-not:28px;--gec-ust:18px;--yt-ara:6px;--yt-yer:/, "yatay telefon"); }
+  for (const [k, c] of [['body[data-studyo="video"]', VC], ["body[data-studyo=gorsel]", GC]]) { assert.ok(c.includes(k + "{--gec-ust:14px}" + k + " #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}"), "≤389: satır yukarıda, hedef yukarı büyür"); assert.ok(c.includes("@media (max-width:359px){" + k + "{--gec-ust:18px}}"), "≤359: not iki satır, hedef çerçeveye binmez"); assert.match(c, /-not:28px;--gec-ust:18px;--yt-ara:6px;--yt-yer:/, "yatay telefon"); }
   assert.ok(!VC.includes("--vd-not:40px")); assert.ok(!GC.includes("--gt-not:40px"));
 });
 
