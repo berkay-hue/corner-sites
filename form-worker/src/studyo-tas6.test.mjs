@@ -54,7 +54,7 @@ const SEC = {
   "#sekmeler": (n) => n.id === "sekmeler", ".li-yy-gonder": bir("li-yy-gonder"),
   "#li-arac[data-li-alt]>:is(.li-yy-gonder,.li-yy-yeniden)": (n) => bir("li-yy-gonder", "li-yy-yeniden")(n) && n.parentNode?.id === "li-arac" && n.parentNode.hasAttribute("data-li-alt"),
   "#li-yayin :is(.li-yy-cikti>.ck-uyari--hata,.li-yy-hata:not([hidden]),.li-yy-hizli:not([hidden]))": (n) => ic(n, "li-yayin") && ((n.sinif("ck-uyari--hata") && !!n.parentNode.sinif("li-yy-cikti")) || (bir("li-yy-hata", "li-yy-hizli")(n) && !n.hidden)),
-  "#son-menu[data-grup]": (n) => n.id === "son-menu" && n.hasAttribute("data-grup"), ".li-metin": bir("li-metin"), ".st-bedel": bir("st-bedel"),
+  "#son-menu[data-grup]": (n) => n.id === "son-menu" && n.hasAttribute("data-grup"), ".li-konu-ac": bir("li-konu-ac"), ".li-metin": bir("li-metin"), ".st-bedel": bir("st-bedel"),
 };
 ["li-arac", "d-sonuc", "uret", "yeni-taslak", "li-arac-paylas", "li-arac-not", "li-kopya", "konu"].forEach((i) => (SEC[`#${i}`] = (n) => n.id === i));
 
@@ -155,7 +155,7 @@ test("tas6 css: paylaşım sürerken ilerleme yazısı düğmelerin üstünde te
   assert.equal(kural(":root:has(#li-arac[data-li-alt]>.li-yy-asama:not([hidden],:empty))"), "--li-arac-boy:93px");
 });
 test("tas6 css: çubuk menünün, güvenli alanın ve çerez bandının üstünde; 52px; içerik ve bildirim payı çubuğa göre", () => {
-  assert.match(kural('.st-onizle[data-gorunum="sonuc"]'), /--li-dip:calc\(var\(--li-alt-bar,var\(--alt-bar\)\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\)\)/);
+  assert.match(kural('.st-onizle:is([data-gorunum="sonuc"],[data-gorunum="yuk"])'), /--li-dip:calc\(var\(--li-alt-bar,var\(--alt-bar\)\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\)\)/);
   assert.match(kural("#icerik#icerik #li-arac[data-li-alt]"), /position:fixed;inset:auto 0 var\(--li-dip\)/);
   assert.match(kural("#li-arac[data-li-alt]>.btn,#li-arac[data-li-alt] #li-ton"), /min-height:52px/);
   assert.match(kural("#li-arac[data-li-alt] :is(#li-duzenle,#li-ton)"), /min-width:var\(--dokunma\)/);
@@ -179,7 +179,7 @@ test("tas6 css: ölçüler yalnız <1024'te; genel tek kural eklenen düğmeleri
 });
 test("tas6 yasal ve bedel metni yerinde; ?v TR/EN aynı", () => {
   for (const [dil, h] of HTML) {
-    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f70") && h.includes("/assets/studyo-linkedin.js?v=f67"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
+    assert.ok(h.includes("/assets/studyo-linkedin.css?v=f72") && h.includes("/assets/studyo-linkedin.js?v=f69"), dil); assert.equal((h.match(/class="[^"]*\bst-bedel\b/g) || []).length >= 1, true);
     assert.ok(!h.includes("li-konu-yeniden"), "üst satır düğmeleri betikten gelir: betiksiz sayfada ölü düğme yok");
   }
   assert.ok(!/fetch\(|\/api\//.test(J), "bu kuruluş ağ çağrısı yapmaz"); assert.ok(!/innerHTML|\.style\b/.test(J));

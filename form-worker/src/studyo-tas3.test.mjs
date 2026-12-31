@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 const KOK = new URL('../../sites/app.socialmediacorner.co/', import.meta.url);
 const oku = (y) => readFileSync(new URL(y, KOK), 'utf8');
 const CSS = oku('assets/studyo-linkedin.css'), JS = oku('assets/studyo-linkedin.js'), ORTAK = oku('assets/tasarim-sahne.css');
-const T3 = CSS.slice(CSS.indexOf('/* ================= tas3 · Sahne önde')).replace(/\/\*[\s\S]*?\*\//g, '');
+const T3 = CSS.slice(CSS.indexOf('/* ================= tas3 · Sahne önde'), CSS.indexOf('/* ================= tas7 · bekleme')).replace(/\/\*[\s\S]*?\*\//g, '');
 const HTML = { tr: oku('index.html'), en: oku('en/index.html') };
 const SAHNE = Object.fromEntries(Object.entries(HTML).map(([d, h]) => { const i = h.indexOf('id="ts-sahne"'); return [d, h.slice(i, h.indexOf('</section>', i))]; }));
 function govde(ad) { const i = JS.indexOf('\nfunction ' + ad + '('); assert.ok(i > 0, ad); return JS.slice(i + 1, JS.indexOf('\n}', i) + 2); }
@@ -84,13 +84,14 @@ function oge(etiket, sinif, metin) {
   e.classList = { toggle: (k, a) => (a ? e.sinif.add(k) : e.sinif.delete(k)) };
   return e;
 }
+const LI_SOZ = (/^function medyaSozu\(g\)\{.*\}$/m.exec(JS) || [''])[0];
 function kur({ en = false, konu = '', arama = '' } = {}) {
   const S0 = oge('section'), ko = oge('textarea'), f = oge('form'), bos = oge('div'), not = oge('p'), et = oge('span', '', en ? 'Sample' : 'Örnek'), nt = oge('span'), gv = oge('div'), gr = oge('figure'), fc = oge('figcaption'), ust = oge('div');
   const sk = ['hikaye', 'liste', 'gorus'].map((b, i) => { const x = oge('button'); x.dataset.bicim = b; x.oz.id = 'ts-s' + i; return x; }), g = { value: 'yok' };
   ['Üç ay boyunca yanlış şeyi ölçtük.', 'İkinci satır.'].forEach((m) => gv.appendChild(oge('p', '', m)));
   ko.value = konu; not.hidden = true; let zaman = 0; const kuyruk = [];
   const sec = { '#ts-sahne': S0, '#konu': ko, '#form': f, '#d-bos': bos, '#aktarim-not': not, '.ts-ust': ust, '.ts-etiket': et, '.ts-not': nt, '.ts-govde': gv, '.ts-gorsel': gr, figcaption: fc, 'input[name=gorsel]:checked': g };
-  vm.runInNewContext(govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'interactive', addEventListener() {} } /* gerçek açılış: kabuk DOMContentLoaded içinden çağırır, yeni dinleyici çalışmaz */,
+  vm.runInNewContext(LI_SOZ + '\n' + govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'interactive', addEventListener() {} } /* gerçek açılış: kabuk DOMContentLoaded içinden çağırır, yeni dinleyici çalışmaz */,
     window: { addEventListener() {} }, location: { search: arama }, performance: { now: () => zaman }, setTimeout: (fn, ms) => kuyruk.push([zaman + (ms || 0), fn]) });
   return { S0, ko, f, bos, not, et, nt, gv, gr, fc, sk, g, ust, ilerle(ms) { zaman += ms; const v = kuyruk.splice(0); kuyruk.push(...v.filter((x) => x[0] > zaman)); v.filter((x) => x[0] <= zaman).forEach((x) => x[1]()); } };
 }
@@ -151,14 +152,14 @@ test('tas3 çekmece + çerez bandı (B3, B6): bant durgunlaşmaz, Tab ikisi aras
 test('tas3 inceleme: paylaş sırası DOM\'da da birincil önce (B7); 3000 aşımında Düzenle altta kalır (B10); zorunlu renkte harfler okunur (B5)', () => {
   assert.ok(govde('formKatla').includes("$('#li-yayin .li-yy-diger');if(dy&&dy.nextElementSibling)dy.parentNode.appendChild(dy)"));
   assert.match(T3, /\.li-metin>#li-arac-durum:has\(\.btn-ana\)\{position:sticky;/); assert.match(T3, /:has\(>#li-arac-durum \.btn-ana\) #li-arac\{position:relative;bottom:auto\}/); assert.match(T3, /:has\(>#li-arac-durum \.btn-ana\) #li-arac::before\{content:none\}/, 'yapışık zemin sayfanın üstüne taşmaz');
-  assert.ok(T3.slice(T3.lastIndexOf('@media (forced-colors:active)')).includes('.ts-av,#d-sonuc .li-av{border:1px solid CanvasText;background:Canvas;color:CanvasText}'));
+  assert.ok(T3.slice(T3.lastIndexOf('@media (forced-colors:active)')).includes('.ts-av,:is(#d-sonuc,#d-yuk) .li-av{border:1px solid CanvasText;background:Canvas;color:CanvasText}'));
   assert.equal(govde('formKatla').split("attributeFilter:['data-sonuc-acik']").length - 1, 0, 'kendi yazdığı öznitelik için gözlemci yok (B15)');
 });
 test('tas3 dar ve zorunlu renkler: 320\'de üç biçim adı tam okunur; küçük görsel kareleri zorunlu renkte de çizilir', () => {
   const dar = T3.slice(T3.indexOf('@media (max-width:359px){'));
   assert.ok(dar.startsWith('@media (max-width:359px){'));
   assert.ok(dar.includes('grid-template-columns:repeat(3,auto)'), 'sütun genişliği adına göre');
-  assert.ok(dar.includes('#icerik#icerik :is(.ts-sekmeler,#sekmeler)>[role=tab]{gap:var(--s1b);white-space:nowrap}'));
+  assert.ok(dar.includes('#icerik#icerik :is(.ts-sekmeler,#sekmeler,.li-bk-sekme)>:is([role=tab],.li-bk-tur){gap:var(--s1b);white-space:nowrap}'));
   const zr = T3.slice(T3.lastIndexOf('@media (forced-colors:active){'));
   assert.match(zr, /#gorsel-secim \.cip>label::before\{[^}]*forced-color-adjust:none\}/);
   assert.match(zr, /\.cip:has\(#g-yok\)>label::before\{border:1px solid CanvasText/);

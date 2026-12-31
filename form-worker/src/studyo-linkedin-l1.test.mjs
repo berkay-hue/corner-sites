@@ -44,24 +44,19 @@ test('B2-2a/B3-4 + B4-1 (+L7): (li2ux3) sonuç sırası kart → ölçü → ara
   assert.ok(!/insertBefore\(kart,cn\)/.test(YY));
 });
 
-test('B1-1: yükleme iskeleti kartı taklit eder — dış/iç .isk yok; sekme hapı, avatar, satırlar, tepki çizgisi (TR + EN aynı)', () => {
-  const isk = (s) => { const y = s.slice(s.indexOf('id="d-yuk"'), s.indexOf('id="d-sonuc"')); return y.slice(y.indexOf('isk-kart') - 12, y.indexOf('id="yuk-vazgec"')); };
-  const t = isk(TR), e = isk(EN);
-  assert.equal(t, e, 'TR/EN iskelet aynı');
-  assert.ok(!t.includes('class="isk isk-kart"'), 'dış kap .isk taşımaz');
-  assert.ok(!/<div class="isk">/.test(t), 'iç sarmalayıcı .isk taşımaz');
-  assert.match(t, /<div class="isk-kart li-isk" aria-hidden="true">/);
-  const sekme = t.match(/<div class="li-isk-sekme">((?:<span class="isk isk-sat"><\/span>)+)<\/div>/);
-  assert.ok(sekme && sekme[1].split('</span>').length - 1 === 3, '3 sekme hapı');
-  assert.match(t, /<span class="isk isk-yuv"><\/span>/);
-  assert.ok((t.match(/class="isk isk-sat( [ok])?"/g) || []).length >= 3 + 2 + 4 + 4, 'sekme + ad + gövde + tepki parçaları');
-  assert.match(t, /<div class="li-isk-tepki">/);
-  // her görünür parça kendi parıltısını taşır: .isk olmayan isk-sat/isk-yuv yok
-  assert.ok(!/class="isk-(sat|yuv)[ "]/.test(t));
-  assert.match(CSS, /#d-yuk \.li-isk\{background:var\(--surface\)\}/);
-  assert.match(CSS, /\.li-isk-sekme \.isk-sat\{flex:0 1 64px;min-width:0\}/, '320 px kartta haplar daralır, taşmaz');
-  assert.match(CSS, /\.li-isk-tepki \.isk-sat\{flex:0 1 48px;min-width:0;/);
-  assert.match(CSS, /\.li-isk-tepki\{[^}]*border-top:1px solid var\(--line\)/);
+test('B1-1: (tas7) bekleme kartı gerçek gönderi kartıdır — gri iskelet yok; üç taslağın yeri, profil satırı, altı satır, tepki (TR + EN aynı kuruluş)', () => {
+  const blok = (s) => s.slice(s.indexOf('id="d-yuk"'), s.indexOf('id="d-sonuc"'));
+  const kurulus = (s) => (blok(s).match(/<[a-z][^>]*>/g) || []).join('').replace(/viewBox/g, '');
+  assert.equal(kurulus(TR), kurulus(EN), 'TR/EN aynı etiketler');
+  for (const [ad, s] of SAYFA) {
+    const b = blok(s);
+    assert.ok(!/isk/.test(b), ad + ': iskelet sınıfı kalmadı');
+    assert.match(b, /<div class="li-bk-sekme" aria-hidden="true">(<span class="li-bk-tur">[^<]+<\/span>){3}<\/div>/, ad);
+    assert.match(b, /<div class="li-kart li-bk-kart" aria-hidden="true"><div class="li-bas">/, ad);
+    assert.equal(b.split('<i></i>').length - 1, 6, ad + ': altı satır');
+    assert.match(b, /class="li-tepki"/, ad);
+  }
+  assert.ok(!/li-isk/.test(CSS + LI), 'eski iskelet kuralları silindi');
 });
 
 /* olcuYaz'ı gerçek kaynaktan çalıştırır; DOM yerine küçük sahte */
@@ -140,7 +135,7 @@ test('C1-5: forced-colors — paylaş düğmesi Canvas/CanvasText okunur (Highli
 
 test('L1/L2 ?v: değişen dosyalar TR ve EN sayfada tek ve güncel sürümle', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f70'], ['studyo-linkedin.js', 'f67'], ['studyo-linkedin-yayin.js', 'f36']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f72'], ['studyo-linkedin.js', 'f69'], ['studyo-linkedin-yayin.js', 'f36']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
