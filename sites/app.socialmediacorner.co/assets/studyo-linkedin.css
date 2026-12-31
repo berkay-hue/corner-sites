@@ -1168,3 +1168,15 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
     @supports (height:100svh){#li-arac #li-ton-menu:not([hidden]){max-height:calc(100svh - var(--st-ust) - var(--li-arac-ust) - var(--s2))}}
   }
 }
+/* tas11 · koyu temada çerçeveli düğmelerin ve seçili olmayan taslak küçüklerinin kenarı zeminde kayboluyordu (1,03–1,24): 3'ün üstüne çıkar.
+   Yalnız telefon ve tablet; açılış, araç çubuğunun çerçevesiz düğmeleri, açık tema ve zorlanmış renkler aynı kalır */
+@media screen and (max-width:1023px) and (forced-colors:none) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) #icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi),
+  :root:not([data-theme="light"]) #li-ek-dlg#li-ek-dlg .btn-cizgi,
+  :root:not([data-theme="light"]) #icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before{border-color:var(--edge)}
+}
+@media screen and (max-width:1023px) and (forced-colors:none){
+  :root[data-theme="dark"] #icerik#icerik :is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi),
+  :root[data-theme="dark"] #li-ek-dlg#li-ek-dlg .btn-cizgi,
+  :root[data-theme="dark"] #icerik#icerik :is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before{border-color:var(--edge)}
+}

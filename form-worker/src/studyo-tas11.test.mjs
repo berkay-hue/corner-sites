@@ -86,3 +86,24 @@ test('tas11 alçak ekran: Metni ayarla menüsü üst çubukla araç çubuğu ara
   const b = CSS.slice(CSS.indexOf(DAR)), vh = b.indexOf('max-height:calc(100vh - var(--st-ust) - var(--li-arac-ust)'), svh = b.indexOf('@supports (height:100svh){#li-arac #li-ton-menu:not([hidden]){max-height:calc(100svh - var(--st-ust) - var(--li-arac-ust)');
   assert.ok(vh > 0 && svh > vh); assert.ok(b.slice(vh, svh).includes('overflow-y:auto'));
 });
+
+/* ---- 4) koyu tema ---- */
+test('tas11 koyu tema: çerçeveli düğme ve seçili olmayan taslak kenarı --edge; 1024 ve üstü, açılış, açık tema ve zorlanmış renkler dışarıda', () => {
+  const b = CSS.slice(CSS.indexOf('@media screen and (max-width:1023px) and (forced-colors:none) and (prefers-color-scheme:dark)')), ort = [...b.matchAll(/@media ([^{]*)\{/g)].map((m) => m[1]);
+  assert.deepEqual(ort, ['screen and (max-width:1023px) and (forced-colors:none) and (prefers-color-scheme:dark)', 'screen and (max-width:1023px) and (forced-colors:none)']);
+  const kok = [':root:not([data-theme="light"])', ':root[data-theme="dark"]'];
+  const sec = [...b.matchAll(/\{\s*([^{}]*)\{([^}]*)\}/g)]; assert.equal(sec.length, 2);
+  sec.forEach((m, i) => {
+    assert.equal(m[2], 'border-color:var(--edge)');
+    const l = m[1].split(',\n').map((x) => x.trim()); assert.equal(l.length, 3); for (const x of l) assert.ok(x.startsWith(kok[i] + ' '), x);
+    for (const p of [':is(#d-sonuc,#d-yuk) .btn-cizgi:not(#li-arac .btn-cizgi)', '#li-ek-dlg .btn-cizgi', ':is(#d-sonuc>#sekmeler>[role=tab][aria-selected=false],#d-yuk .li-bk-tur)::before']) assert.ok(m[1].includes(p), p);
+    assert.ok(!/d-bos|ts-sekmeler|d-hata/.test(m[1]));
+  });
+});
+test('tas11 koyu tema: --edge koyu zeminlerde en az 3, eski --line altındaydı', () => {
+  const T = readFileSync(new URL('../../sites/app.socialmediacorner.co/assets/tokens.css', import.meta.url), 'utf8');
+  const d = T.slice(T.indexOf(':root[data-theme="dark"]')), renk = (n) => d.match(new RegExp(`--${n}:\\s*(#[0-9a-f]{6})`, 'i'))[1];
+  const l = (h) => { const [r, g, a] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * a; };
+  const k = (a, b) => { const [x, y] = [l(a), l(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  for (const z of [renk('bg'), renk('surface'), '#252523']) { assert.ok(k(renk('edge'), z) >= 3, z); assert.ok(k(renk('line'), z) < 3, z); }
+});
