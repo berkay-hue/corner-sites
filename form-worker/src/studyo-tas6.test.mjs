@@ -136,7 +136,7 @@ test("tas6 css: çubuk menünün, güvenli alanın ve çerez bandının üstünd
   assert.match(kural("body:has(#li-arac[data-li-alt]) :is(.ck-toast-bolge,#toast)"), /bottom:calc\(var\(--li-arac-ust\)/);
 });
 test("tas6 css: kart tam genişlik, metin 16px; düzenlerken yalnız Vazgeç + Bitti; sebep satırı çubuğun üstünde; başlık odak hedefi kalır", () => {
-  assert.match(kural("#d-sonuc .li-metin>.li-kart"), /flex:0 0 100%/); assert.match(kural("#d-sonuc .li-kart .li-govde"), /font-size:16px;line-height:1\.5/);
+  assert.match(kural("#d-sonuc .li-metin>.li-kart"), /flex:0 0 100%/); assert.match(kural("#d-sonuc .li-kart .li-govde"), /font-size:var\(--ck-fs-16\);line-height:var\(--ck-lh-16\)/);
   assert.match(kural("#d-sonuc:has(#li-duzen:not([hidden])) #li-arac[data-li-alt]>:is(#li-kopya,#li-tm,.li-yy-bir,.li-yy-gonder,.li-yy-asama)"), /^display:none$/);
   assert.match(kural("#icerik #d-sonuc .li-metin>#li-arac-durum:has(.btn-ana)"), /position:sticky;bottom:calc\(var\(--li-arac-ust,0px\)/);
   assert.match(kural("#form~.st-onizle #sonuc-baslik"), /scroll-margin-top:100vh/); assert.match(kural("#d-sonuc>#sekmeler .li-dz-ikon"), /position:absolute/);
