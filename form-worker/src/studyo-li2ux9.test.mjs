@@ -231,5 +231,5 @@ test('stil: uzun ad kırılır, 390’da düğme satıra yapışmaz, forced-colo
   assert.match(KURAL_CSS, /forced-colors:active\)\{[^]*?\.li-yy-hesap \.ck-rozet\{box-shadow:none;border:1px solid CanvasText\}/);
 });
 test('?v: css f54, yayin.js f28 (TR + EN)', () => {
-  for (const s of [TR, EN]) { assert.ok(s.includes('studyo-linkedin.css?v=f67')); assert.ok(s.includes('studyo-linkedin-yayin.js?v=f36')); }
+  for (const s of [TR, EN]) { assert.ok(s.includes('studyo-linkedin.css?v=f68')); assert.ok(s.includes('studyo-linkedin-yayin.js?v=f36')); }
 });

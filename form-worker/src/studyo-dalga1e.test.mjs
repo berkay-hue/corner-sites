@@ -117,5 +117,5 @@ test('CSS: kapanma yalnız ≤1023 + sonuç görünümü + satır varken; geniş
 
 test('formKatla: satır içi stil ve HTML dizesi yok; ?v TR + EN tek sürüm', () => {
   assert.ok(!/innerHTML|insertAdjacentHTML|\.style\b/.test(govde('formKatla')));
-  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f67', 'studyo-linkedin.js?v=f64'], ad);
+  for (const [ad, s] of SAYFA) assert.deepEqual(s.match(/studyo-linkedin\.(?:css|js)\?v=\w+/g), ['studyo-linkedin.css?v=f68', 'studyo-linkedin.js?v=f65'], ad);
 });

@@ -88,7 +88,7 @@ test('A1-1 CSS: konu dolunca (:placeholder-shown düşer) çipler gizli; (tas3) 
   const genis = KURAL_CSS.slice(KURAL_CSS.indexOf('#form .li-ornek-sira{display:block;margin-top:var(--s3)}')); assert.ok(genis.length > 60 && genis.length < KURAL_CSS.length);
   assert.ok(genis.includes('#form:has(#konu:not(:placeholder-shown)) .li-ornek-sira{display:none}'), 'konu dolunca geniş ekranda da gizli');
   assert.ok(!/\.st-onizle:has\(>#d-bos:not\(\[hidden\]\)\)\{display:none\}/.test(KURAL_CSS));
-  assert.ok(KURAL_CSS.includes('#icerik#icerik:has(#d-bos:not([hidden])) .st-izgara>.st-onizle{order:-1;padding:0;background:var(--ck-surface-3)}'));
+  assert.ok(KURAL_CSS.includes('#icerik#icerik:not(:has(#d-bos[hidden])) .st-izgara>.st-onizle{order:-1;min-height:var(--lk-sahne-boy);padding:0;background:var(--ck-surface-3)}'));
   assert.ok(KURAL_CSS.includes('#icerik #d-bos>:is(.st-simge,.st-ornekler){display:none}'));
   const c = L10_CSS.match(/\.li-ornek-cipler\{([^}]+)\}/)[1];
   assert.match(c, /display:flex/); assert.match(c, /overflow-x:auto/); assert.match(c, /scroll-snap-type:x proximity/);
@@ -288,7 +288,7 @@ test('L10 değişmeyen: KVKK metni ve yeri, saklama/gizlilik cümleleri, #uret m
 
 test('L10 ?v: studyo-linkedin.css f64, .js f59 (TR + EN tek sürüm, eski sürüm yok)', () => {
   for (const [ad, s] of SAYFA) {
-    for (const [d, v] of [['studyo-linkedin.css', 'f67'], ['studyo-linkedin.js', 'f64']]) {
+    for (const [d, v] of [['studyo-linkedin.css', 'f68'], ['studyo-linkedin.js', 'f65']]) {
       const hepsi = s.match(new RegExp(d.replace(/[.-]/g, '\\$&') + '\\?v=[a-z0-9]+', 'g')) || [];
       assert.deepEqual(hepsi, [d + '?v=' + v], ad + ' ' + d);
     }
