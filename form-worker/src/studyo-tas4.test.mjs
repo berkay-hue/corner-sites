@@ -89,11 +89,15 @@ test("tas4 kapsam: betik ağ, taslak, hak ve HTML dizesi kullanmaz; css yalnız 
   assert.ok(!/min-width:(1024|1[1-9]\d\d)px/.test(B9));
 });
 test("tas4 tuval: boy ekranda kalan yerden gelir, tam ekran hariç", () => {
-  assert.ok(DAR.includes("--vd-yer:calc(100svh - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--s2))"));
+  assert.ok(DAR.includes("--vd-yer:calc(var(--vd-boy) - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--vd-bant) - var(--s2))"), "açık çerez bandı da düşülür");
   assert.ok(DAR.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(360px,"));
+  assert.ok(DAR.includes("--vd-boy:100vh;") && DAR.includes("@supports (height:1svh){") && DAR.includes("--vd-boy:100svh}"), "svh bilmeyen tarayıcıda vh");
+  assert.match(DAR, /@media \(max-height:500px\) and \(min-width:560px\)\{[^}]*\.kr-cerceve\{width:min\(100%,max\(240px,/, "yatay telefonda tuval tek ekrana sığar");
 });
 test("tas4 yapışık çubuk: İndir ve Paylaş 52 px, alt sekme çubuğu + safe-area + çerez bandı kadar yukarıda; alçak pencerede (≤500, klavye/yatay) akışta", () => {
-  assert.ok(DAR.includes("--vd-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))")); assert.ok(DAR.includes("--vd-kon:calc(var(--vd-dip) + var(--cerez-h,0px))"));
+  assert.ok(DAR.includes("--vd-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))")); assert.ok(DAR.includes("--vd-kon:calc(var(--vd-dip) + var(--vd-bant))"));
+  assert.ok(DAR.includes("--vd-bant:max(0px,var(--cerez-h,0px) - 24px)"), "çubuk bandın tam üstüne oturur"); assert.ok(oku("assets/studyo-kurgu.js").includes("getBoundingClientRect().height+24)"), "--cerez-h banttan 24 px yüksek");
+  assert.ok(!B9.includes("100vw"), "klasik kaydırma çubuğu genişliği ortalamayı kaydırmaz");
   assert.ok(DAR.includes("--vd-dip:env(safe-area-inset-bottom,0px);--vd-ray:var(--kb-ray)"), "861–1023: alt çubuk yok, sol ray var");
   const i = DAR.indexOf("@media screen and (min-height:501px){"), f = DAR.indexOf("position:fixed;z-index:var(--ck-z-yapiskan)");
   assert.ok(i > 0 && f > i); assert.ok(!DAR.slice(0, i).includes("position:fixed"));
@@ -106,18 +110,22 @@ test("tas4 ayarlar: kart yerine düz gruplar; 12+ sahnenin katlı düzenine doku
   assert.ok(DAR.includes(":is(details.kr-grup,.kr-ses-kart,.kr-yayin){padding-inline:")); assert.ok(!/\.kr-sahneler\.kr-katli|\.kr-katli[ >]/.test(B9));
   assert.equal((B9.match(/\.kr-sahneler(?!:not\(\.kr-katli\))/g) || []).length, 0);
 });
-test("tas4 ?v: tasarim-sahne.js f3, studyo-video.css f59 (TR + EN), tasarim-sahne.css değişmedi", () => {
-  for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f3"], ["studyo-video.css", "f59"], ["tasarim-sahne.css", "f2"]]) {
+test("tas4 ?v: tasarim-sahne.js f4, studyo-video.css f60 (TR + EN), tasarim-sahne.css değişmedi", () => {
+  for (const [d, h] of HTML) for (const [f, v] of [["tasarim-sahne.js", "f4"], ["studyo-video.css", "f60"], ["tasarim-sahne.css", "f2"]]) {
     const b = h.match(new RegExp(f.replace(".", "\\.") + "\\?v=f\\d+", "g")); assert.deepEqual(b, [`${f}?v=${v}`], d);
   }
 });
 
 test("tas4 — bildirim yapışık çubuğun üstünde, kayıt sürerken üst satır taşmaz", () => {
-  assert.ok(DAR.includes('body[data-studyo="video"][data-kip="kompakt"]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){bottom:calc(var(--vd-dip) + var(--cerez-h,0px) + var(--vd-bar) + var(--s2))}'));
-  assert.ok(DAR.includes("html.ckb-acik body[data-studyo=\"video\"] #icerik .kr-sahne-k>.kr-eylem::before{bottom:calc(var(--vd-kon) - 24px);height:calc(var(--vd-bar) + 24px)}"));
+  assert.ok(DAR.includes('body[data-studyo="video"][data-kip="kompakt"]:has(#icerik .kr-eylem) :is(.ck-toast-bolge,#toast){bottom:calc(var(--vd-dip) + var(--vd-bant) + var(--vd-bar) + var(--s2))}'));
   assert.match(DAR, /#brif-mesgul\{position:absolute;width:1px;height:1px[^}]*clip-path:inset\(50%\)/);
 });
 
 test("tas4: akışta kalan (alçak ekran) eylem satırında Medyayı değiştir ve Oran kesilmeden alt satıra geçer", () => {
   assert.ok(DAR.includes(".kr-eylem>.kr-degis-ac{flex:1 1 140px;") && DAR.includes(".kr-eylem>.kr-oran-k{flex:1 1 120px}"));
+});
+
+test("tas4 dar telefon: uzun indirme adı düğmenin içinde iki satıra iner; ≤259'da konu kendi satırında", () => {
+  assert.match(DAR, /@media \(max-width:429px\)\{[^@]*\.kr-indir-ad\{min-width:0;line-height:var\(--ck-lh-14\);white-space:normal\}/);
+  assert.match(B9, /@media \(max-width:259px\)\{[^@]*\.st-brif-ic\{flex-wrap:wrap\}[^@]*\.st-brif-konu\{flex:1 0 100%;min-width:0\}/);
 });
