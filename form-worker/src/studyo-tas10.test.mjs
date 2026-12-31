@@ -34,3 +34,21 @@ test("tas10 yatay telefon: bekleme aynı kareyi aynı yerde kurar; durum ve Vazg
     assert.ok(y.includes(">#yuk-vazgec{min-height:var(--dokunma)}"), ad);
   }
 });
+
+/* ---- madde 2: küçük telefon ---- */
+test("tas10 küçük telefon: çerçeve tabanı 140 px, sonuç ve bekleme aynı formül; sığmayan boy yapışık çubuğun altına inmez", () => {
+  const v = [...VC.matchAll(/width:min\(100%,(max\(\d+px,var\(--vd-yer\) - 92px[^;}]*)\*var\(--kr-oran\)\)/g)].map((m) => m[1]), b = [...VC.matchAll(/--bk-en:min\(100%,(max\(\d+px,var\(--vd-yer\) - 92px[^;}]*)\*var\(--bk-oran\)\)/g)].map((m) => m[1]);
+  assert.equal(v.length, 1); assert.deepEqual(b, v, "video: bekleme sonucun boyunda"); assert.ok(v[0].startsWith("max(140px,"));
+  assert.equal(GC.split("--gt-slayt:max(140px,").length, 2, "görsel: iki ekran aynı --gt-slayt"); assert.equal(GC.split("max(140px,var(--gt-yer) - 52px)").length, 3, "tek görsel: bekleme = sonuç");
+  for (const c of [VC, GC]) assert.doesNotMatch(c, /max\((360|200)px,var\(--(vd|gt)-yer\)/);
+});
+test("tas10 küçük telefon: ≤389'da sonuç sayfanın başında açılır (kayıt notu kesilmez), bekleme de kaydırma payı eklemez", () => {
+  for (const [ad, c, k] of [["video", VC, 'body[data-studyo="video"]'], ["görsel", GC, "body[data-studyo=gorsel]"]]) {
+    const i = c.indexOf(k + " #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}"), j = c.indexOf(k + " #icerik#icerik #d-yuk#d-yuk{--bk-kay:0px}", i);
+    assert.ok(i > 0 && j > i && j - i < 220, ad); assert.ok(c.lastIndexOf("@media (max-width:389px){", i) > c.lastIndexOf("@media (max-width:1023px){", i), ad + ": yalnız küçük telefon; 390 değişmez");
+  }
+});
+test("tas10 kayıt satırı: 'Geçmişi aç' her telefonda en az 44 px yüksek hedef, satır boyu değişmez", () => {
+  for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{padding-block:14px;margin-block:-14px}"), ad);
+  assert.ok(!VC.includes("--vd-not:40px")); assert.ok(!GC.includes("--gt-not:40px"));
+});

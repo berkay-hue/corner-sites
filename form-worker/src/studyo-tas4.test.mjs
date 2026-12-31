@@ -90,7 +90,7 @@ test("tas4 kapsam: betik ağ, taslak, hak ve HTML dizesi kullanmaz; css yalnız 
 });
 test("tas4 tuval: boy ekranda kalan yerden gelir, tam ekran hariç", () => {
   assert.ok(DAR.includes("--vd-yer:calc(var(--vd-boy) - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--vd-bant) - var(--s2))"), "açık çerez bandı da düşülür");
-  assert.ok(DAR.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(360px,"));
+  assert.ok(DAR.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(140px,"));
   assert.ok(DAR.includes("--vd-boy:100vh;") && DAR.includes("@supports (height:1svh){") && DAR.includes("--vd-boy:100svh}"), "svh bilmeyen tarayıcıda vh");
   assert.match(B9, /@media \(max-width:1023px\) and \(min-width:560px\) and \(max-height:500px\)\{/, "yatay telefon: çerçeve solda, eylemler sağda (ayrıntı: studyo-tas10)");
 });

@@ -93,8 +93,7 @@ test("tas5 küçük slaytlar: kare slaytın kendi oranını alır (9:16'ya sık�
   assert.ok(k.includes("min-width:44px;aspect-ratio:auto"));
   assert.match(B, />\.kr-serit \.kr-kare canvas\{width:auto;margin-inline:auto;/);
 });
-test("tas5 kayıt satırı: 'Geçmişi aç' telefonda 44 px satırda (yalnız ≤359'da 40); ≤359'da Geçmiş simgesi yalnız o bağlantı varken gizlenir", () => {
-  assert.ok(B.includes("--gt-not:44px")); assert.deepEqual(B.match(/--gt-not:\d+px/g), ["--gt-not:44px", "--gt-not:40px", "--gt-not:28px"]);
-  assert.ok(B.includes("@media (max-width:359px){body[data-studyo=gorsel]{--gt-not:40px}}"));
+test("tas5 kayıt satırı: 'Geçmişi aç' telefonda 44 px satırda (tas10: en dar telefonda da); ≤359'da Geçmiş simgesi yalnız o bağlantı varken gizlenir", () => {
+  assert.ok(B.includes("--gt-not:44px")); assert.deepEqual(B.match(/--gt-not:\d+px/g), ["--gt-not:44px", "--gt-not:28px"]);
   assert.ok(B.includes("#icerik#icerik:has(#d-sonuc:not([hidden]) #kayit-bilgi:not([hidden])>a) .vd-gecmis,"));
 });
