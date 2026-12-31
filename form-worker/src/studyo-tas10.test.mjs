@@ -13,7 +13,8 @@ const IKI = [["video", yatay(VC), "vd", 'body[data-studyo="video"]'], ["görsel"
 
 test("tas10 yatay telefon: çerçeve solda, kumanda + şerit + eylemler sağ sütunda; eski yatay kurallar silindi", () => {
   for (const [ad, y, p, b] of IKI) {
-    assert.ok(y.includes(`#d-sonuc.st-sonuc .kr-sahne-k{display:grid;grid-template:repeat(7,auto) 1fr/minmax(0,auto) var(--yt-sag);`), ad);
+    assert.ok(y.includes(`#d-sonuc.st-sonuc .kr-sahne-k{box-sizing:border-box;min-height:calc(var(--yt-yer) - 28px);display:grid;grid-template:repeat(7,auto) 1fr/minmax(0,auto) var(--yt-sag);`), ad);
+    assert.ok(y.includes(".kr-aktar-durum.kr-aktar-durum{margin-top:var(--s4)}"), ad + ": bilgi satırı menünün üst çizgisinde yarım kalmaz");
     assert.ok(y.includes(".kr-cerceve.kr-cerceve{grid-area:1/1/span 8/2;"), ad);
     assert.match(y, /:is\(\.kr-kontrol,\.kr-eylem,\.kr-aktar-durum,\.kr-kirp-not,\.kr-serit,[^{]*\{grid-column:2;/, ad);
     assert.ok(y.includes(`--yt-yer:calc(var(--${p}-boy) - 97px - var(--${p}-dip) - var(--${p}-bant))`), ad + ": menü ve çerez bandı boydan düşülür");

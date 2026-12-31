@@ -762,7 +762,7 @@ body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
   body[data-studyo=gorsel][data-kip]{--gt-not:28px;--gec-ust:18px;--yt-yer:calc(var(--gt-boy) - 97px - var(--gt-dip) - var(--gt-bant));--yt-boy:max(132px,var(--yt-yer) - 36px);--yt-sag:min(440px,56%);--yt-ser:clamp(40px,var(--yt-yer) - 182px,72px);--yt-yan:40px}
   body[data-studyo=gorsel][data-kip=kompakt] main#icerik#icerik .st-brif{position:static}
   body[data-studyo=gorsel] #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}
-  body[data-studyo=gorsel] #icerik#icerik #d-sonuc.st-sonuc .kr-sahne-k{display:grid;grid-template:repeat(7,auto) 1fr/minmax(0,auto) var(--yt-sag);gap:0 24px;justify-content:center;align-items:start;padding:0 var(--st-kenar) var(--s2)}
+  body[data-studyo=gorsel] #icerik#icerik #d-sonuc.st-sonuc .kr-sahne-k{box-sizing:border-box;min-height:calc(var(--yt-yer) - 28px);display:grid;grid-template:repeat(7,auto) 1fr/minmax(0,auto) var(--yt-sag);gap:0 24px;justify-content:center;align-items:start;padding:0 var(--st-kenar) var(--s2)}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-oyn-sar:not(.kr-tam){display:contents}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k .kr-oyn-sar:not(.kr-tam)>.kr-cerceve.kr-cerceve{grid-area:1/1/span 8/2;align-self:start;width:calc(var(--yt-boy)*var(--kr-oran));max-width:calc(100% - 2*var(--yt-yan));margin:0 var(--yt-yan);clip-path:inset(-24px -36px)}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k :is(.kr-kontrol,.kr-eylem,.kr-aktar-durum,.kr-kirp-not,.kr-serit,.kr-sahne-ust:has(>.kr-buyut-d)){grid-column:2;width:100%;margin:0}
@@ -775,7 +775,7 @@ body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem{gap:6px var(--s2);padding:0}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem>.kr-indir-g{flex:1 1 54%}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem>.kr-yayin-git{flex:1 1 34%}
-  body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k .kr-aktar-durum{margin-top:var(--s3)}
+  body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k .kr-aktar-durum.kr-aktar-durum{margin-top:var(--s4)}
   body[data-studyo=gorsel] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]){display:grid;grid-template:repeat(3,auto) 1fr/minmax(0,auto) var(--yt-sag);gap:0 24px;justify-content:center;align-content:start;align-items:start;min-height:var(--yt-yer);padding:28px var(--st-kenar) var(--s2)}
   body[data-studyo=gorsel] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-sahne{display:contents}
   body[data-studyo=gorsel] #icerik#icerik .st-onizle>#d-yuk#d-yuk:not([hidden]) .bk-cerceve{grid-area:1/1/span 4/2;width:calc(var(--yt-boy)*var(--bk-oran));max-width:calc(100% - 2*var(--yt-yan));margin:0 var(--yt-yan);clip-path:inset(-24px -36px)}
