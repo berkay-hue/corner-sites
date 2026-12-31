@@ -669,7 +669,7 @@ body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-kontrol>.kr-saat{flex:1 1 a
 @media (max-width:600px){
   body[data-studyo=gorsel][data-kip=kompakt] #icerik#icerik>.st-bas{min-height:44px;padding-block:var(--s1)}
   /* iskelet kapağı, gelecek slaytın yerine yakın durur */
-  body[data-studyo=gorsel] #icerik#icerik #d-yuk .isk-izgara.kare{margin-block-start:calc(0px - var(--s1) - var(--s6))}
+  body[data-studyo=gorsel] #icerik#icerik #d-yuk .isk-izgara.kare{margin-block-start:calc(0px - var(--s1))}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc.st-sonuc .kr-sahne-k{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2);padding-block:var(--s2) var(--s3)}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>*{grid-column:1/-1}
   body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){display:contents}

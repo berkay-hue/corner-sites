@@ -86,5 +86,48 @@ test("tas2 forced-colors: seçili deste ve odak renkten bağımsız", () => {
 });
 test("tas2 dar panel: Yayınla formu her genişlikte tek sütun; 390 sonuçta sahnenin alt boşluğu sayfayı uzatmaz", () => {
   assert.doesNotMatch(GC, /\.kr-yy-form\{[^}]*grid-template-columns/);
-  assert.match(GC, /\.st-onizle \.kr-sahne-k\{margin-inline:calc\(0px - var\(--st-kenar\)\);width:auto;max-width:none;padding:var\(--s2\) var\(--st-kenar\) var\(--s3\)/);
+  assert.ok(GC.includes("#icerik#icerik #d-sonuc.st-sonuc .kr-sahne-k{margin-inline:calc(0px - var(--st-kenar));width:auto;max-width:none;padding:var(--s2) var(--st-kenar) var(--s3)"));
+});
+const G = "body[data-studyo=gorsel] #icerik#icerik ";
+const orta = (sorgu, iz) => { let i = -1; while ((i = GC.indexOf("@media " + sorgu + "{", i + 1)) >= 0) { let d = 0, j = GC.indexOf("{", i); const b = j; do { if (GC[j] === "{") d++; else if (GC[j] === "}") d--; j++; } while (d); const p = GC.slice(b + 1, j - 1); if (p.includes(iz)) return p; } assert.fail("@media yok: " + sorgu + " / " + iz); };
+test("tas2 telefon sonucu (≤600): slayt en üstte tam genişlikte; ölçü ile ‹ sayaç › ⛶ altında tek satır; başlık yalnız okuyucuda; İndir payı 307", () => {
+  const b = orta("(max-width:600px)", "#d-sonuc.st-sonuc .kr-sahne-k{display:grid");
+  assert.ok(b.includes(G + "#d-sonuc.st-sonuc .kr-sahne-k{display:grid;grid-template-columns:minmax(0,1fr) auto;"));
+  assert.ok(b.includes(G + "#d-sonuc .kr-sahne-k>.kr-oyn-sar:not(.kr-tam){display:contents}"), "tam ekranda dokunulmaz");
+  assert.ok(b.includes(".kr-oyn-sar:not(.kr-tam)>.kr-cerceve{grid-area:1/1/auto/-1;justify-self:center}"));
+  assert.ok(b.includes(".kr-sahne-k>.kr-sahne-ust{grid-area:2/1;")); assert.ok(b.includes(".kr-oyn-sar:not(.kr-tam)>.kr-kontrol{grid-area:2/2;"));
+  assert.match(b, /\.kr-sahne-ust>\.kr-baslik\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/); assert.doesNotMatch(b, /\.kr-baslik\{[^}]*display:none/);
+  assert.ok(GC.includes("var(--gs-pay,307px)"));
+});
+test("tas2 kısa telefon (≤760 px boy): konu formu sahneden önce gelir; hak beklenirken kural çalışmaz", () => {
+  const b = orta("(max-width:1023px) and (max-height:760px)", "order:0");
+  assert.equal(b.trim(), "html:not([data-gs-bekle]) body[data-studyo=gorsel] main#icerik#icerik .st-izgara>.st-onizle:has(>#d-bos:not([hidden])){order:0}");
+});
+test("tas2 açılışta yer kayması yok: hak yanıtı beklenirken ve HTML yarımken sahnenin yeri ayrılır, sonuç kipinde ayrılmaz", () => {
+  const b = orta("(max-width:1023px) and (min-height:761px)", "data-gs-bekle");
+  assert.ok(b.includes("html[data-gs-bekle] body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik#icerik .st-izgara"));
+  assert.ok(b.includes(".st-izgara:not(:has(>.st-onizle))"));
+  assert.ok(b.includes("height:calc(96px + clamp(212px,30dvh,340px) + var(--s1))"));
+  assert.ok(TS.includes("grid-template:44px clamp(212px,30dvh,340px) 52px/"), "ayrılan yer sahnenin satırlarıyla aynı (44 + 52 = 96)");
+});
+test("tas2 iskelet: küçük slayt sayısı seçilen adet kadar (5, 7, 10)", () => {
+  assert.ok(GC.includes("--gs-dilim:calc(100%/var(--n,7))"));
+  for (const n of [5, 10]) assert.ok(GC.includes("body[data-studyo=gorsel]:has(#u-" + n + ":checked) #d-yuk{--n:" + n + "}"));
+});
+test("tas2 örnek slaytlar: tek görselin kendi metni var; kapak TR + EN", () => {
+  for (const m of ["İlk mesajındaki *hatalar*", "İlk mesajında *tek soru* sor", "*Mistakes* in your first message", "Ask *one question* in your first message"]) assert.ok(JS.includes(m), m);
+  assert.match(JS, /gorsel:\{1:\[10\],5:\[0,1,2,3,9\],7:/);
+});
+test("tas2 son sonuç yolda: geçerli kayıt varken sayfa betiği sahneyi işaretler; eski, başka dilde, bozuk kayıtta ve Video'da işaretlemez", () => {
+  const i = K.indexOf("if(!VID)try{(function(){\n  var o=document.getElementById('ts-sahne')"), govde = K.slice(i, K.indexOf("})()}catch(e){}", i) + 15), simdi = 1e12;
+  assert.ok(i > 0);
+  const kos = (kayit, o = {}) => { let im = false; new Function("VID", "EN", "KIND", "S", "document", "Date", govde)(!!o.vid, !!o.en, "carousel", { depo: (a) => a === "studyo-son-carousel" ? kayit : null }, { getElementById: () => ({ setAttribute: (a) => { im = a === "data-son"; } }) }, { now: () => simdi }); return im; };
+  const iyi = (x) => JSON.stringify({ v: 1, ts: simdi - 1000, lang: "tr", r: { drafts: [{}] }, ...x });
+  assert.equal(kos(iyi()), true); assert.equal(kos(iyi({ lang: "en" }), { en: true }), true);
+  for (const [ad, k, o] of [["yok", null], ["bozuk", "{"], ["eski", iyi({ ts: simdi - 2592e5 - 1 })], ["dil", iyi({ lang: "en" })], ["sürüm", iyi({ v: 2 })], ["boş", iyi({ r: { drafts: [] } })], ["video", iyi(), { vid: true }]]) assert.equal(kos(k, o), false, ad);
+});
+test("tas2 son sonuç yolda: işaret varken örnek çizilmez; işaret yokken, sonuç gelince ve 3 sn sonra çizilir", () => {
+  const i = JS.indexOf("function sonYolda(){"), govde = JS.slice(i, JS.indexOf("\n", i));
+  const kos = (im, gizli = false, gecen = 100) => new Function("S", "bos", "geldi", "performance", govde + "\nreturn sonYolda();")({ hasAttribute: (a) => im && a === "data-son" }, { hidden: gizli }, 0, { now: () => gecen });
+  assert.deepEqual([kos(true), kos(false), kos(true, true), kos(true, false, 3001)], [true, false, false, false]);
 });

@@ -528,7 +528,7 @@ function sahneKur(){
     sb.addEventListener('click',sessizDegis);R.sesB=sb;kn.appendChild(sb);
   }else{
     var g=dugme('btn-cizgi kr-ikon-d','geri',null,T('Önceki slayt','Previous slide'));g.addEventListener('click',function(){if(!pasifMi(g))slaytGit(st.slayt-1)});R.onceki=g;kn.appendChild(g);
-    R.sira=el('span','kr-saat');R.sira.id='kr-'+MOD+'-sira';R.sira.setAttribute('aria-live','polite');kn.appendChild(R.sira);
+    R.sira=el('span','kr-saat');R.sira.id='kr-'+MOD+'-sira';kn.appendChild(R.sira);
     var n=dugme('btn-cizgi kr-ikon-d','ileri',null,T('Sonraki slayt','Next slide'));n.addEventListener('click',function(){if(!pasifMi(n))slaytGit(st.slayt+1)});R.sonraki=n;kn.appendChild(n);
     /* gkux16: tek görselde gezinecek slayt yok: ‹ › ve sayaç gizli; Tam ekran "Önizleme" satırında (gk2ux2, buyutYer) */
     if(st.tek){g.hidden=true;R.sira.hidden=true;n.hidden=true}
@@ -996,6 +996,11 @@ function sonMedyaYaz(id,m){
     if(r&&typeof r==='object'&&r.r&&Array.isArray(r.r.draft_ids)&&String(r.r.draft_ids[0])===id){r.media=st?medyaAl(true):m;S.depo('studyo-son-'+KIND,JSON.stringify(r))}
   }catch(e){}
 }
+/* tas2: son sonuç geri gelecekse örnek sahne önce görünüp kaybolmasın (koşul studyo-kabuk.js sonOku ile aynı) */
+if(!VID)try{(function(){
+  var o=document.getElementById('ts-sahne'),k=o&&JSON.parse(S.depo('studyo-son-'+KIND)||'null'),y=k?Date.now()-k.ts:0;
+  if(k&&k.v===1&&y<=2592e5&&y>=-6e4&&k.lang===(EN?'en':'tr')&&k.r&&(k.r.drafts||[]).length)o.setAttribute('data-son','');
+})()}catch(e){}
 window.addEventListener('pagehide',function(){
   if(!KAYIT_T)return;clearTimeout(KAYIT_T);KAYIT_T=null;
   var id=taslakNo(),m=id&&st?medyaAl():null;if(!m)return;

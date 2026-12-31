@@ -57,7 +57,7 @@ test("tas1 §2.7: kayıtlı taslak ya da son sonuç açılırken örnek yanıp s
   assert.ok(JS.includes("S.hasAttribute('data-hazir')&&!durdu"), "gizliyken oynamaz");
   const g = JS.slice(JS.indexOf("function taslakYolda()"), JS.indexOf("})();", JS.indexOf("function taslakYolda()")));
   const kos = ({ arama = "", bos = false, not = true, hazir = "loading" }) => {
-    const ol = [], kuyruk = [], S = { a: 0, setAttribute() { this.a = 1; } }, B = { hidden: bos }, U = { hidden: not }, L = { search: arama };
+    const ol = [], kuyruk = [], S = { a: 0, setAttribute() { this.a = 1; }, hasAttribute: () => false }, B = { hidden: bos }, U = { hidden: not }, L = { search: arama };
     let z = 0;
     new Function("S", "bos", "uyari", "location", "document", "setTimeout", "performance", "geldi", "kendi", "oynat", g)(
       S, B, U, L, { readyState: hazir, addEventListener: (_, f) => ol.push(f) }, (f) => kuyruk.push(f), { now: () => z }, 0, () => false, () => {});

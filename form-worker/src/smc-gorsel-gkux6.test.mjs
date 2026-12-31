@@ -50,7 +50,11 @@ test("AK-A6-1 / AK-A1-6: <1024 ilk ekranda görünür hata ya da duvar kartı fo
   /* kaux8f: duvar gelmeden yerini tutan kural aynı blokta değil ama yine <1024'te ve yalnız data-gs-duvar varken */
   const yer = "html[data-gs-duvar] body[data-studyo=gorsel]:not([data-kip=kompakt]) main#icerik .st-izgara>.st-onizle:has(>#d-duvar[hidden]){order:-1;";
   assert.ok(temiz(GC).includes(yer), "kaux8f yer tutucusu");
-  assert.equal((temiz(GC).replace(yer, "").match(/order:-1/g) || []).length, 1, "tek istisna");
+  /* tas2: hak yanıtı beklenirken sahnenin yerini tutan boş kutu (yalnız <1024 ve uzun ekran) */
+  const bekle = '::before{content:"";display:block;flex:none;order:-1;height:calc(96px + clamp(212px,30dvh,340px) + var(--s1));';
+  assert.equal(temiz(GC).split(bekle).length, 2, "tas2 yer tutucusu");
+  assert.ok(GC.includes("@media (max-width:1023px) and (min-height:761px){:is(html[data-gs-bekle] body[data-studyo=gorsel]:not([data-kip=kompakt])"), "tas2 yalnız <1024");
+  assert.equal((temiz(GC).replace(yer, "").replace(bekle, "").match(/order:-1/g) || []).length, 1, "tek istisna");
   for (const [ad, h] of SAYFA) {
     const f = h.indexOf('<form class="st-yaz" id="form"'), o = h.indexOf('<div class="st-onizle"'), e = h.indexOf('id="d-hata"'), dv = h.indexOf('id="d-duvar"');
     assert.ok(f > 0 && f < o && o < e && e < dv, ad + ": form → önizleme → hata → duvar (DOM sırası değişmedi)");
@@ -224,7 +228,7 @@ test("kaynak: gkux6 bölümünde satır içi stil ve HTML dizesi yok; sayfaya ö
 });
 
 test("?v: studyo-gorsel.css f37 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'sinde (20); eski sürüm yok", () => {
-  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f59">'), ad);
+  for (const [ad, h] of SAYFA) assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-gorsel.css?v=f60">'), ad);
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
@@ -232,7 +236,7 @@ test("?v: studyo-gorsel.css f37 (TR + EN), studyo-kabuk.js f46 her stüdyo HTML'
   for (const p of html) {
     const h = oku(p);
     for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f82", p); n++; }
-    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f59", p);
+    for (const x of h.match(/\/assets\/studyo-gorsel\.css\?v=[A-Za-z0-9]+/g) || []) assert.equal(x, "/assets/studyo-gorsel.css?v=f60", p);
   }
   assert.equal(n, 20);
 });

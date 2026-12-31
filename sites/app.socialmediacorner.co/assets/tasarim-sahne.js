@@ -94,8 +94,8 @@ var geldi=performance.now(),uyari=document.getElementById('aktarim-not'),yol=S.q
 /* yanıt hemen gelmezse sahnenin yerinde iskelet ve durum yazısı */
 yol.setAttribute('role','status');setTimeout(function(){if(!taslakYolda())return;S.setAttribute('data-yolda','');yol.textContent=T('Taslak açılıyor…','Opening draft…')},400);
 function taslakYolda(){return !(bos&&bos.hidden)&&/[?&](taslak|draft)=/.test(location.search)&&!(uyari&&!uyari.hidden)&&performance.now()-geldi<12000||sonYolda()}
-/* bu tarayıcıda son sonuç kayıtlıysa kabuk onu geri getirir (studyo-kabuk.js sonOku ile aynı koşul) */
-function sonYolda(){if(VID||bos&&bos.hidden||performance.now()-geldi>3000)return false;try{var k=JSON.parse(localStorage.getItem('studyo-son-carousel')||'null'),y=k?Date.now()-k.ts:0;return !!k&&k.v===1&&y<=2592e5&&y>=-6e4&&k.lang===(EN?'en':'tr')&&!!k.r&&!!(k.r.drafts||[]).length}catch(e){return false}}
+/* Görsel: bu tarayıcıdaki son sonuç geri gelecekse sayfa betiği işaretler (studyo-kurgu.js) */
+function sonYolda(){return S.hasAttribute('data-son')&&!(bos&&bos.hidden)&&performance.now()-geldi<3000}
 function goster(){if(taslakYolda())return void setTimeout(goster,150);S.setAttribute('data-hazir','');if(!(bos&&bos.hidden)&&kendi())oynat(true)}
 /* sayfa betikleri son sonucu DOMContentLoaded'a dek geri yükler: örnek ondan önce açılmaz */
 if(document.readyState==='complete')goster();else document.addEventListener('DOMContentLoaded',function(){setTimeout(goster,0)});

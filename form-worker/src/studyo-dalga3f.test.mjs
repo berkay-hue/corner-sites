@@ -177,8 +177,8 @@ test("3) yeniden deneme düğmesi 'Yeniden dene · 1 hak'; eski sözcük kodda y
   const K = oku("assets/studyo-kabuk.js"); assert.ok(K.includes("Yeniden dene, 1 hak") && K.includes("Try again"));
 });
 test("4) ?v: değişen dosyalar tüm sayfalarda yeni sürüm", () => {
-  for (const [f, v, l] of [["studyo-kurgu.js", "f103", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu-ek.js", "f52", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu.css", "f44", ["video", "gorsel", "en/video", "en/visual"]],
-    ["studyo-gorsel.css", "f59", ["gorsel", "en/visual"]], ["studyo-kabuk.js", "f82", ["index", "en/index", "video", "en/visual"]], ["hak-cip.js", "f47", ["index", "en/index", "gorsel", "en/video"]], ["smc-en.js", "ak9", ["en/index"]]])
+  for (const [f, v, l] of [["studyo-kurgu.js", "f104", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu-ek.js", "f52", ["video", "gorsel", "en/video", "en/visual"]], ["studyo-kurgu.css", "f44", ["video", "gorsel", "en/video", "en/visual"]],
+    ["studyo-gorsel.css", "f60", ["gorsel", "en/visual"]], ["studyo-kabuk.js", "f82", ["index", "en/index", "video", "en/visual"]], ["hak-cip.js", "f47", ["index", "en/index", "gorsel", "en/video"]], ["smc-en.js", "ak9", ["en/index"]]])
     for (const p of l) { const x = [...oku(p + ".html").matchAll(new RegExp("/" + f.replace(".", "\\.") + "\\?v=([a-z0-9]+)", "g"))].map((m) => m[1]); if (f === "smc-en.js" && !x.length) continue; assert.deepEqual([...new Set(x)], [v], `${p} ${f}`); }
   assert.ok(KU.includes("var MV={'kurgu-degis.js':'f29',"));
 });
