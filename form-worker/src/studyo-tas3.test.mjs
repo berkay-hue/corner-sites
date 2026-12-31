@@ -150,7 +150,7 @@ test('tas3 çekmece + çerez bandı (B3, B6): bant durgunlaşmaz, Tab ikisi aras
 });
 test('tas3 inceleme: paylaş sırası DOM\'da da birincil önce (B7); 3000 aşımında Düzenle altta kalır (B10); zorunlu renkte harfler okunur (B5)', () => {
   assert.ok(govde('formKatla').includes("$('#li-yayin .li-yy-diger');if(dy&&dy.nextElementSibling)dy.parentNode.appendChild(dy)"));
-  assert.match(T3, /\.li-metin>#li-arac-durum:has\(\.btn-ana\)\{position:sticky;/); assert.match(T3, /:has\(>#li-arac-durum \.btn-ana\) #li-arac\{position:static\}/);
+  assert.match(T3, /\.li-metin>#li-arac-durum:has\(\.btn-ana\)\{position:sticky;/); assert.match(T3, /:has\(>#li-arac-durum \.btn-ana\) #li-arac\{position:relative;bottom:auto\}/); assert.match(T3, /:has\(>#li-arac-durum \.btn-ana\) #li-arac::before\{content:none\}/, 'yapışık zemin sayfanın üstüne taşmaz');
   assert.ok(T3.slice(T3.lastIndexOf('@media (forced-colors:active)')).includes('.ts-av,#d-sonuc .li-av{border:1px solid CanvasText;background:Canvas;color:CanvasText}'));
   assert.equal(govde('formKatla').split("attributeFilter:['data-sonuc-acik']").length - 1, 0, 'kendi yazdığı öznitelik için gözlemci yok (B15)');
 });
