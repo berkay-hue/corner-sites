@@ -516,12 +516,12 @@ body[data-studyo=gorsel] .kr-yazi.kr-kesik .sayac.kr-sayac-uzun{color:var(--ck-w
   body[data-studyo=gorsel] #icerik .kr-sahne-o>.kr-so-ust{margin-block:0}
   body[data-studyo=gorsel] #icerik .kr-sahne-o .kr-vurgula{margin-block:0}
 }
+/* tas8: ≥1024'te sağ panel aynı katmanda ve sonra boyanıyor, menünün ilk satırı dışını örtüyordu: menü açıkken eylem satırı bir üst katmanda */
+@media (min-width:1024px){body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem:has(.kr-indir-menu:not([hidden])){z-index:var(--ck-z-yapiskan)}}
 
 /* ---- 8) gk2ux5: indir menüsü, hazırlanma satırı, hata çıkışı, kırpma notu ---- */
 /* menü satırı: ad + ne indiği; ikon ilk satırla hizalı. Panel en uzun satır kadar geniş (kitin üst sınırı geçerli) */
 body[data-studyo=gorsel] .kr-indir-menu{width:max-content}
-/* ≥1024'te sağ panel aynı katmanda ve sonra boyanıyor, menünün ilk satırı dışını örtüyordu: menü açıkken eylem satırı bir üst katmanda */
-@media (min-width:1024px){body[data-studyo=gorsel] #icerik#icerik #d-sonuc .kr-sahne-k>.kr-eylem:has(.kr-indir-menu:not([hidden])){z-index:calc(var(--ck-z-ic) + 1)}}
 body[data-studyo=gorsel] .kr-indir-oge{align-items:flex-start;padding-block:var(--s2)}
 body[data-studyo=gorsel] .kr-indir-y{display:flex;flex-direction:column;min-width:0;text-align:start}
 body[data-studyo=gorsel] .kr-indir-oad{font-weight:var(--w-600)}

@@ -103,7 +103,7 @@ test("tas8 işaretleme: DOM sırası = görünen sıra (sahne, durum, süre, Vaz
   assert.ok(!y.some((x) => / style=|onclick=/.test(x))); assert.doesNotMatch(TS.slice(TS.indexOf("#d-yuk .bk-sahne")), /\.bk-[a-z]+[^{}]*\{[^}]*[;{]order:/);
 });
 test("tas8 hareket ve görünürlük: tek yavaş hareket, az harekette yok; yüksek karşıtlıkta çizgili; amber kullanılmaz", () => {
-  assert.equal((TS.match(/animation:bk-gez/g) || []).length, 1); assert.ok(TS.includes("@media (prefers-reduced-motion:reduce){body[data-studyo=video] #d-yuk{--bk-kay:2px}#d-yuk .bk-serit>li+li canvas{animation:none;opacity:.5}}"));
+  assert.equal((TS.match(/animation:bk-gez/g) || []).length, 1); assert.ok(TS.includes("@media (prefers-reduced-motion:reduce){body[data-studyo=video] #d-yuk{--bk-kay:2px}}")); assert.ok(TS.includes("@media (prefers-reduced-motion:reduce){#d-yuk .bk-serit>li+li canvas{animation:none;opacity:.5}}"));
   assert.ok(TS.includes("#d-yuk :is(.bk-cerceve,.bk-serit>li){outline:1px solid CanvasText}"));
   assert.doesNotMatch(TS.slice(TS.indexOf("#d-yuk .bk-sahne")), /\.bk-[^{}]*\{[^}]*var\(--(accent|marka)/);
 });
@@ -116,6 +116,6 @@ test("tas8 ?v: değişen dosyaların sürümü TR + EN tek; değişmeyen ortak b
   for (const s of ["index.html", "en/index.html"]) assert.deepEqual(v(oku(s), "tasarim-sahne.css"), ["tasarim-sahne.css?v=f3"], s);
 });
 test("tas8 yanında: Görsel'de ≥1024 indir menüsü açıkken sağ panelin üstünde; kapalıyken katman aynı", () => {
-  const ORT = GC.match(/@media \(min-width:1024px\)\{body\[data-studyo=gorsel\] #icerik#icerik #d-sonuc \.kr-sahne-k>\.kr-eylem:has\(\.kr-indir-menu:not\(\[hidden\]\)\)\{z-index:calc\(var\(--ck-z-ic\) \+ 1\)\}\}/);
+  const ORT = GC.match(/@media \(min-width:1024px\)\{body\[data-studyo=gorsel\] #icerik#icerik #d-sonuc \.kr-sahne-k>\.kr-eylem:has\(\.kr-indir-menu:not\(\[hidden\]\)\)\{z-index:var\(--ck-z-yapiskan\)\}\}/);
   assert.ok(ORT); assert.match(TS, /#d-sonuc \.kr-izgara>\.kr-panel\{[^}]*z-index:var\(--ck-z-ic\)/, "panelin katmanı değişmedi");
 });
