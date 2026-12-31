@@ -37,10 +37,10 @@ test("tas10 yatay telefon: bekleme aynı kareyi aynı yerde kurar; durum ve Vazg
 });
 
 /* ---- madde 2: küçük telefon ---- */
-test("tas10 küçük telefon: çerçeve tabanı 140 px, sonuç ve bekleme aynı formül; sığmayan boy yapışık çubuğun altına inmez", () => {
+test("tas10 küçük telefon: çerçeve tabanı 130 px, sonuç ve bekleme aynı formül; sığmayan boy yapışık çubuğun altına inmez", () => {
   const v = [...VC.matchAll(/width:min\(100%,(max\(\d+px,var\(--vd-yer\) - 92px[^;}]*)\*var\(--kr-oran\)\)/g)].map((m) => m[1]), b = [...VC.matchAll(/--bk-en:min\(100%,(max\(\d+px,var\(--vd-yer\) - 92px[^;}]*)\*var\(--bk-oran\)\)/g)].map((m) => m[1]);
-  assert.equal(v.length, 1); assert.deepEqual(b, v, "video: bekleme sonucun boyunda"); assert.ok(v[0].startsWith("max(140px,"));
-  assert.equal(GC.split("--gt-slayt:max(140px,").length, 2, "görsel: iki ekran aynı --gt-slayt"); assert.equal(GC.split("max(140px,var(--gt-yer) - 52px)").length, 3, "tek görsel: bekleme = sonuç");
+  assert.equal(v.length, 1); assert.deepEqual(b, v, "video: bekleme sonucun boyunda"); assert.ok(v[0].startsWith("max(130px,"));
+  assert.equal(GC.split("--gt-slayt:max(130px,").length, 2, "görsel: iki ekran aynı --gt-slayt"); assert.equal(GC.split("max(130px,var(--gt-yer) - 52px)").length, 3, "tek görsel: bekleme = sonuç");
   for (const c of [VC, GC]) assert.doesNotMatch(c, /max\((360|200)px,var\(--(vd|gt)-yer\)/);
 });
 test("tas10 küçük telefon: ≤389'da sonuç sayfanın başında açılır (kayıt notu kesilmez), bekleme de kaydırma payı eklemez", () => {
@@ -50,7 +50,8 @@ test("tas10 küçük telefon: ≤389'da sonuç sayfanın başında açılır (ka
   }
 });
 test("tas10 kayıt satırı: 'Geçmişi aç' her telefonda en az 44 px yüksek hedef, satır boyu değişmez", () => {
-  for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{padding-block:14px;margin-block:-14px}"), ad);
+  for (const [ad, c] of [["video", VC], ["görsel", GC]]) assert.ok(c.includes("#d-sonuc .st-sonuc-ust a{position:relative;z-index:1;padding-block:var(--gec-ust,4px) calc(28px - var(--gec-ust,4px));margin-block:calc(0px - var(--gec-ust,4px)) calc(var(--gec-ust,4px) - 28px)}"), ad);
+  for (const [k, c] of [['body[data-studyo="video"]', VC], ["body[data-studyo=gorsel]", GC]]) { assert.ok(c.includes(k + "{--gec-ust:14px}" + k + " #icerik#icerik #sonuc-baslik{scroll-margin-top:200px}"), "≤389: satır yukarıda, hedef yukarı büyür"); assert.match(c, /-not:28px;--gec-ust:18px;--yt-yer:/, "yatay telefon"); }
   assert.ok(!VC.includes("--vd-not:40px")); assert.ok(!GC.includes("--gt-not:40px"));
 });
 
@@ -66,4 +67,12 @@ test("tas10 slayt duyurusu: ‹ ›, yandaki slayt, kaydırma, ok tuşu ve küç
   assert.equal(KU.match(/\bgez\(/g).length, 7, "tanım + altı kullanıcı yolu"); assert.ok(!satir("function slaytGit(i,dx){").includes("durum("), "ekleme, kart odağı ve çekmece slaytGit'i doğrudan çağırır: duyuru yok");
   for (const x of ["if(!pasifMi(g))gez(st.slayt-1)", "if(!pasifMi(n))gez(st.slayt+1)", "if(!surdu)gez(st.slayt+y)", "gez(st.slayt+(x<0?1:-1),x)", "else if(!VID)gez(st.slayt+y);", "if(VID)sahneyeGit(i);else gez(i)});"]) assert.equal(KU.split(x).length, 2, x);
   for (const p of ["video.html", "gorsel.html", "en/video.html", "en/visual.html"]) assert.match(oku(p), /id="durum"[^>]*role="status"|role="status"[^>]*id="durum"/, p);
+});
+
+/* ---- madde 4: --cerez-h = bandın gerçek boyu ---- */
+test("tas10 çerez bandı: --cerez-h bandın ölçülen boyudur (24 px fazlası yok); bant kapalıyken 0", () => {
+  const i = KU.indexOf("  function olc(){if(r.classList.contains('pn-cekmece'))return;"), j = KU.indexOf("  if(window.MutationObserver)", i); assert.ok(i > 0 && j > i);
+  const kur = (sinif, hidden, boy) => { const g = { yaz: [], izli: null, ro: null, window: {} }; g.r = { classList: { contains: (x) => sinif.includes(x) }, style: { setProperty: (a, v) => g.yaz.push(a + v) } }; g.d = { querySelector: () => ({ hidden, getBoundingClientRect: () => ({ height: boy }) }) }; vm.runInNewContext(KU.slice(i, j) + ";olc()", g); return g.yaz; };
+  assert.deepEqual(kur(["ckb-acik"], false, 158.4), ["--cerez-h159px"]); assert.deepEqual(kur([], true, 0), ["--cerez-h0px"]); assert.deepEqual(kur(["ckb-acik", "pn-cekmece"], false, 158), [], "çekmece açıkken ölçülmez");
+  assert.ok(VC.includes("--vd-bant:var(--cerez-h,0px)}")); assert.ok(GC.includes("--gt-bant:var(--cerez-h,0px);")); for (const c of [VC, GC]) assert.doesNotMatch(c, /--cerez-h,0px\) - 24px/);
 });

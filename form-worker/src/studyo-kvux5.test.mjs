@@ -52,7 +52,7 @@ test("AK-D1 (tas4) <1024: oynatıcı boyu ekranda kalan yerden; 140 px taban; ta
   const m = medya(VC, "@media (max-width:1023px)");
   const sar = V + ".st-onizle .kr-sahne-k .kr-oyn-sar:not(.kr-tam)", sec = sar + " .kr-cerceve";
   assert.ok(kural(m, sar).startsWith("--vd-yer:calc(var(--vd-boy) - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--vd-bant) - var(--s2));"));
-  assert.equal(kural(m, sec), "width:min(100%,max(140px,var(--vd-yer) - 92px,min(var(--vd-yer) - 52px,500px),min(var(--vd-yer),412px))*var(--kr-oran));margin-inline:auto");
+  assert.equal(kural(m, sec), "width:min(100%,max(130px,var(--vd-yer) - 92px,min(var(--vd-yer) - 52px,500px),min(var(--vd-yer),412px))*var(--kr-oran));margin-inline:auto");
   assert.ok(!ustDuzey(VC, sec), "yalnız medya içinde");
   /* ortak ≤860 kuralı ve tam ekran kuralı değişmez */
   assert.ok(KC.includes("@media (max-width:860px){\n  .kr-sahne-k{padding:var(--s3)}\n  .kr-cerceve{width:min(100%,calc(max(50vh,100vh - var(--s-px220)) * var(--kr-oran)));width:min(100%,calc(max(50svh,100svh - var(--s-px220)) * var(--kr-oran)))}"));

@@ -35,7 +35,7 @@ test("madde 2: <1024 tek sütunda oynatıcı ekran yüksekliğine göre küçül
   const b = bloklar(VC, "@media (max-width:1023px)").filter((x) => x.includes("--vd-yer:"));
   assert.equal(b.length, 2); assert.ok(b[1].includes("#d-yuk{--vd-yer:"), "tas8: ikinci blok yalnız bekleme çerçevesi");
   assert.match(b[0], /--vd-boy:100svh[^]*--vd-yer:calc\(var\(--vd-boy\) - var\(--st-ust\) - var\(--brif-h,49px\)/);
-  assert.ok(b[0].includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(140px,"), "140 px taban (tas10: çerez bandıyla da çubuğun üstünde kalır), tam ekran hariç");
+  assert.ok(b[0].includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(130px,"), "140 px taban (tas10: çerez bandıyla da çubuğun üstünde kalır), tam ekran hariç");
   assert.ok(TS.includes(".kr-oyn-sar:not(.kr-tam)>.kr-cerceve{width:min(100cqw,(100cqh - 60px)*var(--kr-oran,.5625));"), "kumanda satırı düşülür");
 });
 

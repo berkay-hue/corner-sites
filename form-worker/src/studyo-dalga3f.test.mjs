@@ -165,7 +165,7 @@ test("1j) uyarısız satırda metin iki ızgara satırını kaplar; zorunlu renk
 });
 test("2) Görsel <1024 (tas5): slayt yüksekliği görünür alandan türetilir, iskelet kapağı aynı ölçüde; Video'ya dokunmaz", () => {
   const i = GC.indexOf("/* ---------- 12 · tas5"), b = GC.slice(i); assert.ok(i > 0 && b.includes("@media (max-width:1023px){"));
-  assert.ok(b.includes("--gt-boy:100vh;")); assert.ok(b.includes("@supports (height:1svh){body[data-studyo=gorsel]{--gt-boy:100svh}}")); assert.ok(b.includes("--gt-slayt:max(140px,"));
+  assert.ok(b.includes("--gt-boy:100vh;")); assert.ok(b.includes("@supports (height:1svh){body[data-studyo=gorsel]{--gt-boy:100svh}}")); assert.ok(b.includes("--gt-slayt:max(130px,"));
   assert.ok(b.includes("var(--gt-slayt)*var(--kr-oran)")); assert.ok(b.includes("--bk-en:min(100% - 26px,var(--gt-slayt)*var(--bk-oran))}"));
   assert.ok(b.split("\n").filter((x) => /\{/.test(x) && !/^\s*(@|\/\*)/.test(x)).every((x) => x.includes("data-studyo=gorsel") || /^\s*#d-yuk \.bk-/.test(x))); /* tas8: studyo-gorsel.css yalnız Görsel'de yüklenir */
 });

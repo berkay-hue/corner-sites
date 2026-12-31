@@ -167,7 +167,7 @@ d.addEventListener('smc:kutuphane',function(e){
 /* E1·G: çerez şeridi (panel.js .ckb, html.ckb-acik) açıkken yapışkan önizleme kartı şeridin üstünde biter; --cerez-h CSS'te düşülür */
 (function(){var r=d.documentElement,ro=null,izli=null;
   /* Faz 9 INP: çekmece açıkken şerit gizli (boot.css) ve içerik perde altında; ölçüm atlanır, kapanınca sınıf değişimi yeniden ölçer */
-  function olc(){if(r.classList.contains('pn-cekmece'))return;var b=d.querySelector('.ckb'),h=b&&!b.hidden&&r.classList.contains('ckb-acik')?Math.ceil(b.getBoundingClientRect().height+24):0;
+  function olc(){if(r.classList.contains('pn-cekmece'))return;var b=d.querySelector('.ckb'),h=b&&!b.hidden&&r.classList.contains('ckb-acik')?Math.ceil(b.getBoundingClientRect().height):0;
     r.style.setProperty('--cerez-h',h+'px');
     if(b&&b!==izli&&window.ResizeObserver){if(ro)ro.disconnect();ro=new ResizeObserver(olc);ro.observe(b);izli=b}}
   if(window.MutationObserver)new MutationObserver(olc).observe(r,{attributes:true,attributeFilter:['class']});

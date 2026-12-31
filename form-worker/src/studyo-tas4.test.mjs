@@ -90,13 +90,13 @@ test("tas4 kapsam: betik ağ, taslak, hak ve HTML dizesi kullanmaz; css yalnız 
 });
 test("tas4 tuval: boy ekranda kalan yerden gelir, tam ekran hariç", () => {
   assert.ok(DAR.includes("--vd-yer:calc(var(--vd-boy) - var(--st-ust) - var(--brif-h,49px) - var(--vd-not) - var(--vd-bar) - var(--vd-dip) - var(--vd-bant) - var(--s2))"), "açık çerez bandı da düşülür");
-  assert.ok(DAR.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(140px,"));
+  assert.ok(DAR.includes(".kr-oyn-sar:not(.kr-tam) .kr-cerceve{width:min(100%,max(130px,"));
   assert.ok(DAR.includes("--vd-boy:100vh;") && DAR.includes("@supports (height:1svh){") && DAR.includes("--vd-boy:100svh}"), "svh bilmeyen tarayıcıda vh");
   assert.match(B9, /@media \(max-width:1023px\) and \(min-width:560px\) and \(max-height:500px\)\{/, "yatay telefon: çerçeve solda, eylemler sağda (ayrıntı: studyo-tas10)");
 });
 test("tas4 yapışık çubuk: İndir ve Paylaş 52 px, alt sekme çubuğu + safe-area + çerez bandı kadar yukarıda; alçak pencerede (≤500, klavye/yatay) akışta", () => {
   assert.ok(DAR.includes("--vd-dip:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px))")); assert.ok(DAR.includes("--vd-kon:calc(var(--vd-dip) + var(--vd-bant))"));
-  assert.ok(DAR.includes("--vd-bant:max(0px,var(--cerez-h,0px) - 24px)"), "çubuk bandın tam üstüne oturur"); assert.ok(oku("assets/studyo-kurgu.js").includes("getBoundingClientRect().height+24)"), "--cerez-h banttan 24 px yüksek");
+  assert.ok(DAR.includes("--vd-bant:var(--cerez-h,0px)"), "çubuk bandın tam üstüne oturur"); assert.ok(oku("assets/studyo-kurgu.js").includes("getBoundingClientRect().height):0"), "tas10: --cerez-h bandın gerçek boyu");
   assert.ok(!B9.includes("100vw"), "klasik kaydırma çubuğu genişliği ortalamayı kaydırmaz");
   assert.ok(DAR.includes("--vd-dip:env(safe-area-inset-bottom,0px);--vd-ray:var(--kb-ray)"), "861–1023: alt çubuk yok, sol ray var");
   const i = DAR.indexOf("@media screen and (min-height:501px){"), f = DAR.indexOf("position:fixed;z-index:var(--ck-z-yapiskan)");

@@ -58,7 +58,7 @@ test("tas5 kuruluş: telefon düzeni yalnız Görsel'de ve <1024'te; taban kural
   assert.doesNotMatch(B.replace(bant, ""), /!important|[{;]order:|min-width:(1024|1[1-9]\d\d)px|100vw/);
 });
 test("tas5 slayt ölçüsü: görünür yükseklikten türetilir (100vh → 100svh), çerez bandı düşülür, dikey kaydırma sayfada kalır", () => {
-  assert.ok(B.indexOf("--gt-boy:100vh") < B.indexOf("--gt-boy:100svh")); assert.ok(B.includes("--gt-bant:max(0px,var(--cerez-h,0px) - 24px)"));
+  assert.ok(B.indexOf("--gt-boy:100vh") < B.indexOf("--gt-boy:100svh")); assert.ok(B.includes("--gt-bant:var(--cerez-h,0px)"));
   const c = B.match(/\.kr-cerceve\{[^}]*touch-action:[^}]*\}/)[0];
   assert.ok(c.includes("width:min(100% - 26px,var(--gt-slayt)*var(--kr-oran))")); assert.ok(c.includes("touch-action:pan-y pinch-zoom")); assert.ok(c.includes("translateX(var(--kr-cek,0px))"));
 });
