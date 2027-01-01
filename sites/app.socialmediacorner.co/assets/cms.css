@@ -7,15 +7,10 @@
 /* ayrı sayfada: başlık ekran-bas'ta, üst çizgi yok */
 .cms.cms-sayfa{margin-top:0;padding-top:0;border-top:0}
 
-/* özet: site sayısı + aylık kota */
-.cms-ozet{display:flex;flex-wrap:wrap;gap:var(--s3) var(--g3);align-items:center;padding:var(--g2);border-radius:var(--ck-r-md);background:var(--yuzey-2)}
-.cms-ozet-k{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);min-width:0}
-.cms-sayi{font-variant-numeric:tabular-nums}
 .cms-tam{flex:1 1 100%}
 
-/* platform kartları */
-.cms-pl-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s3)}
-.cms-pl{display:grid;gap:var(--s1);align-content:start;min-height:var(--dokunma);padding:var(--g2);text-align:left;font:inherit;color:var(--ink)}
+/* platform satırı: düzen tasarim-otoblog.css 6. bölümde */
+.cms-pl{font:inherit;color:var(--ink)}
 /* obux1 G1.3: platform kartı başlığı ızgara; rozet adın altında kendi satırında, girintisiz (satır kırılınca kalan sol boşluk yok).
    cms.css yalnız blog-otomatik sayfalarında yüklenir; düzeltme temel kuralda, studyo-blog.css'te ayrıca geçersiz kılma gerekmez */
 .cms-pl-bas{display:grid;justify-items:start;gap:var(--s1)}
@@ -25,10 +20,7 @@
 .cms-site>.bag-bas{column-gap:0}
 .cms-pl-ad{font:var(--t-16-k)}
 .cms-pl-sec{cursor:pointer}
-.cms-pl-sec:hover{border-color:var(--ink3)}
 .cms-pl-sec:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
-.cms-pl-sec[aria-pressed="true"]{border-color:var(--accent-isaret);background:var(--accent-soft)}
-.cms-pl-kapali{box-shadow:none;background:var(--yuzey-2)}
 
 /* bağlanma formu */
 .cms-form{display:grid;gap:var(--g2);padding:var(--g3)}
@@ -85,13 +77,9 @@
 .cms-yakin-kapak figcaption{color:var(--ink2);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .cms-yakin-alan{min-height:16rem;resize:vertical;font:var(--t-14)}
 
-/* bağlantılar sayfasındaki yönlendirme kartı */
-.cms-git{display:grid;gap:var(--s3);margin-top:var(--g5);padding:var(--g3)}
-.cms-git h2{font:var(--t-20-k)}
-.cms-git .eylemler{margin-top:0}
 
 /* panel kabuğu: dar ekranda bağlantı kartlarıyla (.bag-kart) aynı iç boşluk */
-@media (max-width:520px){.cms-form,.cms-git{padding:var(--g2)}}
+@media (max-width:520px){.cms-form{padding:var(--g2)}}
 /* obux9 A3.4 / G2.4: ≤ 520 px'te segmentler eşit sütunlu ızgara (radyoGrup .cms-seg--2 / --3): Ton ve Sıklık 2×2, Uzunluk 3, Dil 2;
    günler 7 sütun (390'da her biri ≥ 44 px); 389 px ve altında 4 sütun (iki satır), hedef 44 px'in altına inmez */
 @media (max-width:520px){
@@ -115,5 +103,5 @@
 /* Faz 5 C-5: yoklama yeniden çiziminde liste yüksekliği JS'in koyduğu --gm-min ile tutulur (kaymasız) */
 [data-gm-list]{min-height:var(--gm-min,auto)}
 
-/* Faz 11 C6: <360 özet/kart iç boşluğu */
-@media (width<360px){.cms-ozet,.cms-pl,.cms-form,.cms-git{padding:var(--s3)}}
+/* Faz 11 C6: <360 kart iç boşluğu */
+@media (width<360px){.cms-form{padding:var(--s3)}}

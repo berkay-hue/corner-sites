@@ -91,7 +91,8 @@ const GIDEN = yazi({ id: 29, state: "gonderildi", title: "Muhasebe otomasyonu", 
 const ESKI = yazi({ id: 26, state: "yayinlandi", title: "Eski yazı", mode: "publish", remote_url: "https://blog.kuzey.com/eski", slot: sql(ist10(2026, 11, 2)) });
 const HATALI = yazi({ id: 27, state: "basarisiz", title: "Zaman aşımı", last_error: "timeout" });
 const kpi = (c) => c.Kal().ozet.sinifli("ck-kpi").map((k) => ({ et: k.childNodes[0].textContent, deger: k.childNodes[1].textContent, alt: k.childNodes[2] ? k.childNodes[2].textContent : "", k }));
-const ust = (c) => c.GV.childNodes.map((x) => x.tagName.toLowerCase() + (x.className ? "." + x.className.split(" ").join(".") : ""));
+/* tas2-otoblog: kap ikiye ayrıldı; .to-sahne (boş durum kartı ya da sıradaki yazı) + .to-panel (şerit, liste, siteler). Sıra kuralları panelde sürer */
+const ust = (c) => c.Kal().panel.childNodes.map((x) => x.tagName.toLowerCase() + (x.className ? "." + x.className.split(" ").join(".") : ""));
 
 test("1 A1.1 boş durum: ck-durum (başlık + 3 adım), Platformunu seç + ızgara, plan cümlesi altta; Sıradaki ve Gönderilenler DOM'da yok", () => {
   for (const en of [false, true]) {
@@ -101,15 +102,20 @@ test("1 A1.1 boş durum: ck-durum (başlık + 3 adım), Platformunu seç + ızga
     const K = c.Kal();
     assert.equal(K.duzen, "bos");
     /* obux8 G2.7 / A1.3: ızgaranın önünde gizli tek satır (form açıkken), arkasında desteklenmeyenler açılır satırı */
-    assert.deepEqual(ust(c), ["div.ck-durum.cms-bos", "div.bildirim", "h2.cms-h3", "div.cms-pl-secili", "div.cms-pl-izgara", "details.acilir.cms-pl-yok", "p.ince.cms-dolu", "p.ince.cms-tam", "div.cms-form-k"]);
-    const b = c.GV.childNodes[0];
+    assert.deepEqual(c.GV.childNodes.map((x) => x.className), ["to-sahne", "to-panel"]);
+    assert.deepEqual(ust(c), ["div.bildirim", "h2.cms-h3", "div.cms-pl-secili", "div.cms-pl-izgara", "details.acilir.cms-pl-yok", "p.ince.cms-dolu", "p.ince.cms-tam", "div.cms-form-k"]);
+    const b = K.sahne.childNodes[0];
+    assert.equal(b.className, "ck-durum cms-bos");
     assert.deepEqual([b.childNodes[0].tagName, b.childNodes[0].className, b.childNodes[0].textContent], ["H2", "ck-durum__baslik", en ? "Let your blog write itself" : "Blogun kendi kendine yazılsın"]);
     const ol = b.childNodes[1];
     assert.equal(ol.tagName, "OL");
     assert.deepEqual(ol.childNodes.map((x) => x.textContent), en
       ? ["Connect your site", "Pick the days and time", "Each post is prepared a day early and you get an email; you can preview, edit or skip it if you like"]
       : ["Siteni bağla", "Gün ve saati seç", "Yazı bir gün önce hazırlanır, e-postayla haber verilir; istersen önizler, düzenler ya da atlarsın"]);
-    assert.equal(b.tumu((x) => x.tagName === "BUTTON" || x.tagName === "A").length, 0, "boş durumda ayrı birincil yok: eylem ızgara");
+    /* tas2-otoblog: telefonda seçim sahnenin altında kaldığı için tek düğme platform seçimine götürür; ızgaranın yanda olduğu ≥1024'te css gizler (ikinci eylem görünmez) */
+    const yol = b.tumu((x) => x.tagName === "BUTTON" || x.tagName === "A");
+    assert.deepEqual(yol.map((x) => [x.className, x.textContent]), [["btn btn-ana to-git", en ? "Choose your platform" : "Platformunu seç"]]);
+    assert.match(oku("assets/tasarim-otoblog.css"), /@media \(min-width:1024px\)\{[\s\S]*\.to-git\{display:none\}/);
     assert.equal(K.ekleB.textContent, en ? "Choose your platform" : "Platformunu seç");
     assert.equal(K.platform.sinifli("cms-pl-sec").length, 2);
     /* "Planında 1 site…" cümlesi değişmeden ızgaranın altında, ince */
@@ -122,7 +128,7 @@ test("1 A1.1 boş durum: ck-durum (başlık + 3 adım), Platformunu seç + ızga
   hazirla(c, [site({ state: "kaldirildi", next_run_at: null })], [GIDEN], { lim: { used: 0 } });
   c.ciz();
   assert.equal(c.Kal().duzen, "bos");
-  assert.equal(c.GV.childNodes[0].className, "ck-durum cms-bos");
+  assert.equal(c.Kal().sahne.childNodes[0].className, "ck-durum cms-bos");
   assert.equal(c.GV.sinifli("cms-sira").length, 0);
   assert.equal(c.GV.sinifli("cms-yazilar").length, 1);
   assert.equal(c.GV.sinifli("cms-site").length, 1, "kaldırılmış kart ızgaranın altında");
@@ -346,7 +352,7 @@ test("10 düzen değişince sayfa baştan çizilir (bağlanınca boştan siteye,
   hazirla(c, [site({ state: "kaldirildi", next_run_at: null })], [GIDEN], { lim: { used: 0 } });
   c.yenile();
   assert.equal(c.Kal().duzen, "bos");
-  assert.equal(c.GV.childNodes[0].className, "ck-durum cms-bos");
+  assert.equal(c.Kal().sahne.childNodes[0].className, "ck-durum cms-bos");
 });
 
 test("11 CSS: yeni kurallar .bo-sayfa altında, amber yok, ol numarası korunur; eski özet kuralları kalktı; dar ekranda tek sütun", () => {
@@ -356,13 +362,14 @@ test("11 CSS: yeni kurallar .bo-sayfa altında, amber yok, ol numarası korunur;
   for (const r of blok.split("\n").filter((x) => /\{/.test(x) && !/^\s*(@media|\/\*)/.test(x))) assert.match(r.trim(), /^\.bo-sayfa /, r);
   assert.doesNotMatch(blok, /--accent|amber|!important|list-style:none/);
   assert.doesNotMatch(SB, /cms-ozet/, "eski özet kartı kuralları kalktı");
-  assert.match(SB, /\n\.bo-sayfa \.cms-kpi \.ck-kpi__deger\{font:var\(--t-20-k\);/);
+  /* tas2-otoblog: üç kutuluk ızgara panelde üç ince satıra indi; düzen ve yazı boyu tasarim-otoblog.css'te, eskisi studyo-blog.css'ten silindi */
+  const TO = oku("assets/tasarim-otoblog.css");
+  assert.match(TO, /#icerik \.cms-kpi[^{]*\{[^}]*\}/);
+  assert.doesNotMatch(TO.replace(/\/\*[\s\S]*?\*\//g, ""), /--accent|!important/);
+  assert.doesNotMatch(SB, /\.cms-kpi\{grid-template-columns|\.cms-kpi \.ck-kpi__deger\{font/, "eski ızgara kuralları kalktı");
   assert.match(SB, /\n\.bo-sayfa \.cms-kpi-eylem\{display:inline-flex;align-items:center;min-height:var\(--hedef\);margin-block:var\(--hedef-pay\);/);
-  const dar = SB.slice(SB.indexOf("/* --- dar ekran --- */"));
-  assert.match(dar, /\.bo-sayfa \.cms-kpi\{grid-template-columns:minmax\(0,1fr\)\}/);
-  assert.match(dar, /\.bo-sayfa \.cms-kpi \.ck-kpi__deger\{font:var\(--t-16-k\)\}/);
   const fc = SB.slice(SB.lastIndexOf("@media (forced-colors:active){"));
-  assert.match(fc, /\.bo-sayfa \.cms-bos,\.bo-sayfa \.cms-yazi-liste(,\.bo-sayfa \.cms-kilit-kart)?\{border-color:CanvasText\}/);
+  assert.match(fc, /\.bo-sayfa \.cms-yazi-liste(,\.bo-sayfa \.cms-kilit-kart)?\{border-color:CanvasText\}/);
   /* kit dosyaları değişmedi: kit sınıfları belgede */
   const kitMd = readFileSync(new URL("../../kit/panel/bilesenler.md", import.meta.url), "utf8");
   for (const k of ["ck-kpi-grup", "ck-kpi__etiket", "ck-kpi__deger", "ck-kpi__degisim", "ck-durum", "ck-durum__baslik"]) assert.ok(kitMd.includes(k), k);
@@ -377,12 +384,12 @@ test("12 ?v: cms.js f35 (2 sayfa), studyo-blog.css f49 (4 sayfa), cms.css f21; e
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-7])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f58">'), p);
 });
 
 test("13 değişmeyenler: PRO_CAGRI, plan/hak cümleleri ve kilit kutusu metni aynen; site kartı 'Sonraki yazı' satırı aynı kaynaktan", () => {

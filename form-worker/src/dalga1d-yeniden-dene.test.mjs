@@ -79,7 +79,7 @@ const V = {
   "aivideo-viral.js": ["f16", "f17", "f18"],
   "aivideo-vp-kapi.js": ["p102", "p103", "p104"],
   "aivideo.js": ["f100", "f101", "f102"],
-  "cms.js": ["f44", "f45", "f46"],
+  "cms.js": ["f45", "f46", "f47"],
   "editor-ai.js": ["f3", "f4", "f5"],
   "editor-disa.js": ["f8", "f9", "f10"],
   "hak-cip.js": ["f45", "f46", "f47"],

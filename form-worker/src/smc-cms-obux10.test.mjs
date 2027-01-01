@@ -98,7 +98,8 @@ function hazirla(ctx, { providers = [WP, GHOST, CF, IDEA, WPCOM], unsupported = 
 }
 const kart = (K, id) => K.platform.tumu((e) => e.getAttribute("data-pl") === id)[0] || null;
 const kural = (sec) => { const i = SB.indexOf(sec + "{"); assert.ok(i >= 0, sec); return SB.slice(i + sec.length + 1, SB.indexOf("}", i)); };
-const KAPI = (c) => c.GV.childNodes[0];
+/* tas2-otoblog: site/boş/kilit düzeninde kartın kabı solda .to-sahne, liste ve siteler sağda .to-panel; yüklenemedi kartı kabın doğrudan çocuğu */
+const KAPI = (c) => { const k = c.GV.childNodes[0]; return k && k.className === "to-sahne" ? k.childNodes[0] : k; };
 const dugmeler = (k) => k.tumu((e) => e.tagName === "BUTTON" || e.tagName === "A");
 const metinOf = (k, sinif) => (k.sinifli(sinif)[0] || { textContent: null }).textContent;
 const PRO_TR = "Pro’ya geç · 3.299 TL/ay, KDV dahil", PRO_EN = "Upgrade to Pro · $79/mo, VAT included";
@@ -235,7 +236,9 @@ test("5 G7.3: iskelet kit ck-iskelet — bölüm başlığı + 3 satır, aria-hi
   assert.doesNotMatch(JS, /cms-isk-ozet|cms-isk-kart|isk-sat o/);
 });
 
-test("6 A6.1 / G6.2: kilit — ck-kilitli > (etiket + [inert] örnek: site kartı + 3 satır) + kardeş ck-kilit-kart ck-durum--kilit; dizeler ve PRO_CAGRI bayt bayt aynı; veri geri gelir", () => {
+/* tas2-otoblog: soluk site kartı ve satırların yerini okunur örnek yazı aldı; çağrı kartı örneğin üstüne binmiyor, ondan önce geliyor.
+   Kilit dizeleri, PRO_CAGRI, kardeşlik, [inert] ve "Örnek önizleme" etiketi aynı */
+test("6 A6.1 / G6.2: kilit — kardeş ck-kilit-kart ck-durum--kilit + ck-kilitli > (etiket + [inert] örnek yazı ve hafta); dizeler ve PRO_CAGRI bayt bayt aynı; veri geri gelir", () => {
   for (const en of [false, true]) {
     const c = yukle({ en });
     c.KN()["5"] = { m: "not", tur: "", bag: null, t: T0 };
@@ -248,7 +251,7 @@ test("6 A6.1 / G6.2: kilit — ck-kilitli > (etiket + [inert] örnek: site kart�
     assert.equal(s.getAttribute("aria-labelledby"), "cms-kilit-b");
     assert.equal(s.childNodes.length, 2);
     /* inceleme #1: kart .ck-kilitli'nin kardeşi (içinde değil): panel.js .ck-kilitli içini birincil adayı saymaz, çağrı amber kalır */
-    const [kl, kart] = s.childNodes;
+    const [kart, kl] = s.childNodes;
     assert.equal(kl.className, "ck-kilitli cms-kilit-onizleme");
     assert.equal(kl.childNodes.length, 2);
     const [et, on] = kl.childNodes;
@@ -257,13 +260,12 @@ test("6 A6.1 / G6.2: kilit — ck-kilitli > (etiket + [inert] örnek: site kart�
     assert.equal(kart.sinifli("ck-kilitli").length, 0);
     assert.equal(on.className, "cms-kilit-ornek");
     assert.ok(on.hasAttribute("inert"), "örnek inert: Tab ile girilmez, okunmaz");
-    assert.equal(on.sinifli("cms-site").length, 1, "örnek site kartı");
-    assert.equal(on.sinifli("cms-yazi").length, 3, "3 satırlık Sıradaki yazılar (obux6 satır ailesi)");
-    assert.equal(on.sinifli("rows", "cms-yazi-liste").length, 1);
-    assert.equal(on.sinifli("cms-kilit-ornek-b")[0].textContent, en ? "Up next" : "Sıradaki yazılar");
-    assert.equal(on.sinifli("bag-ad")[0].textContent, en ? "Sample Blog" : "Örnek Blog");
-    assert.ok(on.textContent.includes(en ? "How can B2B companies grow their LinkedIn page?" : "B2B şirketler için LinkedIn sayfası nasıl büyütülür?"));
-    assert.equal(on.tumu((x) => /^H[1-6]$/.test(x.tagName) && x.className === "cms-h3").length, 0, "örnekte bölüm başlığı yok (p)");
+    assert.equal(on.sinifli("to-kagit").length, 1, "örnek yazı, ilk kullanımdaki kâğıtla aynı");
+    assert.ok(on.sinifli("to-kagit")[0].hasAttribute("data-ornek"));
+    assert.equal(on.sinifli("to-sonra")[0].childNodes.length, 2, "haftanın iki sonraki yazısı");
+    assert.ok(on.textContent.includes(en ? "Sample Coffee" : "Örnek Kahve"));
+    assert.equal(on.tumu((x) => /^(A|BUTTON|INPUT)$/.test(x.tagName)).length, 0, "örnekte eylem yok");
+    assert.equal(on.sinifli("ty-ornek-ad").length, 0, "etiket bir kez: 'Örnek önizleme'");
     assert.equal(kart.className, "ck-kilit-kart ck-durum ck-durum--kilit cms-kilit-kart");
     assert.deepEqual(kart.childNodes.map((x) => x.className), ["ck-durum__ikon", "ck-durum__baslik", "ck-durum__metin", "ck-durum__eylem"]);
     assert.equal(kart.childNodes[1].tagName, "H2");
@@ -277,8 +279,8 @@ test("6 A6.1 / G6.2: kilit — ck-kilitli > (etiket + [inert] örnek: site kart�
     assert.equal(c.Veri().sites.length, 0);
     assert.equal(c.Veri().limits.kilit, true);
     assert.deepEqual(Object.keys(c.KN()), ["5"]);
-    /* örnek site id'si 'ornek': gerçek site kartı aramaları ve elle yazı sayacı karışmaz */
-    assert.equal(on.sinifli("cms-site")[0].getAttribute("data-site"), "ornek");
+    /* örnekte site kartı yok: gerçek site kartı aramaları ve elle yazı sayacı karışmaz */
+    assert.equal(on.sinifli("cms-site").length, 0);
   }
   /* PRO_CAGRI tanımı ve kilit dizeleri değişmedi (studyo-fiyat-uyum de denetler) */
   assert.ok(JS.includes("var PRO_CAGRI=L('Pro’ya geç · 3.299 TL/ay, KDV dahil','Upgrade to Pro · $79/mo, VAT included');"));
@@ -321,7 +323,7 @@ test("7 G9.6 + EK: Planlar bağlantısı en az --ck-hit; kurulum formu açıkken
   /* sayfa baştan çizilirken açık form taşınır: kart yine gizli */
   c.formAc(WP); c.ciz();
   assert.equal(c.Kal().bos.hidden, true);
-  assert.equal(c.Kal().bos.parentNode, c.GV);
+  assert.ok(c.Kal().bos.parentNode === c.Kal().sahne);
   /* site / kilit düzeninde boş kart yok */
   const c2 = yukle(); hazirla(c2, { lim: { kilit: true, sites: 0 } }); assert.equal(c2.Kal().bos, null);
 });
@@ -366,11 +368,11 @@ test("10 ?v: cms.js f35, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f4
   for (const u of html) {
     const h = readFileSync(u, "utf8");
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(2\d|3[0-3])"|\/assets\/cms\.css\?v=f(1\d|20)"|\/assets\/studyo-blog\.css\?v=f(3\d|4[0-7])"/, String(u));
-    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f46" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f47" defer></script>'), p);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f46"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f57"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f47"[\s\S]*"cms\.css": "f24"[\s\S]*"studyo-blog\.css": "f58"/);
 });

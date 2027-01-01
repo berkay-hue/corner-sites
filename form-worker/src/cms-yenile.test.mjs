@@ -44,7 +44,9 @@ test("simdiYaz: TAZELE_HATA'da hataTazele; not yenilemeden sonra yeniden yazıl�
   const g = govde("simdiYaz");
   assert.match(g, /if\(api\.bosMu\(b\)\)return;/);
   assert.match(g, /\/app\/cms\/'\+encodeURIComponent\(s\.id\)\+'\/run','POST',\{rid:r\}/);
-  assert.match(g, /if\(!TAZELE_HATA\[h\.k\]\)\{bitti\(\);kartNotu\(/);
+  // tas2-otoblog: sonuç hem kart notuna hem (dar ekranda) düğmenin altına yazılır
+  assert.match(g, /if\(!TAZELE_HATA\[h\.k\]\)\{bitti\(\);yazNotu\(/);
+  assert.match(govde("yazNotu"), /kartNotu\(id,m,tur,bag\)/);
   assert.match(g, /hataTazele\(anahtar,h,bitti\)/);
   // rid tekrarında hak yerelde ikinci kez sayılmaz
   assert.match(g, /tekrar=!!bekleyenRid\[anahtar\]/);

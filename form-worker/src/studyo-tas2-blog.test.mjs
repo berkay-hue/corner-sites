@@ -58,7 +58,7 @@ test("≥1024: belge kaymaz, sahne ve panel ayrı kayar; kopyalama satırı pane
 });
 
 test("tasarim-blog.css: her kural Blog yüzeyine bağlı, Otomatik blog dosyayı yüklemez; !important, ham renk ve amber yok", () => {
-  for (const h of [OT, OE]) assert.ok(!/tasarim-(blog|yuzey)/.test(h), "Otomatik blog bu fazda değişmez");
+  for (const h of [OT, OE]) assert.ok(!/tasarim-blog/.test(h), "Blog'un kendi dosyası Otomatik blog'a girmez (ortak tasarim-yuzey.css tas2-otoblog'da yüklendi)");
   assert.ok(!/\.bo-|!important/.test(TB)); assert.doesNotMatch(TB, /#[0-9a-f]{3,8}\b(?=[;}\s,)])/i); assert.doesNotMatch(TB, /var\(--(on-)?accent/);
   for (const r of TB.replace(/@media[^{]*\{|@container[^{]*\{|@supports[^{]*\{/g, "").match(/[^{}]+(?=\{)/g) || [])
     if (r.trim() && !/^(from|to|\d+%|@keyframes.*)$/.test(r.trim())) assert.match(r, /#icerik|data-masa|main\.|data-studyo=blog/, r.trim());
@@ -91,10 +91,10 @@ test("dokunma ve okuma: Vazgeç ≥ 44; yazı satırı 520 px; hareket yalnız o
 test("?v ve kaynak: tasarim-yuzey.css ortak dosyayla bayt bayt aynı; yeni dosyalar f1; css sırası yuzey › blog, studyo-blog.css'ten sonra", () => {
   assert.equal(createHash("sha1").update(YZ).digest("hex"), "51cf591f6c78babe8c442688f72f873762d9f7a6");
   for (const h of [TR, EN]) {
-    sira(h, ["/assets/studyo-blog.css?v=f57", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-blog.css?v=f1"], "css");
+    sira(h, ["/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-blog.css?v=f1"], "css");
     for (const x of ["/assets/studyo-blog.js?v=f44", "/assets/studyo-blog-yayin.js?v=f23", "/assets/tasarim-blog.js?v=f1"]) assert.equal(h.split(x).length, 2, x);
   }
-  for (const h of [OT, OE]) assert.ok(h.includes("/assets/studyo-blog.css?v=f57"));
+  for (const h of [OT, OE]) assert.ok(h.includes("/assets/studyo-blog.css?v=f58"));
   const iskelet = (h) => (h.slice(h.indexOf('<main'), h.indexOf("</main>")).match(/<\/?[a-z0-9]+/gi) || []).join("");
   assert.equal(iskelet(TR), iskelet(EN), "TR ve EN aynı öğe ağacı");
   assert.ok(SB.includes(".bl-adim-no{display:none}"));

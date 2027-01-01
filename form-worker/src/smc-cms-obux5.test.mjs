@@ -408,7 +408,8 @@ test("7 A4.6/G5.4: sınır doluyken Site bağla başlığı ve platform kartlar�
   assert.equal(c.K.ekleB.hidden, false); assert.equal(c.K.platform.hidden, false); assert.equal(c.K.dolu.hidden, true);
   const cz = govde("ciz");
   assert.match(cz, /K\.dolu=el\('p','ince cms-dolu',null,\{hidden:''\}\);/);
-  assert.match(cz, /ekle\(g,K\.ozet,K\.not,K\.sitelerB,K\.siteler,K\.dolu,K\.siraB,/, "açıklama bağlı sitelerin hemen altında");
+  /* tas2-otoblog: panelde sıra listesi sitelerin önünde; açıklama yine bağlı sitelerin hemen altında */
+  assert.match(cz, /K\.sitelerB,K\.siteler,K\.dolu,K\.ekleB,/, "açıklama bağlı sitelerin hemen altında");
   assert.ok(JS.includes("Your plan’s site allowance ('+siteSayisi(lim.sites)+') is in use. To connect a different site, remove the connected one; for extra sites, "), "EN metin aynen");
 });
 
@@ -472,14 +473,14 @@ test("10b ?v: cms.js f35 (2 sayfa) ve studyo-blog.css f49 (4 sayfa); eski sürü
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|20|21|22|23|24|25|26|27)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length;
-    css += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length;
+    css += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
   }
   assert.equal(js, 2); assert.equal(css, 4);
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) {
-    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f46" defer></script>'), p);
-    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">'), p);
-    assert.ok(oku(p).includes('cms.css?v=f23'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
+    assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f47" defer></script>'), p);
+    assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f58">'), p);
+    assert.ok(oku(p).includes('cms.css?v=f24'), p + ": cms.css (obux6 ölü çip kuralları kalktı)");
   }
 });
 
