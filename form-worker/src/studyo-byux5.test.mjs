@@ -156,8 +156,9 @@ test("d) örnek çipleri: konu alanında, 3 button type=button .st-ornek + data-
 
 test("d) tas2-blog: örnekler her genişlikte konunun hemen altında düz metin bağlantısı; <1024 dokunma boyu 44, plan bilgisi yokken gizli", () => {
   // önce: geniş ekranda gizli, ≤768 yatay kayan çip satırı. Yatay kayma ve kesik çip kalktı
+  // inceleme turu: alt alta üç satır yerine sarılan satır; 1440×900'de ayar satırları yapışkan notun altında kesilmesin
   const s = kural(TB, "body:not([data-kip=kompakt]) #icerik .bl-ornek-cip:not([hidden])");
-  for (const p of ["display:flex", "flex-direction:column", "overflow:visible"]) assert.ok(s.includes(p), p);
+  for (const p of ["display:flex", "flex-flow:row wrap", "overflow:visible"]) assert.ok(s.includes(p), p);
   const c = kural(TB, "#icerik .bl-ornek-cip .st-ornek");
   for (const p of ["border:0", "background:transparent", "color:var(--ink)", "text-decoration:underline"]) assert.ok(c.includes(p), p);
   assert.ok(!/accent/.test(c), "örnekte amber yok (tek amber)");
