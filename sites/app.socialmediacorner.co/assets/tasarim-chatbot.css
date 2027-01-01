@@ -13,7 +13,7 @@
 .cb-gun-s>.btn-cizgi{border-color:var(--edge);background:var(--surface)}
 .cb-gun-s:first-child{align-items:flex-end;padding:var(--s6);border:0;border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:0 22px 48px -28px var(--ts-golge)}
 .cb-gun-s:first-child .cb-gun-g{gap:var(--s3)}
-.cb-gun-s:first-child .cb-gun-soru{font-size:1.375rem;line-height:1.35}
+.cb-gun-s:first-child .cb-gun-soru{font-size:1.375rem;line-height:1.35} /* lint-izin: en önemli soru 22 px, onaylı maket */
 .cb-gun-s:nth-child(2){margin-top:var(--s4)}
 .cb-gun-isk{display:grid;gap:var(--s3)}
 .cb-isk-gun{height:148px;margin-top:var(--s5);border-radius:var(--ck-r-lg)}
@@ -28,6 +28,13 @@
 .cb-ornek .cb-tel-b{cursor:default}
 .cb-ornek-not{margin:0;color:var(--ink2);font:var(--t-12)}
 .cb-duzen:not(.cb-duzen-cevap) .cb-serit-d{display:none} /* cevap modu ve kota yalnız Cevaplar sekmesinde */
+.cb-kok .cb-panel .cb-niyet-alt{margin-bottom:var(--s3)}
+/* yapışkan alt çubuk odaktaki satırı örtmez (çubuk ≤68 px; ≤860 altında menü de var) */
+@media (max-width:1023px){html:has(#cb-kok .cb-alt-cubuk){scroll-padding-bottom:calc(68px + 2*var(--s4) + var(--cerez-h,0px))}}
+@media (max-width:860px){
+  html:has(#cb-kok .cb-alt-cubuk){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + 68px + 2*var(--s4) + var(--cerez-h,0px))}
+  .cb-kok .cb-alt-cubuk{bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--s2))} /* 769–860: Test et menünün altında kalmaz */
+}
 @media (max-width:1023px){ /* telefonda yalnız ilk bekleyen soru; kalanlar hemen altındaki listede */
   .cb-gun-ozet{max-width:none}
   .cb-gun-l{margin-top:var(--s4)}
@@ -71,7 +78,7 @@
   .cb-kok :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-test-yan{display:none}
   .cb-kok .cb-test-yan>.cb-test{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100%;max-width:640px;height:auto;max-height:760px;padding:0;border:0;border-radius:0;background:none}
   .cb-kok :is(.cb-test-yan .cb-tel-log,.cb-ornek-log){padding:var(--s5)}
-  .cb-kok :is(.cb-test-yan,.cb-ornek,.cb-thread) .cb-balon{padding:var(--s2b) var(--s3b);font-size:var(--ck-fs-16);line-height:1.45}
+  .cb-kok :is(.cb-test-yan,.cb-ornek,.cb-thread) .cb-balon{padding:var(--s2b) var(--s3b);font-size:var(--ck-fs-16);line-height:var(--ck-lh-16)}
   .cb-kok :is(.cb-test-yan,.cb-ornek) .cb-balon{max-width:78%}
   .cb-kok .cb-test-yan .cb-tel-b{min-height:var(--kontrol)}
   /* panel: mod ve kota (yalnız Cevaplar), sekmenin ayarları, altta tek Kaydet */
@@ -80,7 +87,6 @@
   .cb-kok .cb-serit{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3);padding:0;border:0;background:none;box-shadow:none}
   .cb-kok .cb-serit>*{box-sizing:border-box;width:auto;max-width:none;min-width:0}
   .cb-kok .cb-panel{grid-row:4;align-content:start;min-width:0;min-height:0;margin:0;padding:var(--s5);overflow-y:auto;overscroll-behavior:contain}
-  .cb-kok .cb-panel .cb-niyet-alt{margin-bottom:var(--s3)}
   .cb-kok .cb-serit .cb-kota-ic{grid-template-columns:minmax(0,1fr)}
   .cb-kok .cb-panel:focus-visible{outline-offset:calc(0px - var(--odak-kalin) - 1px)}
   .cb-kok .cb-panel>.cb-kart{padding:0 0 var(--s5)}
@@ -94,12 +100,12 @@
   .cb-kok :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-panel{grid-area:3/1/6/3;border-left:0}
   .cb-kok .cb-duzen-ist .cb-panel{padding:var(--s6) var(--tm-pay)}
   .cb-kok .cb-duzen-gelen .cb-panel{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;background:none}
-  .cb-kok .cb-gelen-ust{position:relative;z-index:var(--ck-z-ic);display:flex;flex:none;align-items:center;align-self:flex-end;box-sizing:border-box;width:var(--tm-panel);height:52px;margin:0 0 -52px;padding:0 var(--s5);border-left:1px solid var(--line);background:var(--surface)}
+  .cb-kok .cb-gelen-ust{position:relative;z-index:var(--ck-z-ic);display:flex;flex:none;align-items:center;align-self:flex-end;box-sizing:border-box;width:var(--tm-panel);height:52px;margin:0 0 -52px;padding:0 var(--s5);border-left:1px solid var(--line);background:var(--surface)} /* lint-izin: 52 px başlık şeridi listenin üstüne biner */
   .cb-kok .cb-gelen{flex:1;min-height:0;margin:0}
   .cb-kok .cb-gelen-iki{grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel);gap:0;height:100%}
-  .cb-kok .cb-gelen-liste{display:flex;flex-direction:column;grid-area:1/2;min-height:0;padding-top:52px;border-left:1px solid var(--line);background:var(--surface)}
+  .cb-kok .cb-gelen-liste{display:flex;flex-direction:column;grid-area:1/2;min-height:0;padding-top:52px;border-left:1px solid var(--line);background:var(--surface)} /* lint-izin: 52 px başlık şeridinin payı */
   .cb-kok .cb-gelen-detay{display:flex;flex-direction:column;grid-area:1/1;min-width:0;min-height:0;padding:var(--s6) var(--tm-pay);overflow:auto;background:var(--ts-zemin)}
-  .cb-kok .cb-gelen-detay>:is(.cb-gun-ozet,.cb-gun-isk){flex:none;width:100%;max-width:760px;margin:max(var(--s2),6vh) auto 0}
+  .cb-kok .cb-gelen-detay>:is(.cb-gun-ozet,.cb-gun-isk){flex:none;width:100%;max-width:760px;margin:max(var(--s2),6vh) auto 0} /* lint-izin: sahne ortalaması ekran boyuna bağlı */
   .cb-kok .cb-gelen-detay>.ck-durum{box-sizing:border-box;width:min(560px,100%);margin:auto}
   .cb-kok .cb-durum-cip .segment{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none} /* çipler kesilmez */
   /* açık konuşma: cevap kutusu sahnenin dibinde hep görünür, mesajlar kendi içinde kayar; kutu ile mesajlar aynı ende */
@@ -108,9 +114,9 @@
   .cb-kok .cb-gelen-secili .cb-detay-ic{padding:0 0 var(--s3)}
   /* ilk kullanım: sahnede ne olacağı, panelde yapılacak iş */
   .cb-kok .cb-gelen-ilk .cb-gelen-ilk-kap{display:grid;grid-column:1/-1;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel);min-height:0}
-  .cb-kok .cb-ilk-sahne{box-sizing:border-box;max-width:none;padding:max(var(--s7),8vh) var(--tm-pay) var(--s6);overflow:auto;background:var(--ts-zemin)}
+  .cb-kok .cb-ilk-sahne{box-sizing:border-box;max-width:none;padding:max(var(--s7),8vh) var(--tm-pay) var(--s6);overflow:auto;background:var(--ts-zemin)} /* lint-izin: sahne ortalaması ekran boyuna bağlı */
   .cb-kok .cb-ilk-sahne>*{width:100%;max-width:760px;margin-inline:auto}
-  .cb-kok .cb-ilk-sahne~*{min-width:0;padding:calc(52px + var(--s5)) var(--s5) var(--s5);overflow:auto;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--surface)}
+  .cb-kok .cb-ilk-sahne~*{min-width:0;padding:calc(52px + var(--s5)) var(--s5) var(--s5);overflow:auto;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--surface)} /* lint-izin: 52 px başlık şeridinin payı */
   /* kurulum: örnek sohbet sahnede, adımlar panelde */
   .cb-kok .cb-sih-duzen{flex:1;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel);gap:0;min-height:0}
   .cb-kok .cb-ornek{align-content:safe center;min-height:0;padding:var(--s6) var(--tm-pay);overflow:auto;background:var(--ts-zemin)}
@@ -134,7 +140,7 @@
   .cb-kok .cb-gelen-ust .segment label{gap:var(--s1);padding-inline:var(--s1b);font-size:var(--ck-fs-12)}
 }
 @media (min-width:1800px){
-  .cb-kok .cb-gelen-detay>:is(.cb-gun-ozet,.cb-gun-isk){max-width:900px;margin-top:12vh}
+  .cb-kok .cb-gelen-detay>:is(.cb-gun-ozet,.cb-gun-isk){max-width:900px;margin-top:12vh} /* lint-izin: sahne ortalaması ekran boyuna bağlı */
 }
 @media (forced-colors:active){
   .cb-gun-s{border-color:CanvasText}
