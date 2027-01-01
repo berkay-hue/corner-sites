@@ -10,7 +10,7 @@ var VIDEO={
   baglama:{tr:'f28a0ec7 307a0a2a 2dfcd5db 1:06',en:'71efaa3b 34e46d76 60d35da6 1:02'},
   linkedin:{tr:'5a511b36 1b5069f9 bea92c57 1:40',en:'bb3a41fe 5b3e72f2 485cdd31 1:51'},
   yayinlama:{tr:'d3c2e328 35ca3110 c3dcd651 1:13',en:'f44ce7cc 1c7bd3de 8d1cc724 1:19'},
-  gorsel:{tr:'3fd9c4c9 2f2ffd3d f8b67b71 1:25'},
+  gorsel:{tr:'a4fe32c1 58381aa2 2d48c2a7 1:25',en:'761a88f8 ba15f106 c59a697d 1:31'},
   'kisa-video':{tr:'c4193be2 a7f71c1d 9c91d06c 1:25',en:'c97d32f6 f3b5c2bb 3408fa34 1:34'},
   blog:{tr:'f15f2e7b 244f1385 60c55ac9 1:36',en:'5fd1be35 345c27ed 096f70a1 1:42'},
   'ai-video':{tr:'ae273cf8 6e20b8bc 2d306db6 1:27',en:'16aff8dc 5337d784 46892a34 1:40'},
