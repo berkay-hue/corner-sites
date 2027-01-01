@@ -153,7 +153,7 @@ const gun = (g, { bekleyen = 0, yukleniyor = false, tum = false } = {}) => {
   const kap = h('div', { isConnected: true }), cagri = [];
   const R = { gunKap: kap, konListe: { hasAttribute: () => yukleniyor }, listePane: null };
   const S = { gelen: g, tum: { bot: null }, bot: { id: 1 }, tas: { ozet: { bekleyen } } };
-  const ad = { S, R, h, T: (x) => x, f: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), sayi: String, sayiEk: () => "'i", bosalt: (k) => { k.c = []; }, odakKoru: (k, fn) => fn(),
+  const ad = { S, R, h, T: (x) => x, f: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), sayi: String, mqGenis: { matches: false }, istek: () => assert.fail('dar ekranda ek istek yok'), bosalt: (k) => { k.c = []; }, odakKoru: (k, fn) => fn(),
     dugme: (sinif, metin, fn, o) => h('button', { class: sinif, text: metin, fn, ...o }), utc: () => null, goreli: () => '', kisiAd: (k) => k.ad, botEtiket: () => '', tumMu: () => tum,
     araNorm: (x) => x || '', listeYol: () => '/l', oz: () => ({ bekleyen }), ozet: () => ({ bekleyen }), gunAc: (k) => cagri.push(k.id), listeBastan: () => cagri.push('liste ' + g.durum), isk: () => h('i', {}), iskelet: () => h('i', {}) };
   new Function(...Object.keys(ad), JS.slice(a, b) + ';gunCiz()')(...Object.values(ad));
@@ -179,7 +179,8 @@ test('sahne: yükleme sürerken iskelet; süzgeçli ilk liste yüklenince cevap 
 test('sahne: tek amber düğme ilk bekleyende; cevaplananlar ikincil', () => {
   const r = gun({ durum: '', yol: '/l', liste: [kon(1, true), kon(2, false), kon(3, false), kon(4, false)] }, { bekleyen: 1 });
   assert.equal(r.dugme.filter((x) => /btn-ana/.test(x.class)).length, 1);
-  assert.deepEqual(r.dugme.map((x) => x.text), ['Cevapla', 'Aç', 'Aç']);
+  /* tas2-ek: az bekleyen varken sahnenin altı boş kalmasın diye cevaplanan satırı 2'den 3'e çıktı */
+  assert.deepEqual(r.dugme.map((x) => x.text), ['Cevapla', 'Aç', 'Aç', 'Aç']);
   assert.ok(r.sinif.includes('cb-gun-son-b'));
 });
 test('konuşmadan özete dönüş: "Özete dön" var, yalnız geniş ekranda görünür', () => {

@@ -187,6 +187,9 @@ body:not([data-kip=kompakt]) #icerik .bl-ornek-cip:not([hidden]){display:flex;fl
 }
 @media (max-width:1023px) and (max-height:560px){#icerik .tb-sahne{height:72px}}
 
+/* kısa ekranda (1024×768) yan menü kendi içinde kayar: taşan öğeler sayfayı 43 px uzatıyordu. İpucu görünüm alanına sabitlenir (studyo.css'teki ≤699 kuralının aynısı) */
+@media (min-width:861px) and (max-width:1279px) and (min-height:700px) and (max-height:839px){html:not(.pn-cekmece) body[data-masa=blog] .st-rail{overflow:hidden auto}html:not(.pn-cekmece) body[data-masa=blog] .st-link[data-ipucu]:is(:hover,:focus-visible)::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
+@media (min-width:1280px) and (min-height:700px) and (max-height:839px){html[data-menu="dar"] body[data-masa=blog] .st-rail{overflow:hidden auto}html[data-menu="dar"] body[data-masa=blog] .st-link[data-ipucu]:is(:hover,:focus-visible)::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
 /* --- 7) yüksek kontrast ve baskı --- */
 @media (forced-colors:active){
   #icerik .st-izgara>.st-onizle.st-onizle,#icerik #d-yuk:not([hidden]){background:Canvas}

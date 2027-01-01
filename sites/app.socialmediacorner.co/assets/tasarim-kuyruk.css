@@ -164,7 +164,11 @@
   .kq-kok:has(>.kq-ayrinti)>.kq-geri.kq-geri,.kq-kok:has(>.kq-ayrinti)>.kq-ayrinti-bas.kq-ayrinti-bas{--tq-sol:max(var(--s6),calc((100% - var(--tm-panel) - 40rem)/2));padding-inline:var(--tq-sol) calc(var(--tm-panel) + var(--s6))}
   .kq-kok:has(>:is(.kq-ayrinti,.kq-form))>:is(.kq-ayrinti-bas,.kq-h2){padding-block:var(--s1) var(--s4)}
   .kq-kok>.kq-h2:has(+.kq-gs-ipucu).kq-h2{padding-bottom:var(--s1)}
-  .kq-kok:has(>.kq-form)>.kq-gs-ipucu{padding-bottom:var(--s4)}
+  .kq-kok:has(>.kq-form)>.kq-gs-ipucu{padding-bottom:var(--s3)}
+  /* form: dönüş bağlantısı başlığın satırında (sağda); kazanılan satırla gün ve saat kaydırmadan görünür */
+  .kq-kok:has(>.kq-form)>.kq-geri.kq-geri{position:relative;z-index:1;align-self:flex-end;height:var(--dokunma);margin-bottom:calc(0px - var(--dokunma));padding-block:var(--s2) 0}
+  .kq-kok:has(>.kq-form)>.kq-h2.kq-h2{padding-block:var(--s3);padding-inline-end:12rem}
+  .kq-kok:has(>.kq-form)>.kq-h2.kq-h2:has(+.kq-gs-ipucu){padding-bottom:var(--s1)}
   .kq-ayrinti{display:grid;grid-template:auto auto 1fr / minmax(0,1fr) var(--tm-panel);align-items:stretch;gap:0;border-top:1px solid var(--line);overflow:auto;container-type:size;scrollbar-width:thin}
   .kq-ayrinti>.kq-onizleme-kap{grid-area:1 / 1 / span 3;position:sticky;top:0;align-content:start;box-sizing:border-box;height:100cqh;padding:var(--s2) var(--s6) var(--s6);overflow:auto}
   .kq-onizleme-kap>*{justify-self:center;box-sizing:border-box;width:100%;max-width:40rem}
@@ -203,7 +207,7 @@
   .kq-hafta--az .kq-cip .kq-saat{font:var(--t-16-k)}
   .kq-hafta--az .kq-cip .kq-ozet{-webkit-line-clamp:6;line-clamp:6;color:var(--ink);font:var(--t-14)}
 }
-@media (min-width:1024px) and (max-width:1339px){.kq-form>.kq-form-sag{padding-inline:var(--s4)}.kq-form-sag .segment>.secim>label{padding-inline:var(--s1);font-size:var(--ck-fs-12)}}
+@media (min-width:1024px) and (max-width:1339px){.kq-form>.kq-form-sag{padding-inline:var(--s4)}.kq-form-sag .segment>.secim>label{padding-inline:var(--s1);font-size:var(--ck-fs-12)}.kq-form-sag .kq-medya-dugmeler>.btn{flex:1 1 auto;padding-inline:var(--s2)}.kq-form-sag .kq-hizli>.btn{padding-inline:var(--s2)}.kq-form>:is(.kq-dugmeler,.kq-form-hata){padding-inline:var(--s4)}}
 @media (min-width:1024px) and (max-width:1439px){.kq-cumle-ana{display:none}}
 @media (min-width:1800px){.tq-sahne>*{max-width:880px}}
 
@@ -247,8 +251,22 @@
   .tq-kart{padding:var(--s3b) var(--s3)}
 }
 
+/* kısa ekranda (1024×768) yan menü kendi içinde kayar: taşan öğeler sayfayı 43 px uzatıyordu. İpucu görünüm alanına sabitlenir (studyo.css'teki ≤699 kuralının aynısı) */
+@media (min-width:861px) and (max-width:1279px) and (min-height:700px) and (max-height:839px){html:not(.pn-cekmece) body[data-masa=kuyruk] .st-rail{overflow:hidden auto}html:not(.pn-cekmece) body[data-masa=kuyruk] .st-link[data-ipucu]:is(:hover,:focus-visible)::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
+@media (min-width:1280px) and (min-height:700px) and (max-height:839px){html[data-menu="dar"] body[data-masa=kuyruk] .st-rail{overflow:hidden auto}html[data-menu="dar"] body[data-masa=kuyruk] .st-link[data-ipucu]:is(:hover,:focus-visible)::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
+/* en dar ekranda ve %400 yakınlaştırmada eylem sırası yapışmaz: 84 px'lik sıra yazı alanını örtüyordu; formun sonunda durur */
+@media (width<360px){.kq-form .kq-dugmeler-ana{position:static;box-shadow:none}}
+
 /* ---------- 9 · forced-colors ---------- */
 @media (forced-colors:active){
   .tq-kart,.kq-onizleme,.kq-form>.kq-metin-alan,.kq-kilit-kart,.kq-kok>.kq-durum-kutu{border:1px solid CanvasText}
   .tq-panel,.kq-form-sag,.kq-form>.kq-dugmeler{border-color:CanvasText}
+  /* bugün: 2 px'lik işaret kenarlıkla değil bindirilen çizgiyle; sütun komşularıyla aynı hizada kalır */
+  .kq-hafta .kq-gun.kq-gun-bugun{position:relative}
+  .kq-hafta .kq-gun.kq-gun-bugun::before{content:"";position:absolute;inset:0 auto 0 0;border-inline-start:var(--s0) solid CanvasText}
+}
+@media (max-width:1079px) and (forced-colors:active){.kq-hafta .kq-gun.kq-gun-bugun{border-inline-start:0}}
+@media (min-width:1080px) and (forced-colors:active){
+  .kq-hafta .kq-gun.kq-gun-bugun{border-block-start:0}
+  .kq-hafta .kq-gun.kq-gun-bugun::before{inset:0 0 auto 0;border-inline-start:0;border-block-start:var(--s0) solid CanvasText}
 }

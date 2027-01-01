@@ -183,7 +183,7 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(fonk("sekmeBaslikCiz"), /class:'ck-rozet rozet-sayi cb-sayi-yeni'/);
   // satırdaki okunmamış sayısı ters dolgu kalır; segment ve çip sayıları C13 C0-3 ile tek nötr ck-rozet (chatbot-ux-c13)
   assert.match(JS, /class:'rozet rozet-notr rozet-sayi cb-kon-sayi cb-sayi-yeni'/);
-  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0\);/);
+  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0,T\(', \{n\} okunmamış mesaj'/); // tas2-ek: aynı sayı, okunan adı ve birimi yazar
 });
 
 test("?v: chatbot.css f46 ve chatbot.js f49 (C16 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
