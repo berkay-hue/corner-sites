@@ -77,7 +77,7 @@ test('EN eşliği: iki sayfanın id, name, data, sınıf ve yüklenen dosyaları
 
 test('?v pinleri ve yükleme sırası: eski css, ortak yüzey, sayfanın tasarımı en sonda', () => {
   for (const s of [TR, EN]) {
-    const yer = ['studyo-kuyruk.css?v=f46', 'tasarim-yuzey.css?v=f1', 'tasarim-kuyruk.css?v=f1'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const yer = ['studyo-kuyruk.css?v=f46', 'tasarim-yuzey.css?v=f1', 'tasarim-kuyruk.css?v=f2'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(yer.every((x) => x > 0) && yer[0] < yer[1] && yer[1] < yer[2], String(yer));
     assert.equal(s.lastIndexOf('rel="stylesheet"'), s.indexOf('rel="stylesheet"', s.lastIndexOf('<link', yer[2])));
     assert.ok(s.includes('/assets/studyo-kuyruk.js?v=f55"'));

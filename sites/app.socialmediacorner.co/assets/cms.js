@@ -152,6 +152,8 @@ function konuDizi(v){
   return dz(v).map(function(x){return str(x).trim()}).filter(Boolean);
 }
 function saglayici(id){var p=veri&&veri.providers;for(var i=0;p&&i<p.length;i++)if(p[i].id===id)return p[i];return null}
+/* sunucu platform adını tek dilde yollar; EN'de yalnız gösterilen ad çevrilir (id ve istek gövdesi aynı) */
+function adYerel(p){return EN&&/\(statik site\)$/.test(str(p.name))?Object.assign({},p,{name:str(p.name).replace(/\(statik site\)$/,'(static site)')}):p}
 function platAd(id){var p=saglayici(id);return p?str(p.name):str(id)}
 function etiketBul(liste,id){for(var i=0;i<liste.length;i++)if(liste[i][0]===id)return L(liste[i][1],liste[i][2]);return str(id)}
 
@@ -213,7 +215,7 @@ function kartHata(id,j){var h=hataBilgi(j);if(h)kartNotu(id,h.m,'hata',h.bag)}
 function normal(j){
   var lim=j.limits||{},kota=j.quota||{};
   return {
-    providers:dz(j.providers).filter(function(p){return p&&p.id}),
+    providers:dz(j.providers).filter(function(p){return p&&p.id}).map(adYerel),
     unsupported:dz(j.unsupported).filter(function(p){return p&&p.id}),
     sites:dz(j.sites).filter(function(s){return s&&s.id!=null}),
     posts:dz(j.posts).filter(function(p){return p&&p.id!=null}),
@@ -801,7 +803,9 @@ function kpiHucre(et,deger,alt,ton){
   var k=el('div','ck-kpi cms-kpi-h'+(ton?' cms-kpi-h--'+ton:''));
   ekle(k,el('dt','ck-kpi__etiket',et),el('dd','ck-kpi__deger',deger));
   alt=dz(alt).filter(Boolean);
-  if(alt.length){var a=el('dd','ck-kpi__degisim');alt.forEach(function(x){a.appendChild(typeof x==='string'?d.createTextNode(x):x)});k.appendChild(a)}
+  if(alt.length){var a=el('dd','ck-kpi__degisim');alt.forEach(function(x,i){
+    /* tas2-ek: altı çizili eylemden önce ayraç yok; eylem alt satıra inince "·" satır sonunda tek başına kalıyordu (em boşluğu sarınca görünmez) */
+    var y=alt[i+1];a.appendChild(typeof x!=='string'?x:d.createTextNode(x===' · '&&y&&typeof y!=='string'?'\u2003':x))});k.appendChild(a)}
   return k;
 }
 /* Sıradaki: etkin sitelerde siradaki() (O9 tek kaynak; kart satırı ve liste ile aynı) en erkeni + durum; hazır yazıda "Önizle" listedeki satıra
@@ -1390,6 +1394,12 @@ function oauthBasla(b){
 
 /* ---- bağlı siteler ---- */
 function odakSite(id){var k=K.siteler.querySelector('[data-site="'+String(id).replace(/"/g,'')+'"] .bag-ad');if(k)k.focus()}
+/* ayraç kendi öğesiyle birlikte alt satıra iner ve satır başında css ile kırpılır: sarınca satır sonunda ya da başında tek "·" kalmaz */
+function noktali(m){
+  var p=el('p','ince to-nk');
+  m.split(' · ').forEach(function(x,i){if(i)p.appendChild(d.createTextNode(' '));p.appendChild(ekle(el('span','to-nk-o'),i?el('span','to-nk-a','· '):null,el('span',null,x)))});
+  return p;
+}
 function plan(s){
   var gs=gunDizi(s.days).map(function(n){return L(GUNLER[n-1][1],GUNLER[n-1][2])}).join(', ');
   var h=(s.hour!=null&&s.hour!=='')?iki(+s.hour)+':00':'';
@@ -1477,9 +1487,10 @@ function siraMetni(o,s,kart){
   return z+' · '+siraDurum(o,s);
 }
 /* ---- obux6 O7: Sıradaki yazılar (EN Up next) — çip şeridi ile Yaklaşan listesi tek listede ----
-   siraListe: önce elle istenip publish_at'ı null olan yazı, sonra öteki gerçek yazılar (hazir/uretiliyor, publish_at'a göre), en sonda
-   etkin sitelerin planlı boş slotları (slotlar() ile aynı tekrarsızlık: yazının slot'u ya da publish_at'ı planlı slotu siler). En çok adet
-   öğe; kilitte planlı slot yok (yeni yazı hazırlanmaz). Saf: yalnız argümanlar. Öğe {p, t} (yazı; t null olabilir) ya da {p:null, t, s}. */
+   siraListe: elle istenip publish_at'ı null olan yazı önce; kalanı (gerçek yazılar + etkin sitelerin planlı boş slotları) zaman sırasında.
+   tas2-ek: eskiden bütün gerçek yazılar slotlardan önce yazılırdı; ertelenen yazı yarınki planlı günün üstünde kalıp sahneyle çelişiyordu.
+   Yer önce gerçek yazılarındır (adet dolarsa slot düşer, yazı düşmez); tekrarsızlık slotlar() ile aynı (yazının slot'u ya da publish_at'ı
+   planlı slotu siler). En çok adet öğe; kilitte planlı slot yok (yeni yazı hazırlanmaz). Saf: yalnız argümanlar. Öğe {p, t} (yazı; t null olabilir) ya da {p:null, t, s}. */
 var SIRA_MAX=5;
 function siraListe(sites,posts,adet,kilit){
   var yazilar=dz(posts).filter(function(p){return p&&(p.state==='hazir'||p.state==='uretiliyor')}).map(function(p){var t=zamanCoz(p.publish_at);return {p:p,t:t?t.getTime():null}});
@@ -1487,7 +1498,8 @@ function siraListe(sites,posts,adet,kilit){
   var bos=[];
   if(!kilit)dz(sites).forEach(function(s){if(s&&s.state==='aktif')slotlar(s,adet,posts).forEach(function(o){if(!o.p)bos.push({p:null,t:o.t,s:s})})});
   bos.sort(function(a,b){return a.t-b.t||(+a.s.id||0)-(+b.s.id||0)});
-  return yazilar.concat(bos).slice(0,adet);
+  var l=yazilar.concat(bos).slice(0,adet),yer=l.slice();
+  return l.sort(function(a,b){return (a.t==null?0:1)-(b.t==null?0:1)||(a.t||0)-(b.t||0)||yer.indexOf(a)-yer.indexOf(b)});
 }
 /* birden çok site varsa satırda site adı da yazılır; tek sitede her satırda aynı ad gürültüdür */
 function cokSite(){return veri.sites.length>1}
@@ -1631,7 +1643,7 @@ function siteKart(s){
   /* obux12 (obux7 #12): sıradaki zamanın ana yeri durum şeridi (Sıradaki); listede her yazı kendi satırında. Kart satırı yalnız birden çok etkin
      sitede kalır (şerit yalnız en erkenini gösterir, öteki sitenin sıradakini kart söyler); tek etkin sitede şeridin tekrarıydı, kalktı */
   if(!kl&&s.state==='aktif'&&cokEtkin()){var sr=siradaki(s);kart.appendChild(el('p','bag-kim',sr?L('Sonraki yazı: ','Next post: ')+siraMetni(sr,s,true):L('Sonraki yazı zamanı hesaplanıyor.','Next post time is being scheduled.')))}
-  kart.appendChild(el('p','ince',plan(s)));
+  kart.appendChild(noktali(plan(s)));
   var duz=el('form','cms-duzen',null,{hidden:'',novalidate:''}),acanlar=[];
   /* obux5 A4.5: kart düzeyindeki "Yazıları doğrudan yayınla" kutusu kalktı; salt okunur satır, "Değiştir" ayar formunu açar (tercih yalnız formda) */
   if(!kl){

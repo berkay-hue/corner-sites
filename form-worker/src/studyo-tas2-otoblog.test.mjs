@@ -62,7 +62,8 @@ test("≥1024: belge kaymaz, sahne ve panel ayrı kayar, eylem bandı panelin di
   assert.match(genis, /:is\(\.to-sahne,\.to-panel\)\{[^}]*overflow:hidden auto/);
   assert.match(genis, /\.to-bant:not\(\[hidden\]\)\{position:sticky;bottom:0/);
   assert.match(genis, /scroll-padding-bottom:84px/, "odak bandın altında kalmaz");
-  assert.doesNotMatch(akis, /sticky|fixed/);
+  /* tas2-ek: yan menü satırları (.st-rail, ≥861 px kısa ekran) bu akış bloğunun parçası değil */
+  assert.doesNotMatch(akis.replace(/^@media[^\n]*\.st-rail[^\n]*$/gm, ""), /sticky|fixed/);
   assert.match(akis, /\.to-serit-ey>\.btn\{min-height:44px\}/);
   assert.match(akis, /\.to-tamam\{[^}]*min-height:44px/);
   assert.match(TO, /\.to-bant \.btn\{width:100%;min-height:48px\}/);
@@ -70,7 +71,7 @@ test("≥1024: belge kaymaz, sahne ve panel ayrı kayar, eylem bandı panelin di
 
 test("css: her kural bu sayfaya bağlı; !important, ham renk, amber ve hareket yok; kalkan kurallar studyo-blog.css'te de yok", () => {
   assert.doesNotMatch(TO, /!important|#[0-9a-f]{3,8}\b(?=[;}\s,)])|var\(--(on-)?accent|transition|animation/i);
-  for (const r of TO.replace(/@media[^{]*\{/g, "").match(/[^{}]+(?=\{)/g) || []) if (r.trim()) assert.match(r.trim(), /^#icerik/, r.trim());
+  for (const r of TO.replace(/@media[^{]*\{/g, "").match(/[^{}]+(?=\{)/g) || []) if (r.trim()) assert.match(r.trim(), /^(#icerik|html\S* body\[data-sayfa=blog-otomatik\] \.st-(rail|link))/, r.trim()); // tas2-ek: kısa ekranda ray taşması, yine yalnız bu sayfa
   assert.equal((TO.match(/box-shadow:0 14px/g) || []).length, 1, "tek gölgeli yüzey: kâğıt");
   for (const k of ["auto-fill,minmax(168px", ".bo-sayfa .cms-pl-izgara", ".bo-sayfa .cms-bos{", "repeat(3,minmax(0,1fr));column-gap:var(--s7)"]) assert.ok(!SB.includes(k), "kalktı: " + k);
   assert.ok(TO.includes("#icerik .to-kagit{border:1px solid CanvasText;box-shadow:none}") && TO.includes("[data-sahnede]{border-inline-start:3px solid Highlight}"));
@@ -159,8 +160,8 @@ test("sahnede yazı eylemleri nötr, yeni innerHTML ya da satır içi stil yok; 
 test("?v ve kaynak: ortak tasarim-yuzey.css bayt bayt aynı; css sırası studyo-blog › yuzey › otoblog; Blog sayfası yeni dosyayı yüklemez", () => {
   assert.equal(createHash("sha1").update(YZ).digest("hex"), "51cf591f6c78babe8c442688f72f873762d9f7a6");
   for (const h of [TR, EN]) {
-    sirali(h, ["/assets/cms.css?v=f24", "/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-otoblog.css?v=f1"], "css");
-    assert.equal(h.split("/assets/cms.js?v=f47").length, 2);
+    sirali(h, ["/assets/cms.css?v=f24", "/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-otoblog.css?v=f2"], "css");
+    assert.equal(h.split("/assets/cms.js?v=f48").length, 2);
   }
   for (const h of [BT, BE]) { assert.ok(h.includes("/assets/studyo-blog.css?v=f58")); assert.ok(!h.includes("tasarim-otoblog")); }
 });

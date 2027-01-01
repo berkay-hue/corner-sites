@@ -368,11 +368,11 @@ test("10 ?v: cms.js f35, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f4
   for (const u of html) {
     const h = readFileSync(u, "utf8");
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(2\d|3[0-3])"|\/assets\/cms\.css\?v=f(1\d|20)"|\/assets\/studyo-blog\.css\?v=f(3\d|4[0-7])"/, String(u));
-    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f48"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f47" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f48" defer></script>'), p);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f47"[\s\S]*"cms\.css": "f24"[\s\S]*"studyo-blog\.css": "f58"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f48", "f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f48"[\s\S]*"cms\.css": "f24"[\s\S]*"studyo-blog\.css": "f58"/);
 });

@@ -183,13 +183,13 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
   assert.match(fonk("sekmeBaslikCiz"), /class:'ck-rozet rozet-sayi cb-sayi-yeni'/);
   // satırdaki okunmamış sayısı ters dolgu kalır; segment ve çip sayıları C13 C0-3 ile tek nötr ck-rozet (chatbot-ux-c13)
   assert.match(JS, /class:'rozet rozet-notr rozet-sayi cb-kon-sayi cb-sayi-yeni'/);
-  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0\);/);
+  assert.match(JS, /rozetYaz\(R\.durumBekR,o\.bekleyen\|\|0\);rozetYaz\(R\.durumOkR,o\.okunmamis\|\|0,T\(', \{n\} okunmamış mesaj'/); // tas2-ek: aynı sayı, okunan adı ve birimi yazar
 });
 
 test("?v: chatbot.css f46 ve chatbot.js f49 (C16 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
     assert.ok(h.includes('href="/assets/chatbot.css?v=f51"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f67"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f68"'));
     assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49", "f50", "f51", "f52", "f53", "f54", "f55", "f56", "f57"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });
