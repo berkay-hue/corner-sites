@@ -129,6 +129,13 @@ test('örnek sohbet canlı test günlüğüyle karışmaz; canlı günlük tek',
   assert.doesNotMatch(o, /role:'log'|aria-live/);
 });
 
+test('telefonda kurulum: örnek yalnız 1. adımda, "Örnek" notu sohbetle birlikte görünür ya da birlikte gizlenir', () => {
+  const dar = ortam(CSS, '@media (max-width:1023px)'), enDar = ortam(CSS, '@media (width<360px)');
+  assert.match(dar, /\.cb-sih-duzen:not\(:has\(\.cb-adimlar>li:first-child\.cb-adim-su\)\) \.cb-ornek\{display:none\}/);
+  assert.doesNotMatch(dar, /\.cb-ornek-not[^{}]*\{[^}]*display:none/);
+  assert.match(enDar, /\.cb-ornek :is\(\.cb-telefon,\.cb-ornek-not\)\{display:none\}/);
+});
+
 test('Gelen rozetinin adı sayının ne olduğunu söyler (TR + EN)', () => {
   for (const x of ['{n} okunmamış mesaj', '{n} unread message', '{n} unread messages']) assert.ok(JS.includes(x), x);
 });

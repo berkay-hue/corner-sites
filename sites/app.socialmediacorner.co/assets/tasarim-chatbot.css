@@ -36,7 +36,8 @@
 .cb-ornek{display:grid;gap:var(--s5);justify-items:center;min-width:0}
 .cb-ornek>*{box-sizing:border-box;width:100%;max-width:560px}
 .cb-ornek .cb-tel-b{cursor:default}
-.cb-ornek-not{margin:0;color:var(--ink2);font:var(--t-12)}
+.cb-sihirbaz h2{text-wrap:balance}
+.cb-ornek-not{margin:0;text-wrap:pretty;color:var(--ink2);font:var(--t-12)}
 .cb-duzen:not(.cb-duzen-cevap) .cb-serit-d{display:none} /* cevap modu ve kota yalnız Cevaplar sekmesinde */
 .cb-kok .cb-panel .cb-niyet-alt{margin-bottom:var(--s3)}
 /* yapışkan alt çubuk odaktaki satırı örtmez (çubuk ≤68 px; ≤860 altında menü de var) */
@@ -51,7 +52,14 @@
   .cb-gun-ozet .cb-gun-s:not(:first-child),.cb-gun-son-b,.cb-gun-son,.cb-gun-daha-genis{display:none}
   .cb-gun-daha-dar{display:block;margin-top:var(--s3)}
   .cb-ilk-sahne{margin-bottom:var(--s5)}
-  .cb-ornek{display:none} /* kurulum ilk ekranda başlar; örnek sohbet geniş ekranda */
+  /* kurulumun 1. adımı: tek soru–cevaplık örnek, hemen altında ayar. Sonraki adımlarda yalnız ayar */
+  .cb-sih-duzen{gap:var(--s5)}
+  .cb-sih-duzen:not(:has(.cb-adimlar>li:first-child.cb-adim-su)) .cb-ornek{display:none}
+  .cb-sayfa:has(.cb-sih-duzen) .cb-bas .giris-p{display:none}
+  .cb-ornek{gap:var(--s3);justify-items:start}
+  .cb-kok .cb-ornek .cb-telefon{border:0;border-radius:0;background:none;overflow:visible}
+  .cb-kok .cb-ornek .cb-ornek-log{padding:1px;background:none}
+  .cb-ornek :is(.tm-cevap-alt,.cb-tel-ust,.cb-tel-m:first-child,.cb-tel-m:nth-child(n+4)){display:none}
 }
 @media (max-width:768px){ /* telefon: bot seçimi, Bot açık ve ⋯ tek satır, kutusuz; iş hemen altında başlar */
   .cb-kok .cb-ust{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s2);padding:0;border:0;background:none;box-shadow:none}
@@ -68,6 +76,7 @@
   .cb-kok .cb-duzen-ist:has(.cb-alt-cubuk .cb-durum[data-tur=ok]) .cb-durum-test{display:inline-flex}
 }
 @media (width<360px){ /* 320: bot adı kesilmesin diye Bot açık ikinci satırda; sekmeler ve görünüm seçimi tek satır */
+  .cb-ornek :is(.cb-telefon,.cb-ornek-not){display:none} /* kısa ekranda ad kutusu ilk ekranda kalsın */
   .cb-kok .cb-ust .cb-anahtar:not(.cb-anahtar-kilit){grid-area:2/1/3/-1}
   .cb-kok .cb-bot-alan{grid-area:1/1/2/3}
   .cb-kok .cb-sekmeler{gap:var(--s1)}
