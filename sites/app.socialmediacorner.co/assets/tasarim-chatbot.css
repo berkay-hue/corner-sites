@@ -138,6 +138,9 @@
 }
 @media (forced-colors:active){
   .cb-gun-s{border-color:CanvasText}
+  .cb-kok .cb-balon{border:1px solid CanvasText;background:Canvas;color:CanvasText}
+  .cb-kok .cb-balon-kul{border-width:2px} /* ziyaretçi: dolu zemin metni örtüyordu */
+  .cb-kok .cb-adim-su .cb-adim-no{border:2px solid Highlight;background:Canvas;color:CanvasText}
   .cb-gun-s:first-child{border:1px solid CanvasText}
   .cb-kok :is(.cb-duzen,.cb-gelen-detay,.cb-ornek,.cb-ilk-sahne){background:Canvas}
   .cb-kok :is(.cb-serit-d,.cb-panel,.cb-alt-cubuk,.cb-gelen-liste,.cb-gelen-ust,.cb-sihirbaz){border-color:CanvasText}
