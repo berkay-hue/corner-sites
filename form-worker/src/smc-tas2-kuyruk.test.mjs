@@ -165,3 +165,10 @@ test('sıradaki iş altta tekrar edilmez', () => {
   assert.match(islev('listeGoster'), /ilkDegil = function \(j\) \{ return j !== ilk; \}/);
   assert.match(islev('listeGoster'), /uzak = uzak\.filter\(ilkDegil\)/);
 });
+
+test('liste tarihi: etiket geniş ekranda kendi satırında, ayraç satır sonunda kalmaz; dar ekranda " · " durur', () => {
+  assert.ok(JS.includes("h('span', { class: 'tq-etiket', text: p[0] }), h('span', { class: 'tq-ayrac', text: ' · ' }), p[1]"));
+  const g = ortam(CSS, '(min-width:1024px)');
+  assert.ok(g.includes('.kq-gun-baslik .tq-etiket{display:block}') && g.includes('.kq-gun-baslik .tq-ayrac{display:none}'));
+  assert.equal(CSS.split('.tq-ayrac').length, 2, 'ayraç yalnız geniş ekranda gizli');
+});

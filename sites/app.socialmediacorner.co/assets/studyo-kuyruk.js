@@ -1247,7 +1247,9 @@
       var bas = g.k === '-' ? L('Tarihi yok', 'No date') : gunBaslik(g.k, ist(g.ms));
       var ul = h('div', { class: 'kq-liste rows', role: 'list', 'data-gm-list': '' });
       g.isler.forEach(function (j) { ul.appendChild(satir(j)); });
-      tablo.appendChild(h('section', { class: 'kq-grup' }, [h('h3', { class: 'kq-gun-baslik', text: bas }), ul]));
+      // tas2: geniş ekranda tarih sütunu dar; etiket kendi satırına iner, ayraç satır sonunda kalmaz (css .tq-ayrac)
+      var p = bas.split(' · ');
+      tablo.appendChild(h('section', { class: 'kq-grup' }, [h('h3', { class: 'kq-gun-baslik' }, [h('span', null, p.length > 1 ? [h('span', { class: 'tq-etiket', text: p[0] }), h('span', { class: 'tq-ayrac', text: ' · ' }), p[1]] : [bas])]), ul]));
     });
     return tablo;
   }

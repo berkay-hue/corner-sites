@@ -103,6 +103,8 @@
 
 /* ---------- 7 · Geniş ekran çerçevesi ---------- */
 @media (min-width:1024px){
+.kq-gun-baslik .tq-etiket{display:block}
+.kq-gun-baslik .tq-ayrac{display:none}
   /* ortak çerçeve #icerik#icerik ile yazılı; yalnız bu iki kural onu geçer */
   body[data-masa=kuyruk] #icerik#icerik{position:relative}
   body[data-masa=kuyruk] #icerik#icerik>#kq-acik{display:flex;flex:1;flex-direction:column;min-height:0}
