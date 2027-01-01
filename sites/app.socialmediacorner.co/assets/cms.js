@@ -205,6 +205,7 @@ function kartNotu(id,m,tur,bag){
   if(m)kartNot[id]={m:m,tur:tur||'',bag:bag||null,t:Date.now()};else delete kartNot[id];
   var k=kartBul(id);
   if(k&&k._not){not(k._not,m,tur,bag);if(m&&!tekrar)duyur(m)}else if(m&&K.not)not(K.not,m,tur,bag);
+  bantNotu();
 }
 function kartHata(id,j){var h=hataBilgi(j);if(h)kartNotu(id,h.m,'hata',h.bag)}
 
@@ -403,6 +404,8 @@ function kontrolSatir(){
 function kontrolYenile(b){
   if(api.bosMu(b))return;
   var bitti=api.mesgul(b,L('Yenileniyor…','Refreshing…'));kontrolHata='';yoklaSay=0;sonIstek=Date.now();
+  /* tas2-otoblog: elle Yenile yazı metnini de tazeler (yazı başka cihazda düzenlenmiş olabilir); odak dönüşü ve yoklama metni yeniden istemez */
+  metinler={};K.kagitIm=null;
   Promise.resolve(durumTazele(null)).then(null,function(){return {_s:0}}).then(function(j){
     bitti();j=j||{_s:0};
     if(j._s===200)duyur(L('Liste yenilendi.','The list has been refreshed.'));
@@ -444,11 +447,21 @@ function durumTazele(id){
     hataYardim=(j.error_help&&typeof j.error_help==='object')?j.error_help:{};veri=normal(j);
     /* obux7: plan kilidi ya da boş durum (bağlı site yok) değiştiyse sayfa baştan çizilir */
     if(duzen()!==K.duzen)ciz();
-    else{ozetCiz();if(!kilitli())doluCiz();idler.forEach(kartYenile);siraTazele();if(!icinde(K.yazilar))yazilarCiz()}
+    else{
+      ozetCiz();if(!kilitli())doluCiz();idler.forEach(kartYenile);
+      /* tas2-otoblog: kart istenmediyse de (Yenile, odak dönüşü) site kartı ve alttaki eylem durumla aynı şeyi söyler; açık form ya da karttaki odak korunur */
+      if(!idler.length&&K.siteler){if(icinde(K.siteler)||K.siteler.querySelector('.cms-duzen:not([hidden])'))kartTazeKapali();else sitelerCiz()}
+      siraTazele();if(!icinde(K.yazilar))yazilarCiz();
+    }
     odakVer(o);yoklaKur();
     return j;
   });
   return tazeP;
+}
+/* formu açık ya da odağı taşıyan kart dışındakiler tek tek yeniden çizilir */
+function kartTazeKapali(){
+  veri.sites.forEach(function(s){var k=kartBul(String(s.id));if(!k||icinde(k)||k.querySelector('.cms-duzen:not([hidden])'))return;K.siteler.replaceChild(siteKart(s),k)});
+  birincilEsitle();bantCiz(true);toastSuz();
 }
 /* açık ayar formu yoksa tüm liste; varsa yalnız bu kart (kendi formu açıksa dokunulmaz, girilenler kaybolmasın) */
 function kartYenile(id){
@@ -537,7 +550,7 @@ function ciz(){
     bolme(g,L('Nasıl çalışır','How it works'));ekle(K.sahne,ekle(K.bos,platformaGit()),ornekHafta());g=K.panel;
     ekle(g,K.not,K.ekleB,K.plSecili,K.platform,K.plYok,K.dolu,K.tam,K.form,kalan?K.sitelerB:null,kalan?K.siteler:null);
     if(gonderilenler(veri.posts).length)ekle(g,K.yazilarB,K.yazilar);
-    ozetCiz();sitelerCiz();platformCiz();doluCiz();yazilarCiz();
+    ozetCiz();sitelerCiz();platformCiz();doluCiz();yazilarCiz();yerlestir();
     return;
   }
   /* obux11 E2.5: Sıradaki yazılar'ın altında "Son kontrol HH:MM · Yenile" (liste yeniden çizilse de yerinde kalır) */
@@ -560,10 +573,13 @@ var GENIS=null;try{GENIS=window.matchMedia?window.matchMedia('(min-width:1024px)
 function genis(){return !!(GENIS&&GENIS.matches)}
 /* Gönderilenler geniş ekranda sahnede kâğıdın altında, dar ekranda panelin sonunda: görünen sıra = DOM sırası = Tab sırası */
 function yerlestir(){
+  /* ilk kullanımda geniş sahnenin içinde düğme yok: kayan alan klavyeyle de kaydırılabilsin */
+  if(K.duzen==='bos'&&K.sahne){if(genis())K.sahne.setAttribute('tabindex','0');else K.sahne.removeAttribute('tabindex')}
   if(K.duzen!=='site'||!K.alt||!K.yazilarB)return;
-  var a=icinde(K.yazilar)?d.activeElement:null;
-  if(genis())ekle(K.alt,K.yazilarB,K.yazilar);
-  else{K.panel.insertBefore(K.yazilarB,K.bant);K.panel.insertBefore(K.yazilar,K.bant)}
+  var a=icinde(K.yazilar)||icinde(K.bant)?d.activeElement:null;
+  /* "Şimdi bir yazı yaz": geniş ekranda panelin altına yapışık, dar ekranda sahne düğmelerinin hemen altında */
+  if(genis()){ekle(K.alt,K.yazilarB,K.yazilar);ekle(K.panel,K.bant)}
+  else{ekle(K.panel,K.yazilarB,K.yazilar);K.sahne.insertBefore(K.bant,K.yuva)}
   if(a&&a.isConnected)a.focus();
   sahneIsaret();
 }
@@ -576,8 +592,8 @@ function sahneIsaret(){
     var bu=!!K.sahneId&&x.getAttribute('data-yazi')===K.sahneId,o=x._onb;
     if(bu)x.setAttribute('data-sahnede','');else x.removeAttribute('data-sahnede');
     if(!o)return;
-    if(genis()){o.removeAttribute('aria-expanded');o.setAttribute('aria-pressed',bu?'true':'false')}
-    else{o.removeAttribute('aria-pressed');o.setAttribute('aria-expanded',x._panel&&!x._panel.hidden&&x._panel._ne==='onizle'?'true':'false')}
+    if(genis()){o.removeAttribute('aria-expanded');o.removeAttribute('aria-controls');o.setAttribute('aria-pressed',bu?'true':'false')}
+    else{o.removeAttribute('aria-pressed');if(x._panel)o.setAttribute('aria-controls',x._panel.getAttribute('id'));o.setAttribute('aria-expanded',x._panel&&!x._panel.hidden&&x._panel._ne==='onizle'?'true':'false')}
   });
 }
 /* yazı metni: kimlik + başlık + bu oturumdaki düzenleme sayısı değişmedikçe ikinci kez istenmez; başarısız yanıt saklanmaz */
@@ -588,6 +604,11 @@ function metinAl(p){
   m=metinler[id]={im:im};
   m.s=cagir(yakinYol(p,'view'),'POST',{}).then(function(j){if(j._s!==200&&metinler[id]===m)delete metinler[id];return j});
   return m.s;
+}
+/* Düzenle'nin aldığı taze metin sahneye de geçer: formdan vazgeçince kâğıtta eski metin kalmaz */
+function metinKoy(p,j){
+  var id=String(p.id);metinler[id]={im:str(p.title)+'|'+(metinSurum[id]||0),s:Promise.resolve(j)};
+  if(K.sahneId===id&&K.kagit&&K.kagit.isConnected){K.kagitIm=null;kagitCiz(p)}
 }
 /* sahnedeki yazı: elle seçilen ya da en yakın hazır yazı; hazır yazı yoksa neden olmadığı yazılır */
 function sahneCiz(id){
@@ -609,11 +630,11 @@ function sahneCiz(id){
 }
 function seritCiz(p,ustM,zaman,alt,sad,gd){
   var b=K.sahneB,ey=el('div','to-serit-ey');b.textContent='';
-  [['duzenle',L('Düzenle','Edit')],['ertele',L('Ertele','Reschedule')],['simdi',L('Şimdi paylaş','Publish now')]].forEach(function(x){
+  [['duzenle',L('Düzenle','Edit')],['ertele',L('Ertele','Reschedule')],['simdi',L('Şimdi paylaş','Publish now')],['atla',L('Atla','Skip')]].forEach(function(x){
     function oge(){var li=sahneSatir(p.id);return li&&li._menu?li._menu.filter(function(y){return y.eylem===x[0]})[0]:null}
     if(!oge())return;
     var b1=el('button','btn btn-cizgi btn-kucuk',x[1],{type:'button','data-sahne-eylem':x[0],'data-odak-anahtar':'s-'+x[0]});
-    if(x[0]!=='simdi')b1.setAttribute('aria-expanded','false');
+    if(x[0]==='duzenle'||x[0]==='ertele')b1.setAttribute('aria-expanded','false');
     b1.addEventListener('click',function(){var m=oge();if(m)m.fn(b1)});ey.appendChild(b1);
   });
   var ust=ekle(el('p','tm-etiket to-ust'),el('span',null,ustM));
@@ -688,11 +709,11 @@ function platformaGit(){
   });
   return b;
 }
-function ornekHafta(){
+function ornekHafta(basliksiz){
   var k=el('div','to-hafta'),a=el('article','to-kagit',null,{'data-ornek':''});
   ekle(a,ekle(el('p','to-ornek-ust'),el('strong','to-gun',L('Salı 09:00','Tuesday 09:00')),el('span',null,L('Hazır, bir gün önce e-postayla haber verildi','Ready, you were emailed a day early'))));
   ornekYazi(a);
-  return ekle(k,el('h2','ty-ornek-ad',L('Örnek hafta','Sample week')),a,
+  return ekle(k,basliksiz?null:el('h2','ty-ornek-ad',L('Örnek hafta','Sample week')),a,
     ekle(el('ul','to-sonra'),
       ekle(el('li'),el('strong','to-gun',L('Perşembe 09:00','Thursday 09:00')),el('span',null,L('Filtre mi, espresso mu? Ofise göre seçim','Filter or espresso? Choosing for your office'))),
       ekle(el('li'),el('strong','to-gun',L('Sonraki salı','Next Tuesday')),el('span',null,L('Çekirdeği taze tutmanın üç yolu','Three ways to keep beans fresh')))));
@@ -704,8 +725,8 @@ function bosDurum(){
   return ekle(k,el('h2','ck-durum__baslik',L('Blogun kendi kendine yazılsın','Let your blog write itself')),ol);
 }
 /* obux10 A6.1 / G6.2: plan kilidi kit sözleşmesinde (bilesenler.md §14): ck-kilitli > [inert] örnek önizleme + ck-kilit-kart ck-durum--kilit.
-   Önizleme ürünün ne yaptığını gösterir (örnek site kartı + 3 satırlık Sıradaki yazılar, kilitOrnek). Başlık, metin ve PRO_CAGRI bayt bayt
-   aynı. İnceleme #1: kart .ck-kilitli'nin İÇİNDE değil, kardeşi (aynı ızgara hücresinde üstüne biner); panel.js .ck-kilitli içini birincil
+   Önizleme ürünün ne yaptığını gösterir (tas2-otoblog: soluk kartlar yerine okunur örnek yazı ve hafta, kilitOrnek). Başlık, metin ve PRO_CAGRI bayt bayt
+   aynı. İnceleme #1: kart .ck-kilitli'nin İÇİNDE değil, kardeşi ve ondan önce (tas2-otoblog: örneğin üstüne binmez, çağrı üstte okunur); panel.js .ck-kilitli içini birincil
    adayı saymadığı için içerde çağrı amberini kaybediyordu. Böylece çağrı sayfanın tek birincili (amber) kalır; panel.js değişmez.
    Önizlemenin üstünde görünür "Örnek önizleme" etiketi (aria-hidden: inert örnek zaten okunmaz; kart başlığı bölümü adlandırır).
    Bağlı site varken (plan düşmüş) örnek yok: kullanıcının kendi kartı altta; kart tek başına ve çağrı sayfanın tek birincili kalır */
@@ -716,23 +737,10 @@ function kilitKutu(){
     ekle(el('div','ck-durum__eylem'),el('a','btn btn-ink',PRO_CAGRI,{href:PLANLAR+'#pl-pro','data-birincil-yedek':''})));
   var on=veri.sites.length?null:kilitOrnek();
   if(on)on=ekle(el('div','ck-kilitli cms-kilit-onizleme'),el('p','cms-kilit-etiket',L('Örnek önizleme','Sample preview'),{'aria-hidden':'true'}),on);
-  return ekle(el('section','cms-kilit-alan cms-kilit-alan--'+(on?'ornekli':'yalniz'),null,{'aria-labelledby':'cms-kilit-b'}),on,k);
+  return ekle(el('section','cms-kilit-alan cms-kilit-alan--'+(on?'ornekli':'yalniz'),null,{'aria-labelledby':'cms-kilit-b'}),k,on);
 }
-/* örnek önizleme: ornekVeri'nin kopyası (site id 'ornek': sekme saklamasındaki elle yazı sayacı ve kart notları gerçek sitelere karışmaz)
-   gerçek çizicilerle (siteKart, siraOge, siraSlot; obux6 satır ailesi) çizilir; çizim süresince veri örnektir, sonra geri gelir.
-   [inert]: Tab ile girilmez, tıklanmaz, ekran okuyucu okumaz. Çizim hata verirse önizleme yok (kart tek başına) */
-function kilitOrnek(){
-  var g=veri,kn=kartNot,k=el('div','cms-kilit-ornek',null,{inert:''});
-  try{
-    var v=normal(JSON.parse(JSON.stringify(ornekVeri())));
-    v.sites=v.sites.slice(0,1);v.sites.forEach(function(s){s.id='ornek'});v.posts.forEach(function(p){p.cms_site_id='ornek'});
-    veri=v;kartNot={};
-    var ul=el('ul','rows cms-yazi-liste');
-    siraListe(v.sites,v.posts,3,false).forEach(function(o){ul.appendChild(o.p?siraOge(o.p):siraSlot(o))});
-    ekle(k,siteKart(v.sites[0]),el('p','cms-kilit-ornek-b',L('Sıradaki yazılar','Up next')),ul);
-  }catch(e){k=null}finally{veri=g;kartNot=kn}
-  return k;
-}
+/* örnek önizleme: ilk kullanımdaki örnek yazı ve örnek hafta, aynı kâğıtla. [inert]: Tab ile girilmez, tıklanmaz, ekran okuyucu okumaz */
+function kilitOrnek(){return ekle(el('div','cms-kilit-ornek',null,{inert:''}),ornekHafta(true))}
 function icinde(k){var a=d.activeElement;return !!(a&&k&&k.contains(a)&&a!==d.body)}
 /* Faz 6: yeniden çizimde odak body'ye düşmez. ckOdak.koru varsa o; yoksa yerel: anahtar id > data-odak-anahtar >
    [data-odak-anahtar]/[data-site] kapsamında ilk sınıf + sıra; bulunamazsa kabın ilk odaklanabiliri. */
@@ -786,7 +794,7 @@ function siteOzCiz(){
   o.textContent='';o.hidden=!l.length;if(!l.length)return;
   var s=l[0],ad=str(s.label||sitePlat(s)),pl=sitePlat(s),b=el('button','bag cms-kpi-eylem',l.length>1?L('Siteleri gör','View sites'):L('Ayarlarına git','Go to settings'),{type:'button'});
   b.addEventListener('click',function(){var k=kartBul(String(s.id)),h=k&&k.querySelector('.bag-ad');if(!h)return;kaydir(k);h.focus({preventScroll:true})});
-  o.appendChild(kpiHucre(L('Site','Site'),l.length>1?(EN?l.length+' connected sites':l.length+' bağlı site'):ad,[l.length>1?l.map(function(x){return str(x.label||sitePlat(x))}).join(', ')+' · ':pl&&pl!==ad?pl+' · ':'',b]));
+  o.appendChild(kpiHucre(L('Site','Site'),l.length>1?(EN?l.length+' connected sites':l.length+' bağlı site'):ad,[l.length>2?'':l.length>1?l.map(function(x){return str(x.label||sitePlat(x))}).join(', ')+' · ':pl&&pl!==ad?pl+' · ':'',b]));
 }
 /* hücre: dt etiket, dd değer, dd alt satır (metin ve düğüm parçaları). ton 'hata': değer --danger (metin durumu zaten söyler) */
 function kpiHucre(et,deger,alt,ton){
@@ -1399,6 +1407,18 @@ function sitelerCiz0(){
   siraTazele();
   bantCiz();
 }
+/* yaz düğmesinin pasif nedeni ya da sonucu düğmenin altında da görünür (kart dar ekranda sayfanın aşağısında). Yalnız görsel tekrar:
+   nedeni aria-describedby, sonucu duyuru zaten okur. Karttaki not silinince ya da değişince kalkar */
+var yazSonuc=null;
+function yazNotu(id,m,tur,bag){yazSonuc={id:String(id),m:m};kartNotu(id,m,tur,bag)}
+function bantNotu(){
+  var b=K.bant,y=b&&b.querySelector?b.querySelector('[data-eylem="yaz"]'):null,e=b&&b.querySelector?b.querySelector('.to-bant-not'):null,m='';
+  if(e&&e.parentNode)e.parentNode.removeChild(e);
+  if(!y)return;
+  if(y.getAttribute('aria-disabled')==='true'){var n=d.getElementById(str(y.getAttribute('aria-describedby')).split(' ').pop());m=n?str(n.textContent):''}
+  else if(yazSonuc){var k=kartNot[yazSonuc.id];if(k&&k.m===yazSonuc.m)m=k.m}
+  if(m)b.appendChild(el('p','ince to-bant-not',m,{'aria-hidden':'true'}));
+}
 /* tek etkin site varsa kartındaki "Şimdi bir yazı yaz" düğmesi panelin sabit bandına taşınır (aynı düğüm, aynı dinleyici); iki etkin sitede
    hangi siteye yazılacağı kartta kalır. kismi: yalnız bir kart yeniden çizildi; kartta yeni düğme yoksa banttaki durur */
 function bantCiz(kismi){
@@ -1407,7 +1427,7 @@ function bantCiz(kismi){
   if(kismi&&!l.length&&!cokEtkin()&&veri.sites.some(function(s){return s.state==='aktif'}))return;
   b.textContent='';
   if(l.length===1&&!cokEtkin()){b.appendChild(l[0]);if(o)l[0].focus()}
-  b.hidden=!b.childNodes.length;
+  b.hidden=!b.childNodes.length;bantNotu();
 }
 
 /* ---- sıradaki yazılar (İstanbul = UTC+3, yaz saati yok) ----
@@ -1761,7 +1781,7 @@ function simdiYaz(s,b){
       if(yazNeden(s))kartTaze(anahtar);
       /* obux4 E5.1: elle yazı yazılır yazılmaz gönderilir (önizleme yok); yazı Sıradaki yazılar'ın başında "Yazılıyor" olarak duruyor (obux6). Kip yazının mode'undan */
       var yay=j.post.mode?j.post.mode==='publish':(+s.auto_publish||s.auto_publish===true);
-      kartNotu(anahtar,j.post.state==='kota'?hataMetni('quota'):yay?L('Yazılıyor. Hazır olunca sitende yayınlanır; durumunu Sıradaki yazılar listesinde görebilirsin.','Being written. Once it’s ready, it’s published on your site; you can follow it under Up next.'):L('Yazılıyor. Hazır olunca sitene taslak olarak gönderilir; durumunu Sıradaki yazılar listesinde görebilirsin.','Being written. Once it’s ready, it goes to your site as a draft; you can follow it under Up next.'),j.post.state==='kota'?'uyari':'ok');
+      yazNotu(anahtar,j.post.state==='kota'?hataMetni('quota'):yay?L('Yazılıyor. Hazır olunca sitende yayınlanır; durumunu Sıradaki yazılar listesinde görebilirsin.','Being written. Once it’s ready, it’s published on your site; you can follow it under Up next.'):L('Yazılıyor. Hazır olunca sitene taslak olarak gönderilir; durumunu Sıradaki yazılar listesinde görebilirsin.','Being written. Once it’s ready, it goes to your site as a draft; you can follow it under Up next.'),j.post.state==='kota'?'uyari':'ok');
       if(tekrar)durumTazele(anahtar);
       yoklaBastan();return}
     var h=hataBilgi(j);if(!h){bitti();return}
@@ -1769,8 +1789,8 @@ function simdiYaz(s,b){
        Odak pasif düğmeye döndüyse neden onun açıklamasıyla okunur; değilse sayfa duyurusuyla (cümle iki kez okunmaz) */
     if(h.k==='daily_limit'){elleYaz(anahtar,gunSonu(j.reset_at));bitti();kartNotu(anahtar,'');kartTaze(anahtar);
       var kt=kartBul(anahtar),oa=d.activeElement;if(!(kt&&oa&&kt.contains(oa)&&oa.getAttribute('aria-disabled')==='true'))duyur(h.m);return}
-    if(!TAZELE_HATA[h.k]){bitti();kartNotu(anahtar,h.m,'hata',h.bag);return}
-    hataTazele(anahtar,h,bitti);
+    if(!TAZELE_HATA[h.k]){bitti();yazNotu(anahtar,h.m,'hata',h.bag);return}
+    yazSonuc={id:anahtar,m:h.m};hataTazele(anahtar,h,bitti);
   });
 }
 /* yaz düğmesinin pasif nedeni: aylık blog hakkı bitti (hesap geneli) ya da bu sitenin günlük elle yazısı kullanıldı; yoksa null */
@@ -2057,7 +2077,7 @@ function gonderilenler(posts){return dz(posts).filter(function(p){return p&&p.st
 function yazilarCiz(){return koru(K.yazilar,yazilarCiz0)}
 function yazilarCiz0(){
   var k=K.yazilar;k.textContent='';
-  if(!veri.posts.length){k.appendChild(el('p','ince',L('Henüz yazı yok. Site bağladığında yazılar burada görünür.','No posts yet. Once you connect a site, posts appear here.')));return}
+  if(!veri.posts.length&&!veri.sites.length){k.appendChild(el('p','ince',L('Henüz yazı yok. Site bağladığında yazılar burada görünür.','No posts yet. Once you connect a site, posts appear here.')));return}
   var l=gonderilenler(veri.posts);
   if(!l.length){k.appendChild(el('p','ince',L('Henüz gönderilen yazı yok. Sitene giden yazılar burada görünür.','No sent posts yet. Posts that go to your site appear here.')));return}
   k.appendChild(el('p','ince cms-liste-acik',L('Son 30 yazı','Last 30 posts')));
@@ -2369,6 +2389,7 @@ function yakinDuzenle(p,pn,li){
   var no=pn._no=(pn._no||0)+1; // geç gelen eski /view yanıtı sonradan açılan paneli ezmesin
   /* düzenleme hep taze metinle açılır (önbellek değil): başka sekmede değişen yazının üstüne eskisi kaydedilmesin */
   cagir(yakinYol(p,'view'),'POST',{}).then(function(j){
+    if(j._s===200)metinKoy(p,j);
     if(pn.hidden||pn._no!==no)return;pn.textContent='';
     if(j._s!==200){if(li._kapat)li._kapat(pn._don);yakinHata(li,j);return}
     var bi=el('input','kutu',null,{id:uid('baslik'),type:'text',maxlength:'300',required:''});bi.value=str(j.title);

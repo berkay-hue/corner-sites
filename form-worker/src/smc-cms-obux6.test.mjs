@@ -212,7 +212,11 @@ test("3 Gönderilenler: hazir/uretiliyor yok; durumlar gonderildi/yayinlandi/bas
   hazirla(c, [site()], [HAZIR]);
   c.yazilarCiz0();
   assert.equal(k.textContent, "Henüz gönderilen yazı yok. Sitene giden yazılar burada görünür.");
+  /* tas2-otoblog: site bağlıyken "site bağladığında" denmez */
   hazirla(c, [site()], []);
+  c.yazilarCiz0();
+  assert.equal(k.textContent, "Henüz gönderilen yazı yok. Sitene giden yazılar burada görünür.");
+  hazirla(c, [], []);
   c.yazilarCiz0();
   assert.equal(k.textContent, "Henüz yazı yok. Site bağladığında yazılar burada görünür.");
   const e = yukle({ en: true });

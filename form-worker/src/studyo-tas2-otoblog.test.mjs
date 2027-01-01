@@ -52,7 +52,7 @@ test("yerleşim: sahne panelden önce eklenir (DOM = görünen = Tab sırası), 
   assert.doesNotMatch(TO, /[;{]order:/);
   assert.ok((govde("ciz").match(/bolme\(g,/g) || []).length >= 3, "boş, dolu ve kilit");
   const y = govde("yerlestir");
-  sirali(y, ["if(genis())ekle(K.alt,K.yazilarB,K.yazilar)", "K.panel.insertBefore(K.yazilarB,K.bant)", "K.panel.insertBefore(K.yazilar,K.bant)"], "gönderilenler");
+  sirali(y, ["if(genis()){ekle(K.alt,K.yazilarB,K.yazilar);ekle(K.panel,K.bant)}", "else{ekle(K.panel,K.yazilarB,K.yazilar);K.sahne.insertBefore(K.bant,K.yuva)}"], "gönderilenler ve 'Şimdi bir yazı yaz'");
   assert.ok(y.includes("a.focus()"), "genişlik değişince odak kaybolmaz");
 });
 
@@ -116,15 +116,41 @@ test("iskelet her yanıtta kalkar; hata cümlesi ve Yeniden dene; hazır yazı y
   assert.ok(JS.includes("Örnek Kahve") && JS.includes("Sample Coffee"));
 });
 
+test("bayat bilgi kalmaz: elle Yenile metinleri sıfırlar, odak dönüşü sıfırlamaz; Düzenle'nin okuduğu metin kâğıda geçer; kapalı kartlar tazelenir", async () => {
+  assert.match(govde("kontrolYenile"), /metinler=\{\};K\.kagitIm=null;/);
+  assert.equal((JS.match(/metinler=\{\}/g) || []).length, 2, "tanım + elle Yenile; başka sıfırlama yok");
+  assert.match(govde("durumTazele"), /kartTazeKapali\(\)/);
+  assert.match(govde("kartTazeKapali"), /icinde\(k\)\|\|k\.querySelector\('\.cms-duzen:not\(\[hidden\]\)'\)\)return;/, "açık form ve odaklı kart korunur");
+  const cizilen = [];
+  const c = { metinler: {}, metinSurum: { 7: 2 }, K: { sahneId: "7", kagit: { isConnected: true }, kagitIm: "eski" }, str: (x) => String(x ?? ""), kagitCiz: (p) => cizilen.push(p.id) };
+  vm.createContext(c); vm.runInContext(govde("metinKoy"), c);
+  c.metinKoy({ id: 7, title: "a" }, { _s: 200 });
+  assert.equal(c.metinler["7"].im, "a|2"); assert.equal((await c.metinler["7"].s)._s, 200); assert.deepEqual(cizilen, [7]); assert.equal(c.K.kagitIm, null);
+  c.metinKoy({ id: 8, title: "b" }, { _s: 200 }); assert.deepEqual(cizilen, [7], "sahnede olmayan yazı kâğıdı değiştirmez");
+});
+
+test("şerit: dördüncü eylem doğrudan 'Atla'; <1024'te 'Şimdi bir yazı yaz' sonucu düğmenin altında, ≥1024'te yalnız kartta", () => {
+  assert.ok(govde("seritCiz").includes("['atla',L('Atla','Skip')]"));
+  assert.match(genis, /\.to-bant-not\{display:none\}/);
+  assert.match(govde("bantNotu"), /aria-hidden/, "cümle kart notunda okunur, ikinci kez okunmaz");
+  assert.match(govde("kartNotu"), /bantNotu\(\)/); assert.match(govde("bantCiz"), /bantNotu\(\)/);
+});
+
+test("kilit: çağrı kartı örnekten önce, üstüne binmez; örnek inert ve okunur", () => {
+  assert.match(JS, /'aria-labelledby':'cms-kilit-b'\}\),k,on\)/);
+  assert.match(govde("kilitOrnek"), /inert:''/);
+  assert.match(TO, /\.cms-kilit-ornek\{opacity:1;filter:none\}/);
+});
+
 test("EN eşliği: sahne ve panel işlevlerinde Türkçe metin yalnız L(tr,en) içinde", () => {
-  for (const ad of ["sahneCiz", "seritCiz", "kagitCiz", "sahneBos", "ornekYazi", "sahneIsaret", "bantCiz"]) {
+  for (const ad of ["sahneCiz", "seritCiz", "kagitCiz", "sahneBos", "ornekYazi", "sahneIsaret", "bantCiz", "bantNotu", "ornekHafta", "kilitOrnek"]) {
     const g = yorumsuz(govde(ad)).replace(/L\('((?:[^'\\]|\\.)*)'(?:\+[a-z]+)?,\s*'((?:[^'\\]|\\.)*)'(?:\+[a-z]+)?\)/g, (_m, tr, en) => { assert.ok(en && !/[ğışİŞĞ]/.test(en), ad + " EN: " + en); return "L"; });
     assert.doesNotMatch(g, /'[^'\n]*[çğıöşüÇĞİÖŞÜ][^'\n]*'/, ad);
   }
 });
 
 test("sahnede yazı eylemleri nötr, yeni innerHTML ya da satır içi stil yok; 'Şimdi bir yazı yaz' çizgili kalır", () => {
-  for (const ad of ["sahneCiz", "seritCiz", "kagitCiz", "sahneBos", "ornekYazi", "bantCiz"]) assert.doesNotMatch(govde(ad), /innerHTML|\.style\b|btn-marka|btn-birincil|data-ck-birincil/, ad);
+  for (const ad of ["sahneCiz", "seritCiz", "kagitCiz", "sahneBos", "ornekYazi", "bantCiz", "bantNotu", "ornekHafta"]) assert.doesNotMatch(govde(ad), /innerHTML|\.style\b|btn-marka|btn-birincil|data-ck-birincil/, ad);
   const i = JS.indexOf("'data-eylem':'yaz'"); assert.ok(i > 0); assert.match(JS.slice(i - 200, i + 40), /btn-cizgi/);
 });
 
