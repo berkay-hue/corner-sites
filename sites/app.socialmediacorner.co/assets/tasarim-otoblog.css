@@ -73,6 +73,7 @@
 #icerik .to-panel .cms-h3{margin:0 0 var(--s1)}
 #icerik .to-panel>.cms-h3:not([hidden])~.cms-h3{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}
 #icerik .to-panel>.cms-kpi:not([hidden])~.cms-h3{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}
+#icerik .to-panel>.bildirim:not(:empty){margin-bottom:var(--s3)}
 #icerik .to-panel>.cms-kpi{display:block;border:0;border-radius:0;background:none;box-shadow:none}
 #icerik :is(.to-panel>.cms-kpi,.to-site-oz)[hidden]{display:none}
 #icerik .to-site-oz{margin:0;border-top:1px solid var(--line)}

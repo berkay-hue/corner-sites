@@ -2364,6 +2364,7 @@ function mdOnizle(md){
 function yakinDuzenle(p,pn,li){
   var y=el('p','ince',L('Yükleniyor…','Loading…'));pn.appendChild(y);
   var no=pn._no=(pn._no||0)+1; // geç gelen eski /view yanıtı sonradan açılan paneli ezmesin
+  /* düzenleme hep taze metinle açılır (önbellek değil): başka sekmede değişen yazının üstüne eskisi kaydedilmesin */
   cagir(yakinYol(p,'view'),'POST',{}).then(function(j){
     if(pn.hidden||pn._no!==no)return;pn.textContent='';
     if(j._s!==200){if(li._kapat)li._kapat(pn._don);yakinHata(li,j);return}
@@ -2514,7 +2515,7 @@ function ornekIstek(yol,yontem,govde){
     if(!py)j=yan({error:'not_found'},404);
     else if(m[2]==='skip'){if(py.state!=='hazir'&&py.state!=='uretiliyor')j=yan({error:'bad_input',field:'state'},400);else{if(py.state==='uretiliyor')v.quota.lb_used=Math.max(0,v.quota.lb_used-1);py.state='iptal';j=yan({ok:true,post:JSON.parse(JSON.stringify(py))})}}
     else if(py.state!=='hazir')j=yan({error:'bad_input',field:'state'},400);
-    else if(m[2]==='view'){if(!py._md)py._md='## LinkedIn sayfası neden önemli?\n\nB2B alıcılar karar vermeden önce şirket sayfana bakar. Bu örnek yazı, önizleme ve düzenlemenin nasıl göründüğünü gösterir.\n\n## Ne sıklıkla paylaşmalı?\n\nHaftada iki-üç düzenli gönderi çoğu ekip için yeterlidir.';j=yan({ok:true,post:JSON.parse(JSON.stringify(py)),title:py.title,markdown:py._md,cover_url:null,cover_credit:null})}
+    else if(m[2]==='view'){if(!py._md)py._md=L('## LinkedIn sayfası neden önemli?\n\nB2B alıcılar karar vermeden önce şirket sayfana bakar. Bu örnek yazı, önizleme ve düzenlemenin nasıl göründüğünü gösterir.\n\n## Ne sıklıkla paylaşmalı?\n\nHaftada iki-üç düzenli gönderi çoğu ekip için yeterlidir.','## Why does your LinkedIn page matter?\n\nB2B buyers check your company page before they decide. This sample post shows how preview and editing look.\n\n## How often should you post?\n\nTwo or three steady posts a week are enough for most teams.');j=yan({ok:true,post:JSON.parse(JSON.stringify(py)),title:py.title,markdown:py._md,cover_url:null,cover_credit:null})}
     else if(m[2]==='edit'){py.title=str(govde.title).slice(0,300);py._md=str(govde.markdown);j=yan({ok:true,post:JSON.parse(JSON.stringify(py))})}
     else if(m[2]==='now'){var sn2=null;v.sites.forEach(function(x){if(x.id===py.cms_site_id)sn2=x});if(sn2&&sn2.state==='kaldirildi')j=yan({error:'site_state',state:sn2.state},409);else{py.send_now=1;py.publish_at=new Date().toISOString().slice(0,19).replace('T',' ');j=yan({ok:true,post:JSON.parse(JSON.stringify(py))})}}
     else{var at=Date.parse(str(govde.at));if(!(at>Date.now()-6e4&&at<=Date.now()+30*864e5))j=yan({error:'bad_input',field:'at'},400);else{py.publish_at=new Date(at).toISOString().slice(0,19).replace('T',' ');j=yan({ok:true,post:JSON.parse(JSON.stringify(py))})}}}
