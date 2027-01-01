@@ -229,7 +229,8 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
   // yerleşim değişti: birincil satırı doldurur, masaüstünde "sonra tamamla" altında tam satır, telefonda yanında en çok %42.
   const TS = oku("assets/tasarim-ses.css"), M = 'body[data-masa="ses"] .st-icerik ';
   for (const k of [
-    M + ".adimlar .adim-tamam{display:none;flex:none;width:var(--s3);height:var(--s3);fill:none;stroke:var(--ok);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}",
+    // ✓ adın sonundaki boşlukta durur: adım bitince ad kaymaz ve ikiye bölünmez (1280 panelinde bölünüyordu)
+    M + ".adimlar .adim-tamam{display:none;position:absolute;inset-block-start:calc(50% - 8px);inset-inline-start:calc(100% + 3px);width:10px;height:10px;fill:none;stroke:var(--ok);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}",
     M + ".adimlar li.bitti .adim-tamam{display:block}",
     M + ".adimlar li.bitti .adim-sayi{display:none}",
     M + '.adimlar li[aria-current="step"]>.adim-git{border-bottom:3px solid Highlight}',
