@@ -75,9 +75,9 @@ function ortam({ en = false, li = true, limits, takipler = [] } = {}) {
   vm.createContext(c);
   vm.runInContext(UST, c);
   vm.runInContext(['var durum={limits:' + JSON.stringify(limits || { max: 5, used: takipler.length, plan: 'pro' }) + ',takipler:' + JSON.stringify(takipler) + ',oto:{li:' + li + '}};',
-    'var formK=new (function(){this.hidden=true})();',
+    'var formK=new (function(){this.hidden=true})(),ekleU=el("button");', // tas2-radar: telefonda panel başlığındaki ikinci "Firma ekle"
     satir("  var ust=el('div','rr-ust')"), satir('  ekleB.insertBefore('), satir('  ust.hidden=true;sinir.hidden=true;'),
-    kes(JS, '  function kullanilan('), kes(JS, '  function dolu('), kes(JS, '  function ustGuncelle('), kes(JS, '  function bosCiz(')].join('\n'), c);
+    kes(JS, '  function kullanilan('), kes(JS, '  function dolu('), kes(JS, '  function ustGuncelle('), kes(JS, '  function planCumle('), kes(JS, '  function bosCiz(')].join('\n'), c);
   return c;
 }
 const T = (id) => ({ id, firma: 'Firma ' + id, rakipler: [] });
@@ -173,7 +173,8 @@ test('rrux8 B13: sınır doluyken not şeridin içinde, "Firma ekle"nin yerinde;
 
 test('rrux8 B13: kökte not için ikinci boşluk yok — not kökün çocuğu değil; başarıdan sonra şeritten sonra ilk öğe yeni kart', () => {
   assert.ok(JS.includes("ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB,sinir);"));
-  assert.ok(JS.includes("kok.textContent='';ekle(kok,ust,formK,araK,govde);"));
+  /* tas2-radar: sahne önde, eylem bandı panelin altında */
+  assert.ok(JS.includes("kok.textContent='';ekle(kok,araK,govde,ust,formK);"));
   assert.ok(!/ekle\(kok,ust,sinir/.test(JS));
   // takip kaydı başarısı: form kapanır, liste çizilir, odak yeni kartın başlığında; araya plan satırı eklenmez
   const K = kes(JS, '  function takipKaydet(');
@@ -189,7 +190,7 @@ test('rrux8 CSS: not şeritte (ck-yukselt dış boşluğu yok, dar ekranda tam s
   assert.match(CSS, /\.rr-sinir\{display:flex;flex-wrap:wrap;align-items:center;gap:var\(--s1\) var\(--s3\);min-width:0;font:var\(--t-14\);color:var\(--ink2\)\}/);
   assert.match(CSS, /\.rr-sinir>\.ck-yukselt\{margin-block:0;font:inherit\}/);
   /* rrux13 (OZ-11.4): üst satır zeminsiz ve dolgusuz; dar ekranda yalnız sınır notu tam satır, Firma ekle tam genişlik değil */
-  assert.match(CSS, /@media \(max-width:560px\)\{[\s\S]*?\n  \.rr-ust>\.rr-sinir\{flex:1 1 100%\}/);
+  assert.match(CSS, /\n\.rr-ust>\.rr-sinir\{flex:1 1 100%\}/); /* tas2-radar: panel dar, her genişlikte tam satır */
   assert.ok(!/\.rr-ust>\.btn[,{]/.test(CSS) && !/\.rr-ust\{padding/.test(CSS));
   assert.match(CSS, /\.rr-bos\{min-width:0\}/);
   assert.match(CSS, /\.rr-bos \.ck-durum__metin,\.rr-bos__plan\{overflow-wrap:anywhere;text-wrap:pretty\}/, 'inceleme 2: son satırda tek kelime kalmaz');
@@ -212,10 +213,10 @@ test('rrux8 kapsam: J ≤ 900; HTML dizesi/ağ yok; plan metinleri aynen; ?v rak
   for (const m of ["L('Pro ile 5 firmaya kadar.','Up to 5 companies on Pro.')", "L('Planındaki firma sınırına ulaştın.',\"You've reached your plan's company limit.\")",
     "L('Planını yükselt','Upgrade your plan')", "L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.')",
     "L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')"]) assert.ok(JS.includes(m), m);
-  assert.ok(JS.includes("return [l[j]||l[j-1],ekleB,'#rr-ekle-bos','#h-radar'].filter(Boolean)}"), 'inceleme 5: son takip silinince odak boş karttaki Firma ekle');
+  assert.ok(JS.includes("return [l[j]||l[j-1],ekleB,ekleU,'#rr-ekle-bos','#h-radar'].filter(Boolean)}"), 'inceleme 5: son takip silinince odak boş karttaki Firma ekle');
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f28" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f16">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f20"') && !h.includes('rakip-radar.css?v=f10"') && !h.includes('rakip-radar.js?v=f19"') && !h.includes('rakip-radar.css?v=f9"'), d + ': eski sürüm yok');
   }
 });

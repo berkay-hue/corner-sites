@@ -100,7 +100,8 @@ test('diyalog: sunucuya giden alanlar ve doğrulama değişmedi; yeni alan yok',
 test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür birincil olmayan Gönderi ekle; yoksa satır yok', () => {
   const S = kes(JS, 'function sosyalCiz('), SS = kes(JS, 'function sosyalSatirlar(');
   /* rrux13 (OZ-11.3): içerik önce, kanal durumu ve Gönderi ekle sonda */
-  assert.match(JS, /icerikCiz\(w,r,l\);w\.appendChild\(sosyalCiz\(r,ad,ilk\)\);return w;/);
+  /* tas2-radar: içerik sahnede, tek kez; rakip satırında yalnız kanal durumu (hiç içerik yoksa boş notu) */
+  assert.match(JS, /if\(!l\.length\)w\.appendChild\(el\('p','ince rr-bos-ic',L\('Henüz içerik yok\.','No content yet\.'\)\)\);w\.appendChild\(sosyalCiz\(r,ad,ilk\)\);return w;/);
   // satır yalnız kanal varken (rrux6: ve yazılacak satır varken; hiç taranmamış takipte LinkedIn ilk tarama satırı yok): dönüş satırdan önce
   const D = 'if(!st.length){while(bg.firstChild)ey.appendChild(bg.firstChild);return ey}';
   assert.ok(S.includes('st=ks.length?sosyalSatirlar(r,ilk):[]') && S.indexOf(D) > 0 && S.indexOf(D) < S.indexOf("el('div','rr-sosyal')"), 'bağlantı yoksa satır yok');
@@ -108,7 +109,7 @@ test('(1) rakip kartı: sosyal bağlantı varsa açıklama satırı + görünür
   // otomatik okunuyorsa yalnız Instagram) küçük değil + artı simgesi
   assert.ok(S.includes("elle=elleKanallar(r).length>0") && S.includes("elle?'btn btn-cizgi':'btn btn-cizgi btn-kucuk'"));
   assert.ok(!/btn-ana|data-birincil/.test(S), 'sosyal satırda birincil aday yok');
-  assert.ok(S.includes("if(elle)kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);"));
+  assert.ok(S.includes(/* tas2-radar: artı simgesi küçük düğmede de var */ "kb.insertBefore(ikon('arti'),kb.firstChild);kb.setAttribute('aria-describedby',nid);"));
   assert.ok(S.includes("'data-rr':'kayit-ekle','data-id':str(r.id)"), 'olay devri ve kayıttan sonraki odak aynı seçici');
   for (const m of ["L('Instagram’a git','Open Instagram')", "L('LinkedIn’e git','Open LinkedIn')", "st.forEach(function(x){mt.appendChild(parcaEkle(el('p'),x))})"]) assert.ok(S.includes(m), 'metin: ' + m);
   // RR2: kanal başına satır; bayrak kapalıyken LinkedIn metni RR1 ile aynı anlam, Instagram her zaman elle
@@ -128,8 +129,8 @@ test('(2) Şimdi tara sonucu (rrux5: kartın içinde): başarı ve yarıda kalma
   const C = kes(JS, '  function sonucCiz(');
   assert.ok(C.includes("if(v.m2&&v.rid!=null){var e=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'sonuc-kayit','data-id':str(v.rid),'aria-label':L('Gönderi ekle: ','Add post: ')+v.ad});"), 'düğme: birincil değil, hedef rakibin adıyla');
   assert.ok(!/btn-ana|data-birincil/.test(C));
-  /* düğme diyaloğu açar (tetik = düğme; kayıttan / Vazgeç'ten sonra odak geri gelir); bayat düğme (rakip silinmiş) sessiz kalmaz */
-  assert.ok(JS.includes("else if(rr==='kayit-ekle'||rr==='sonuc-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr==='sonuc-kayit')yukle().then(function(){toastVer(M.yok,'hata')})}"));
+  /* düğme diyaloğu açar (tetik = düğme; kayıttan / Vazgeç'ten sonra odak geri gelir); bayat düğme (rakip silinmiş) sessiz kalmaz; tas2-radar: sahnedeki kısa yol (sahne-kayit) da aynı kurala uyar */
+  assert.ok(JS.includes("else if(rr==='kayit-ekle'||rr==='sonuc-kayit'||rr==='sahne-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr!=='kayit-ekle')yukle().then(function(){toastVer(M.yok,'hata')})}"));
   /* hedef: Instagram'lı ya da bu taramada LinkedIn'i okunamayan ilk rakip */
   assert.ok(kes(JS, '  function elleSatir(').includes('r=t.rakipler.filter(function(x){return igAdres(x.ig)||liE(x)})[0];'));
 });

@@ -111,13 +111,15 @@ const KAY = (id, rid) => ({ id, firma_id: rid, kanal: 'instagram', link: 'https:
 function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit } = {}) {
   const belge = { aktif: null }; El.prototype.belge = belge;
   const body = new El('body'); body.kok = true;
-  const govde = new El('div'), bolge = new El('div'), not = new El('div'), hRadar = new El('h1'), ekleB = new El('button');
+  const govde = new El('div'), bolge = new El('div'), not = new El('div'), hRadar = new El('h1'), ekleB = new El('button'), ekleU = new El('button');
   hRadar.setAttribute('id', 'h-radar'); not.setAttribute('id', 'not');
   [not, hRadar, ekleB, govde, bolge].forEach((x) => body.appendChild(x));
   const d = { createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), createTextNode: metin, body, get activeElement() { return belge.aktif || body; } };
   const MOS = [];
   const c = {
-    EN: en, d, govde, body, not, ekleB, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout, URL, IG_KOK: 'https://www.instagram.com/',
+    /* tas2-radar: son firma silinince form açılır (smc-tas2-radar'da sınanır); burada form zaten açık */
+    formK: { hidden: false },
+    EN: en, d, govde, body, not, ekleB, ekleU, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout, URL, IG_KOK: 'https://www.instagram.com/',
     SVG: 'svg', IKON: { arti: ['M'], sil: ['M'] }, ORNEK: false, H: null,
     durum: { limits: { max: 5, used: takipler.length, plan: 'pro' }, takipler, oto: { li: false } },
     bekleyen: null, silinen: {}, silSor: null, silSorEsc: null, silT: null, sonuclar: {}, acikMap: {}, taraniyor: {}, acik: null,
@@ -497,8 +499,8 @@ test('rrux5 CSS: kart içi sonuç kit ck-uyari üstüne yalnız aralık; iskelet
   assert.ok(kurallar.length >= 6);
   for (const k of kurallar) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i.test(k), k);
   assert.match(CSS, /\.rr-sonuc__isk\{width:100%;height:var\(--ck-s12\);margin-block:var\(--ck-s4\)\}/);
-  assert.match(CSS, /@media \(min-width:561px\)\{\.rr-sonuc__isk--2\{display:none\}\}/);
-  assert.match(CSS, /\.rr-sonuc\{flex-wrap:wrap\}\s*\.rr-sonuc>\.ck-uyari__eylem\{flex-basis:100%\}/);
+  assert.match(CSS, /@media \(min-width:561px\) and \(max-width:1023px\)\{\.rr-sonuc__isk--2\{display:none\}\}/); /* tas2-radar: masaüstünde firma kartı dar panelde, sonuç yine iki satır */
+  assert.match(CSS, /\.rr-sonuc\{flex-wrap:wrap;[\s\S]*\.rr-sonuc>\.ck-uyari__eylem\{flex:1 0 100%;/); /* tas2-radar: panel dar, düğme her genişlikte altta */
   assert.match(CSS, /@media \(pointer:coarse\),\(max-width:560px\)\{\s*\.rr-sonuc__git\{display:inline-block;padding-block:var\(--ck-s12\);margin-block:calc\(0px - var\(--ck-s12\)\)\}/);
   assert.match(CSS, /\.rr-sonuc \.btn/, 'kaba işaretçide düğme min-height listesinde');
   /* inceleme 2, 5, 7 */
@@ -520,8 +522,8 @@ test('rrux5 kapsam: yeni dizeler TR + EN; ağ yalnız a.istek; HTML dizesi / sat
 
 test('rrux5 ?v: rakip-radar.js + rakip-radar.css güncel (TR + EN); eski f18 / f17 / f16 / f15 / f8 / f7 yok', () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f28" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f16">'), d);
     assert.ok(!/rakip-radar\.js\?v=f1[5678]"|rakip-radar\.css\?v=f[78]"/.test(h), d + ': eski sürüm yok');
   }
 });
