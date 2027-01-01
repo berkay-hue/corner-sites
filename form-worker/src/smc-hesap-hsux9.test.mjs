@@ -28,7 +28,7 @@ const ana = (x) => x.slice(x.indexOf('<section data-ekran="ana"'), x.indexOf('<s
 const K = 'body[data-sayfa="kurulum"] .st-icerik ';
 
 /* ================= HTML ================= */
-test("1) HTML: rozet yok; adım listesinde rakam + ✓ (role=img, aria-label tamamlandı/completed); panel h2'leri .ck-gizli", () => {
+test("1) HTML: rozet yok; adım listesinde rakam + ✓ (role=img, aria-label tamamlandı/completed); panel h2'leri görünür başlık .se-pb (tas2-ses: telefonda görsel gizli, odak hedefi kalır)", () => {
   const TAMAM = { tr: "tamamlandı", en: "completed" };
   for (const [p, dil] of SAYFA) {
     const a = ana(oku(p));
@@ -36,7 +36,7 @@ test("1) HTML: rozet yok; adım listesinde rakam + ✓ (role=img, aria-label tam
     assert.equal((a.match(/class="rozet/g) || []).length, 0, p);
     for (const n of [1, 2, 3]) {
       assert.ok(a.includes(`<span class="adim-no"><span class="adim-sayi">${n}</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="${TAMAM[dil]}" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>`), p + ": adım " + n);
-      assert.ok(a.includes(`<h2 class="ck-gizli" id="h-panel-${n}" tabindex="-1">`), p + ": h2 " + n);
+      assert.ok(a.includes(`<h2 class="se-pb" id="h-panel-${n}" tabindex="-1">`), p + ": h2 " + n);
     }
     assert.equal((a.match(/<ol class="adimlar"/g) || []).length, 1, p + ": tek gösterge");
     assert.ok(!/style=/.test(a), p + ": satır içi stil yok");
@@ -212,20 +212,7 @@ test("J: MV hesap-kurulum f7 (giris f8, ayar f10 hsux7)", () => {
 test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sırası, bilgi notu, seçili çip ✓ + fc, 30 kelime kapalı görünüm; studyo-hesap.css değişmedi", () => {
   for (const k of [
     // 1) tek gösterge
-    K + ".adimlar .adim-tamam{display:none;width:var(--s3);height:var(--s3);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}",
-    K + ".adimlar li.bitti .adim-tamam{display:block}",
-    K + ".adimlar li.bitti .adim-sayi{display:none}",
-    K + "#f-kurulum>.form>h2.ck-gizli+.ince{margin-top:0}",
     K + ":is(#k-atla,#k-tarih)[hidden]{display:none}",
-    K + '.adimlar li[aria-current="step"] .adim-no{border-color:Highlight;background:Highlight;color:HighlightText;forced-color-adjust:none}',
-    K + ".adimlar li.bitti .adim-no{border-color:CanvasText;background:Canvas;color:CanvasText}",
-    // 2) eylem sırası
-    K + ".kurulum-alt .btn-ana{flex:0 0 auto;order:0;min-width:var(--s-px120);margin-left:auto}",
-    K + ".kurulum-alt .btn-metin{flex:0 0 auto;margin-left:0;color:var(--ink2);font-weight:var(--ck-fw-orta)}",
-    "  " + K + ".kurulum-alt .btn-ana{flex:1 1 100%;order:-1;margin-left:0}",
-    "  " + K + ".kurulum-alt .btn-cizgi{flex:0 0 auto}",
-    "  " + K + ".kurulum-alt .btn-metin{flex:1 1 0;min-width:0;margin-left:0;justify-content:flex-end;min-height:var(--dokunma);white-space:normal;text-align:end}",
-    "  " + K + ".kurulum-alt #k-geri[hidden]~.btn-metin{justify-content:center;text-align:center}",
     // 3) not
     K + "#f-kurulum>.form>.ck-uyari{margin-top:calc(0px - var(--s1));font:var(--t-13)}",
     // 4) çip
@@ -238,6 +225,22 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
     K + '#kelime[aria-disabled="true"]{border-style:dashed;background:var(--disabled-alan,var(--sunken))}',
     K + '#kelime-ekle[aria-disabled="true"]:hover{border-style:dashed;border-color:var(--line);background:var(--disabled-alan,var(--sunken));color:var(--ink2);cursor:not-allowed}',
   ]) assert.ok(SH.includes(k), k);
+  // tas2-ses: adım göstergesi ve eylem çubuğu tasarim-ses.css'te. Kurallar aynı (✓ geçişi, zorunlu renkte Highlight, metin düğmesi kendi içinde sarar);
+  // yerleşim değişti: birincil satırı doldurur, masaüstünde "sonra tamamla" altında tam satır, telefonda yanında en çok %42.
+  const TS = oku("assets/tasarim-ses.css"), M = 'body[data-masa="ses"] .st-icerik ';
+  for (const k of [
+    M + ".adimlar .adim-tamam{display:none;flex:none;width:var(--s3);height:var(--s3);fill:none;stroke:var(--ok);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}",
+    M + ".adimlar li.bitti .adim-tamam{display:block}",
+    M + ".adimlar li.bitti .adim-sayi{display:none}",
+    M + '.adimlar li[aria-current="step"]>.adim-git{border-bottom:3px solid Highlight}',
+    M + ".kurulum-alt .btn{min-height:48px;margin:0}",
+    M + ".kurulum-alt .btn-ana{flex:1 1 0;order:0;min-width:0}",
+    M + ".kurulum-alt .btn-cizgi{flex:none}",
+    M + ".kurulum-alt .btn-metin{color:var(--ink2);font:var(--t-13);white-space:normal}",
+    M + ".kurulum-alt .btn-metin{flex:1 1 100%;min-height:var(--kontrol)}",
+    M + ".kurulum-alt .btn-metin{flex:0 1 auto;max-width:42%;",
+  ]) assert.ok(TS.includes(k), k);
+  for (const k of ["adim-tamam", "adim-sayi", ".kurulum-alt .btn-ana", ".kurulum-alt .btn-cizgi"]) assert.ok(!SH.includes(k), "smc-hesap.css'te eş kural kalmadı: " + k);
   // ✓ sol dolguda: çip dolgusu s3 (smc-hesap.css) ile aynı
   assert.ok(SH.includes(K + ".secim-sira .secim label{min-height:var(--kontrol);padding:0 var(--s3);"));
   assert.ok(!SH.includes("#k-adim"), "rozet kuralı kalmadı");

@@ -1715,9 +1715,9 @@ function sahneKur(){
   };
   function koy(e,m){if(e.textContent!==m)e.textContent=m}
   /* tas2-ses: canlı önizlemede örnek marka adı durmaz; ses profilindeki ya da hesaptaki ad, o gelene kadar çizgi (css :empty) */
-  var kAd=$('.ts-kim b',S0),kAv=$('.ts-av',S0),oAd=kAd.textContent,oAv=kAv.textContent;
-  function kimYaz(){var p=profil(),u=window.smcUye,ad=(p&&p.name)||(u?String(u.name||'').trim():''),k=S0.classList.contains('ts-canli');koy(kAd,k?ad:oAd);koy(kAv,k?(ad?basHarf(ad):''):oAv)}
-  d.addEventListener('smc-uye',kimYaz);
+  var kAd=$('.ts-kim b',S0),kAv=$('.ts-av',S0),oAd=kAd.textContent,oAv=kAv.textContent,kBitti=false;
+  function kimYaz(){var p=profil(),u=window.smcUye,ad=(p&&p.name)||(u?String(u.name||'').trim():''),k=S0.classList.contains('ts-canli'),b=ad||u||kBitti;koy(kAd,k?(b?ad||T('Senin adın','Your name'):''):oAd);koy(kAv,k?(b?basHarf(ad):''):oAv)}
+  d.addEventListener('smc-uye',kimYaz);setTimeout(function(){kBitti=true;kimYaz()},8000);
   function ciz(){
     var k=ko.value.replace(/\*/g,'').replace(/\s+/g,' ').trim(),g=($('input[name=gorsel]:checked',f)||{}).value||'yok',im=bicim+'|'+g+'|'+k;
     if(im===son)return;son=im;

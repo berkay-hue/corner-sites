@@ -303,7 +303,8 @@ test("İnceleme 7: köprü işaretinin anahtarı kabuk, kurgu ve LinkedIn'de ayn
 });
 
 test("Değişmeyen: ses verisi/istem fonksiyonları (stilAl, kaynak, stilMetni, etkin, voice) kaynak olarak aynı", () => {
-  const iz = { stilAl: "d0941b18f6f445bd", kaynak: "c40d1b3e389e11ed", stilMetni: "a4be29e373d3109c", etkin: "0917c68d7b0eb354", voice: "2a3af135f52a4f34" };
+  // tas2-ses: kaynak() yalnız gösterim için tonAd (seçili tonların hepsinin adı) üretir; satirlar ve gönderilen tone aynı (davranışı smc-tas2-ses.test.mjs sınar)
+  const iz = { stilAl: "d0941b18f6f445bd", kaynak: "f106fff794a48fb2", stilMetni: "a4be29e373d3109c", etkin: "0917c68d7b0eb354", voice: "2a3af135f52a4f34" };
   for (const [f, h] of Object.entries(iz)) assert.equal(createHash("sha256").update(kes(SES, "function " + f + "(")).digest("hex").slice(0, 16), h, f);
   assert.ok(KABUK.includes("if(window.SMCSes&&SMCSes.stilAl){var sv=SMCSes.stilAl(STIL_MAX-(q['style']?q['style'].length+2:0));if(sv&&sv['style'])q['style']=(q['style']?q['style']+'\\n\\n':'')+sv['style']}"));
 });
