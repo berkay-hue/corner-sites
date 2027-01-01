@@ -6,10 +6,10 @@
    Dosyalar: assets/rehber/<dil>/<ders>.mp4 · .vtt · .jpg. Satırı olmayan derste (ya da dilde) video alanı hiç çizilmez.
    Örnek satır: linkedin:{tr:'0a1b2c3d 4e5f6a7b 8c9d0e1f 1:12'}, */
 var VIDEO={
-  kurulum:{tr:'ee657d74 23d40d91 b88f1d84 1:25'},
+  kurulum:{tr:'bfa41671 23d40d91 09a46cd2 1:25'},
   baglama:{tr:'f28a0ec7 307a0a2a 2dfcd5db 1:06'},
   linkedin:{tr:'5a511b36 1b5069f9 bea92c57 1:40'},
-  yayinlama:{tr:'dbfd760d 35ca3110 c3dcd651 1:13'},
+  yayinlama:{tr:'d3c2e328 35ca3110 c3dcd651 1:13'},
   gorsel:{tr:'3fd9c4c9 2f2ffd3d f8b67b71 1:25'},
   'kisa-video':{tr:'c4193be2 a7f71c1d 9c91d06c 1:25'},
   blog:{tr:'6443ab0b 4f7bfc54 7e0edd64 1:36'},
@@ -17,7 +17,7 @@ var VIDEO={
   kutuphane:{tr:'7bd9ba73 2c627fd0 6b3bb284 1:17'},
   editor:{tr:'117e25f4 aed9fcff 7a1ce5f4 1:32'},
   radar:{tr:'64f67152 a875fd5c 8e04b8d2 1:14'},
-  chatbot:{tr:'66943af6 3acef192 465a5348 1:29'},
+  chatbot:{tr:'4927c0cd 3acef192 465a5348 1:29'},
   plan:{tr:'a4e86805 56e9e983 78f9740e 1:06'},
 };
 var d=document,EN=d.documentElement.lang==='en',DIL=EN?'en':'tr',ANAHTAR='smc-rehber';
