@@ -134,6 +134,8 @@ test("şerit: dördüncü eylem doğrudan 'Atla'; <1024'te 'Şimdi bir yazı yaz
   assert.match(genis, /\.to-bant-not\{display:none\}/);
   assert.match(govde("bantNotu"), /aria-hidden/, "cümle kart notunda okunur, ikinci kez okunmaz");
   assert.match(govde("kartNotu"), /bantNotu\(\)/); assert.match(govde("bantCiz"), /bantNotu\(\)/);
+  const nc = new Function("str", govde("notCumlesi") + "; return notCumlesi")((x) => String(x ?? ""));
+  assert.equal(nc({ childNodes: [{ nodeName: "#text", textContent: "Hakkın bitti. " }, { nodeName: "A", textContent: "Planları gör" }] }), "Hakkın bitti.", "bağlantı düz metin olarak tekrarlanmaz");
 });
 
 test("kilit: çağrı kartı örnekten önce, üstüne binmez; örnek inert ve okunur", () => {

@@ -1411,11 +1411,13 @@ function sitelerCiz0(){
    nedeni aria-describedby, sonucu duyuru zaten okur. Karttaki not silinince ya da değişince kalkar */
 var yazSonuc=null;
 function yazNotu(id,m,tur,bag){yazSonuc={id:String(id),m:m};kartNotu(id,m,tur,bag)}
+/* bağlantı ("Planları gör") düz metne dönüşmesin: kartta tıklanır, burada yalnız cümle */
+function notCumlesi(n){return [].slice.call(n.childNodes).filter(function(c){return c.nodeName!=='A'}).map(function(c){return str(c.textContent)}).join('').trim()}
 function bantNotu(){
   var b=K.bant,y=b&&b.querySelector?b.querySelector('[data-eylem="yaz"]'):null,e=b&&b.querySelector?b.querySelector('.to-bant-not'):null,m='';
   if(e&&e.parentNode)e.parentNode.removeChild(e);
   if(!y)return;
-  if(y.getAttribute('aria-disabled')==='true'){var n=d.getElementById(str(y.getAttribute('aria-describedby')).split(' ').pop());m=n?str(n.textContent):''}
+  if(y.getAttribute('aria-disabled')==='true'){var n=d.getElementById(str(y.getAttribute('aria-describedby')).split(' ').pop());m=n?notCumlesi(n):''}
   else if(yazSonuc){var k=kartNot[yazSonuc.id];if(k&&k.m===yazSonuc.m)m=k.m}
   if(m)b.appendChild(el('p','ince to-bant-not',m,{'aria-hidden':'true'}));
 }
