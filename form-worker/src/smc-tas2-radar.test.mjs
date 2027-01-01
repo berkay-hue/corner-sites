@@ -158,3 +158,21 @@ test('yön bildiren söz yok: yerleşim telefonda alt alta, masaüstünde yan ya
   const s = yorumsuz(JS) + yorumsuz(ORNEK) + TR.slice(TR.indexOf('id="icerik"'), TR.indexOf('</main>')) + EN.slice(EN.indexOf('id="icerik"'), EN.indexOf('</main>'));
   for (const x of ['aşağıdan', 'Aşağıdan', 'sağdaki', 'Sağdaki', 'soldaki', 'on the right', 'on the left', 'from below', 'form below']) assert.ok(!s.includes(x), x);
 });
+/* İnceleme turu: geçerli bulunan bulguların kuralları */
+test('yeni firma kaydı süzgecin arkasında kalmaz; son firma kesin silinince form açılır, odak yalnız düşerse taşınır', () => {
+  assert.match(JS, /durum\.takipler\.push\(yt\);acikMap\[str\(yt\.id\)\]=true;secFirma=''/);
+  const s = islev('silGonder');
+  for (const x of ["!kalici&&p.tur==='takip'&&!durum.takipler.length&&formK.hidden&&!dolu()&&!bekleyen", 'formAc(null,null,true)', 'if(o&&!o.isConnected)odak([formB])']) assert.ok(s.includes(x), x);
+});
+test('az ve sıfır içerikte "Sırayı doldur" kartı: panelin tarama akışını kullanır, tekil cümle doğal', () => {
+  for (const x of ["L('Sırayı doldur','Fill your feed')", "L('En son içeriği görüyorsun.','Showing the latest post.')"]) assert.ok(JS.includes(x), x);
+  assert.match(JS, /rr==='sahne-tara'\)\{var pb=\$\('\.rr-liste '\+sec\('tara',id\),govde\)/);
+  assert.ok(yorumsuz(CSS).includes('.tr-doldur{')); assert.doesNotMatch(yorumsuz(CSS), /--tr-pay|\.tr-az/);
+});
+test('"Firma ekle" her genişlikte tam bir yerde görünür; telefonda panel başlığında ve 44 px', () => {
+  assert.ok(JS.includes("ekleU.id='rr-ekle-ust'")); assert.ok(islev('ustGuncelle').includes('[ekleB,ekleU].forEach'));
+  assert.ok(GENIS.includes('#rr-ekle-ust{display:none}')); assert.ok(DAR.includes('#rr-ekle{display:none}')); assert.ok(DAR.includes('#rr-ekle-ust{min-height:var(--dokunma)}'));
+});
+test('bildirim masaüstünde paneli örtmez; telefonda kısa durumun altında ikinci gri kalmaz', () => {
+  assert.ok(GENIS.includes('.ck-toast-bolge{inset-inline-end:calc(var(--ts-panel) + var(--s4))}')); assert.match(DAR, /#icerik\{[^}]*min-height:calc\(100svh - var\(--st-ust\)\);background:var\(--ts-zemin\)\}/);
+});

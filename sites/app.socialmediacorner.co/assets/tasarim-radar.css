@@ -1,16 +1,16 @@
 /* Rakip Radarı düzeni (tas2-radar): /rakip-radari, /en/competitor-radar. tasarim-yuzey.css'ten sonra yüklenir.
    Solda sahne: bütün rakiplerin içerikleri tek sırada, en yenisi büyük ve eylemleri açık. Sağda panel: arama, firmalar, altta Firma ekle bandı;
-   form açılınca panelin yerini alır. Telefonda aynı sıra alt alta. Kökün sınıfı: tr-bos (firma yok), tr-az (3'ten az içerik), tr-yuk (iskelet), tr-tek (hata kartı). */
+   form açılınca panelin yerini alır. Telefonda aynı sıra alt alta. Kökün sınıfı: tr-bos (firma yok), tr-yuk (iskelet), tr-tek (hata kartı). */
 
 /* sahne */
 .tr-sahne{min-width:0;background:var(--ts-zemin)}
 .tr-sahne__ic{display:grid;align-content:start;gap:var(--s4);min-width:0;max-width:820px;margin-inline:auto;padding:var(--s7) var(--tm-pay) var(--s8)}
-.tr-sahne__bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s4);min-width:0}
-.tr-sahne__b{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.tr-sahne__bas{display:grid;justify-items:start;gap:var(--s3);min-width:0} /* süzgeç her durumda başlığın altındaki satırda: başlık uzayınca yer değiştirmez */
+.tr-sahne__b{min-width:0;overflow-wrap:anywhere}
 .tr-sahne__ic>.tm-cevap-alt{max-width:56ch;margin:0;text-wrap:pretty}
 .tr-sahne__ic>.tr-son3{margin-top:calc(0px - var(--s2))}
 /* firma süzgeci: kenarlı hap; select yerel kalır (klavye ve ekran okuyucu tarayıcınındır) */
-.tr-suz-k{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;max-width:16rem}
+.tr-suz-k{position:relative;display:inline-flex;min-width:0;max-width:min(16rem,100%)}
 .tr-suz-k>.ikon{position:absolute;inset-block:0;inset-inline-end:var(--s2b);width:var(--ikon-s);height:var(--ikon-s);margin-block:auto;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .tr-suz{width:100%;min-width:0;min-height:var(--kontrol);padding:0 var(--s7) 0 var(--s3b);overflow:hidden;border:1px solid var(--edge);border-radius:var(--ck-r-full);appearance:none;background:var(--surface);color:var(--ink);font:var(--t-13-k);text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.tr-suz:hover{border-color:var(--ink2)}}
@@ -39,8 +39,16 @@
 .tr-sahne .rr-icerik .rr-baslik--metin{font-weight:var(--ck-fw-kalin)}
 #rr-kok .tr-sahne .rr-icerik .btn-cizgi{border-color:var(--edge);background:var(--surface)}
 
+/* sırayı doldur: hiç ya da üçten az içerikte sahnenin sonundaki ortalı kart */
+.tr-doldur{display:grid;justify-items:center;gap:var(--s3);min-width:0;margin-top:var(--s2);padding:var(--s7) var(--s5);border:1px dashed var(--edge);border-radius:var(--ck-r-lg);text-align:center}
+.tr-doldur__b{margin:0;font:var(--t-16-k);color:var(--ink)}
+.tr-doldur__m{max-width:52ch;margin:0;font:var(--t-14);color:var(--ink2);text-wrap:pretty}
+.tr-doldur>.btn{min-height:48px;max-width:100%;margin-top:var(--s1);overflow-wrap:anywhere;white-space:normal}
+.tr-doldur>.btn-cizgi{border-color:var(--edge);background:var(--surface)}
+
 /* panel */
 .tr-firma{min-width:0;padding:var(--s5);background:var(--surface)}
+.tr-firma__bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);min-width:0}
 .tr-firma__b{margin:0;font:var(--t-16-k);color:var(--ink)}
 .tr-firma>.rr-alt-not{margin:var(--s4) 0 0;font:var(--t-13);color:var(--ink2);text-wrap:pretty}
 .rr-takip-form{padding:var(--s5) var(--s5) 0}
@@ -59,7 +67,7 @@
 
 /* yükleme ve hata */
 .tr-yuk :is(.tr-one,.tr-firma){display:grid;align-content:start;gap:var(--s4)}
-.tr-yuk .tr-sahne__bas>*{flex:0 1 60%}
+.tr-yuk .tr-sahne__bas>*{width:60%}
 .tr-tek{padding:var(--s6) var(--s4);background:var(--ts-zemin)}
 .tr-hata{width:min(560px,100%);margin:auto;border:0;box-shadow:0 22px 48px -28px var(--ts-golge)}
 .tr-hata .ck-durum__ikon>.ikon{width:var(--ikon-m);height:var(--ikon-m);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -72,7 +80,7 @@
   body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas{display:flex;align-items:center;gap:var(--s3);min-width:0;margin:0;padding:0 var(--tm-pay);border-bottom:1px solid var(--line);background:var(--surface)}
   body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas>h1{flex:none;margin:0;font:700 1.5rem/1.2 var(--baslik)} /* lint-izin: ortak başlık şeridi */
   body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas>p{min-width:0;max-width:none;margin:0;overflow:hidden;font:var(--t-13);color:var(--ink2);white-space:nowrap;text-overflow:ellipsis}
-  #rr-kok{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) var(--ts-panel);height:100%;min-height:0;--tr-pay:0px}
+  #rr-kok{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) var(--ts-panel);height:100%;min-height:0}
   #rr-kok>.rr-govde{display:contents}
   .tr-sahne{grid-area:1/1/-1/2;min-height:0;overflow:auto}
   .rr-ara-kutu{grid-area:1/2;padding:var(--s4) var(--s5) 0;border-left:1px solid var(--line);background:var(--surface)}
@@ -84,10 +92,11 @@
   .rr-takip-form .rr-form-alt{margin-top:auto}
   /* form panelin yerini alırken alttaki liste görünmez ve Tab'a girmez; kaydırma yeri korunur */
   #rr-kok:has(>.rr-takip-form:not([hidden])) :is(.tr-firma,.rr-ust,.rr-ara-kutu){visibility:hidden}
-  /* arama yokken panel başlığı sahne cümlesiyle aynı üst çizgiden başlar; az içerikte ikisi birlikte aşağı iner */
-  #rr-kok:is(.tr-bos,.tr-az){--tr-pay:max(0px,min(96px,(100vh - 840px)/2))}
-  .tr-sahne__ic{padding-top:calc(var(--s7) + var(--tr-pay))}
-  .rr-ara-kutu[hidden]~.rr-govde>:is(.tr-firma,.rr-bos),.rr-takip-form{padding-top:calc(var(--s7) + var(--tr-pay))}
+  /* arama yokken panel ve form başlığı sahne cümlesiyle aynı üst çizgiden başlar; çizgi her durumda aynı yerdedir */
+  .rr-ara-kutu[hidden]~.rr-govde>:is(.tr-firma,.rr-bos),.rr-takip-form{padding-top:var(--s7)}
+  #rr-ekle-ust{display:none}
+  .rr-takip-form .rr-row3{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+  body[data-masa="radar"] .ck-toast-bolge{inset-inline-end:calc(var(--ts-panel) + var(--s4))} /* bildirim paneldeki Firma ekle'yi örtmez */
   #rr-kok.tr-tek{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:auto}
   .tr-tek>.rr-govde>.tr-hata{align-self:center}
   body[data-masa="radar"] #icerik .ana>section:not([data-ekran="ana"]) .ck-durum{border:0;box-shadow:0 22px 48px -28px var(--ts-golge)}
@@ -97,6 +106,7 @@
 @media (min-width:1800px){.tr-sahne__ic{max-width:940px}}
 
 @media (max-width:1023px){
+  body[data-masa="radar"] #icerik{box-sizing:border-box;min-height:calc(100svh - var(--st-ust));background:var(--ts-zemin)} /* kısa durumda sahnenin altında ikinci bir gri kalmaz */
   body[data-masa="radar"] section[data-ekran="ana"]>.kol{gap:0}
   body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas{margin:calc(0px - var(--g3)) calc(0px - var(--tm-pay)) 0;padding:var(--s3) var(--tm-pay);border-bottom:1px solid var(--line);background:var(--surface)}
   body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas>h1{margin:0;font:700 1.25rem/1.4 var(--baslik)} /* lint-izin: ortak başlık şeridi */
@@ -109,7 +119,9 @@
   .rr-takip-form{padding:var(--s5) var(--tm-pay) 0;border-top:1px solid var(--line)}
   .rr-form-alt{position:static;margin-inline:calc(0px - var(--tm-pay));padding-inline:var(--tm-pay)}
   .tr-suz{min-height:var(--dokunma);font-size:var(--ck-fs-16)}
-  .tr-tek{min-height:calc(100svh - 16rem);padding-block:var(--s7)}
+  #rr-ekle{display:none}
+  #rr-ekle-ust{min-height:var(--dokunma)}
+  .tr-tek{min-height:calc(100svh - 20rem);padding-block:var(--s7)}
 }
 @media (max-width:860px){body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas{margin-top:calc(0px - var(--g2))}}
 @media (max-width:560px){
@@ -120,7 +132,6 @@
   .tr-one__l>.rr-satir>.tr-one__e{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .tr-one__e>.btn-ana,.tr-one__e>.btn:last-child:nth-child(even){grid-column:1/-1}
   .tr-one__e>.btn{white-space:normal}
-  .tr-suz-k{max-width:100%}
   .tr-sahne--ornek :is(.tr-alt-b,.rr-icerik){display:none} /* telefonda form hemen ardından gelsin */
 }
 @media (forced-colors:active){
