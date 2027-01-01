@@ -172,11 +172,14 @@ var PX_IMG=/^https:\/\/images\.pexels\.com\/[^\s"'<>\\]*$/,PX_SAY=/^https:\/\/(w
 
 function profil(){try{return window.SMCSes&&SMCSes.oku&&SMCSes.oku()||null}catch(e){return null}}
 function basHarf(ad){var p=(ad||'').trim().split(/\s+/).filter(Boolean);if(!p.length)return EN?'YN':'AD';return (p[0].charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toLocaleUpperCase(EN?'en':'tr')}
+var adBekleme=Date.now()+8000; /* tas2-ses: hesap yanıtı hiç gelmezse çizgi kalmaz, "Senin adın" yazılır */
 function kartBas(){
   /* li2ux3 DZ-4: ses profili yoksa hesaptaki ad (ust-hesap.js window.smcUye); o da yoksa "Senin adın" */
-  var p=profil(),u=window.smcUye,ad=p&&p.name?p.name:u?String(u.name||'').trim():'';
-  $$('#li-ad,#d-yuk .li-ad').forEach(function(x){x.textContent=ad||T('Senin adın','Your name')}); /* tas7: bekleme kartı da */
-  $$('#li-av,#d-yuk .li-av').forEach(function(x){x.textContent=basHarf(ad)});
+  var p=profil(),u=window.smcUye,ad=p&&p.name?p.name:u?String(u.name||'').trim():'',yolda=false;
+  /* tas2-ses: oturum var, hesap yanıtı yolda: ad yerine çizgi (css :empty); ad sonradan başka bir ada dönmez, satır boyu aynı */
+  if(!ad&&!u)try{yolda=Date.now()<adBekleme&&!!(localStorage.getItem('smc-oturum')||sessionStorage.getItem('smc-oturum'))}catch(e){}
+  $$('#li-ad,#d-yuk .li-ad').forEach(function(x){x.textContent=yolda?'':ad||T('Senin adın','Your name')}); /* tas7: bekleme kartı da */
+  $$('#li-av,#d-yuk .li-av').forEach(function(x){x.textContent=yolda?'':basHarf(ad)});
 }
 function medyaSozu(g){return g==='medya'?T('Seçtiğin medya burada durur','The media you pick goes here'):T('Konuna uygun stok fotoğraf burada durur','A stock photo that fits your topic goes here')}
 function bekleYaz(){ /* tas7: bekleme kartında kullanıcının kendi konusu ve seçtiği medyanın yeri; uydurma metin yok */
@@ -1711,11 +1714,15 @@ function sahneKur(){
     gorus:[[T('Karşı çıktığın düşünce','The view you disagree with'),[5,2]],[T('Senin görüşün','Your view'),[5,4,1]],[T('Okura soru','A question for readers'),[2]]]
   };
   function koy(e,m){if(e.textContent!==m)e.textContent=m}
+  /* tas2-ses: canlı önizlemede örnek marka adı durmaz; ses profilindeki ya da hesaptaki ad, o gelene kadar çizgi (css :empty) */
+  var kAd=$('.ts-kim b',S0),kAv=$('.ts-av',S0),oAd=kAd.textContent,oAv=kAv.textContent;
+  function kimYaz(){var p=profil(),u=window.smcUye,ad=(p&&p.name)||(u?String(u.name||'').trim():''),k=S0.classList.contains('ts-canli');koy(kAd,k?ad:oAd);koy(kAv,k?(ad?basHarf(ad):''):oAv)}
+  d.addEventListener('smc-uye',kimYaz);
   function ciz(){
     var k=ko.value.replace(/\*/g,'').replace(/\s+/g,' ').trim(),g=($('input[name=gorsel]:checked',f)||{}).value||'yok',im=bicim+'|'+g+'|'+k;
     if(im===son)return;son=im;
     S0.classList.toggle('ts-canli',!!k);
-    koy(et,k?T('Canlı önizleme','Live preview'):T('Örnek','Sample'));
+    koy(et,k?T('Canlı önizleme','Live preview'):T('Örnek','Sample'));kimYaz();
     koy(nt,k?T('Metni yapay zekâ yazacak; bu, taslağın iskeleti.','AI will write the text; this is the outline of your draft.'):T('Konunu yaz, gönderi burada şekillensin.','Write your topic; the post takes shape here.'));
     gv.textContent='';
     if(!k)ORNEK[bicim].forEach(function(p,i){gv.appendChild(el('p',i?'':'ts-kanca',p))});
@@ -1828,7 +1835,7 @@ function kur(){
   /* marka sesi kaydedilince karttaki ad güncellenir */
   d.addEventListener('change',function(e){if(e.target&&e.target.closest&&e.target.closest('#ses-form'))setTimeout(kartBas,0)});
   var dlg=$('#ses');if(dlg)dlg.addEventListener('close',kartBas);
-  d.addEventListener('smc-uye',kartBas);
+  d.addEventListener('smc-uye',kartBas);setTimeout(kartBas,8100);
   aracIzle();
 }
 

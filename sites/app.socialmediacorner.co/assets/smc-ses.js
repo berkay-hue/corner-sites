@@ -136,7 +136,7 @@ function kaynak(e){
   if(e.tur==='hesap'){var v=hesap.voice;if(!hesapDolu(v))return null;
     k.ad=T('Hesabımdaki marka sesi','My account’s brand voice');
     k.sector=v.sector?(SEKTOR_ESLE[v.sector]||'Genel'):'';k.tone=v.tones.length?(TON_ESLE[v.tones[0]]||''):'';
-    if(v.tones.length)k.satirlar.push(T('Ses: ','Voice: ')+v.tones.map(function(t){var a=TON_AD[t];return a?a[EN?1:0]:t}).join(', '));
+    if(v.tones.length){k.tonAd=v.tones.map(function(t){var a=TON_AD[t];return a?a[EN?1:0]:t}).join(', ');k.satirlar.push(T('Ses: ','Voice: ')+k.tonAd)} /* tas2-ses: özet satırı tonların hepsini yazar; istek gövdesi (tone) aynı */
     k.ornekler=v.samples.slice();k.yasak=v.banned.slice();return k}
   if(e.tur==='yerel'){var p=oku();if(!p)return null;
     k.ad=p.name||T('Bu tarayıcıdaki profil','This browser’s profile');k.sector=p.sector||'';k.tone=p.adjectives.length?(SIFAT_TON[p.adjectives[0]]||''):'';
@@ -392,7 +392,7 @@ function secUygula(){
       if(hit&&!hit.checked){hit.checked=true;hit.dispatchEvent(new Event('change',{bubbles:true}))}
     });
     if(k.sector)parca.push(T('Sektör: ','Industry: ')+cipEtiket(form,'sector',k.sector));
-    if(k.tone)parca.push(T('Ton: ','Tone: ')+cipEtiket(form,'tone',k.tone));
+    if(k.tonAd||k.tone)parca.push(T('Ton: ','Tone: ')+(k.tonAd||cipEtiket(form,'tone',k.tone)));
     if(k.ornekler.length||k.yasak.length||k.satirlar.length)parca.push(T('üslup isteğe eklenir','style is added to the request'));
   }
   if(secOzet){secOzet.setAttribute('data-sabit','');secOzet.textContent=parca.join(' · ')}

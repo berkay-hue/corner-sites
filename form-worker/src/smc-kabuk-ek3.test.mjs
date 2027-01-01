@@ -265,7 +265,7 @@ test("5 metin: değişen betiklerde kullanıcı dizeleri tabanla aynı (yeni diz
 /* ---------- 6) ?v ---------- */
 test("6 ?v: değişen dosyalar tüm yükleyicilerde tek ve yeni sürüm; eski sürüm yok; theme.js panel.js yedeği, MV hesap-ayar", () => {
   /* [yeni, eski, yükleyen HTML (kit/assets dışı)] */
-  const V = { "theme.js": ["f30", "f29", 61], "panel.js": ["f30", "f29", 61], "ust-hesap.js": ["f59", "f58", 45], "smc-hesap.js": ["f122", "f121", 35], "smc-hesap.css": ["f75", "f74", 12],
+  const V = { "theme.js": ["f30", "f29", 61], "panel.js": ["f30", "f29", 61], "ust-hesap.js": ["f59", "f58", 45], "smc-hesap.js": ["f122", "f121", 35], "smc-hesap.css": ["f76", "f75", 12],
     "studyo-video.css": ["f65", "f64", 2], "studyo-gorsel.css": ["f65", "f64", 2],
     "studyo-kurgu.js": ["f108", "f107", 4], "studyo-kurgu-ek.js": ["f54", "f53", 4] };
   for (const [f, [y, e, n]] of Object.entries(V)) {
