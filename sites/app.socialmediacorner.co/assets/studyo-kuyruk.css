@@ -142,9 +142,9 @@
 .kq-hafta-ad{margin:0;color:var(--ink);font:var(--t-14-k);font-variant-numeric:tabular-nums;text-align:center;text-wrap:balance}
 .kq-hafta-ok{inline-size:var(--kontrol);padding:0}
 .kq-hafta{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);overflow:hidden}
-/* Ajanda satırı (<1080): başlık · (boş günde "· Plan yok") · Ekle tek satırda, 44 px; kartlar altta tam genişlik. Başlık kabı yalnız
+/* Ajanda satırı (<1080): başlık · (boş günde "Plan yok") · Ekle tek satırda, 44 px; kartlar altta tam genişlik. Başlık kabı yalnız
    7 sütunda kutu (dar ekranda display:contents; DOM sırası başlık → Ekle → kartlar, Tab sırası görünenle aynı). İlk sütun en az 5.5rem:
-   her li kendi grid'i, "· Plan yok" satırdan satıra kaymasın diye aynı hizada başlar (inceleme 6; ölçümde en geniş başlık bugünün dairesiyle 77 px, 5.5rem = 88 px) */
+   her li kendi grid'i, "Plan yok" satırdan satıra kaymasın diye aynı hizada başlar (inceleme 6; ölçümde en geniş başlık bugünün dairesiyle 77 px, 5.5rem = 88 px) */
 .kq-gun{display:grid;grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr) auto;grid-template-rows:minmax(var(--dokunma),auto);align-items:center;column-gap:var(--s3);min-width:0;padding:0 var(--s4)}
 .kq-gun+.kq-gun{border-top:1px solid var(--line)}
 .kq-gun-bas{display:contents}
@@ -156,7 +156,6 @@
 .kq-gun-bugun .kq-gun-no{min-inline-size:var(--s6);background:var(--ink);color:var(--bg)}
 .kq-gune-ekle{grid-column:3;justify-self:end}
 .kq-gun>.kq-bos-gun{grid-column:2;grid-row:1;margin:0;color:var(--ink3);font:var(--t-12)}
-.kq-gun>.kq-bos-gun::before{content:"·"/"";margin-inline-end:var(--s1)}
 .kq-gun>.kq-cipler{grid-column:1 / -1;padding-block:var(--s1) var(--s2)}
 .kq-cipler{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:var(--s1);min-width:0;margin:0;padding:0;list-style:none}
 /* Kart: üstte saat + kanal ikonu + meta (liste satırıyla aynı kaynak ve .kq-meta-p parçaları), özet en çok 3 satır, tek durum rozeti
@@ -192,7 +191,6 @@
   .kq-gun>.kq-cipler{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;padding:var(--s2)}
   .kq-cip{height:auto}
   .kq-gun>.kq-bos-gun{padding:var(--s2)}
-  .kq-gun>.kq-bos-gun::before{content:none}
   /* 7 sütunda meta saat + ikonun altında kendi satırında, kesilmeden: parçalar bölünmez (.kq-meta-p), satır yalnız parçalar arasında
      kırılır (inceleme 2: kanal adı, biçim ve kaynak görünür kalır) */
   .kq-cip-ust{flex-wrap:wrap;row-gap:var(--s0)}
