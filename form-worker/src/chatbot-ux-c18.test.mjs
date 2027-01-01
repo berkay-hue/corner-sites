@@ -436,7 +436,7 @@ test("değişmeyenler: CSV biçimi, lead durum değerleri, puanOrt, sunucu iste�
   assert.match(JS, /name="cb-lead-d"|'cb-lead-d'/, "süzgeç çipleri yerinde");
 });
 
-test("?v: chatbot.css f50, chatbot.js f60 (C18 + inceleme, C5 sunucu araması + inceleme, C8 önceki dönem kıyası + inceleme, C21 sitende görüldü), paket p7 — TR + EN, eski yok", () => {
+test("?v: chatbot.css f51, chatbot.js f67 (C18 + inceleme, C5 sunucu araması + inceleme, C8 önceki dönem kıyası + inceleme, C21 sitende görüldü), paket p7 — TR + EN, eski yok", () => {
   for (const [ad, s] of [["TR", TR], ["EN", EN]]) {
     assert.ok(s.includes("/assets/chatbot.css?v=f51"), ad + " css");
     assert.ok(s.includes("/assets/chatbot.js?v=f67"), ad + " js");

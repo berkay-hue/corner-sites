@@ -453,7 +453,7 @@ window.smcBotBasla=function(api){
     return {ciz:ciz,kok:h('section',{class:'cb-ornek','aria-label':T('Örnek sohbet','Sample chat')},
       h('div',{class:'cb-ornek-bas'},h('p',{class:'tm-cevap',text:T('Ziyaretçin sorar, botun cevaplar','Your visitors ask, your bot answers')}),bas),
       h('div',{class:'cb-telefon'},h('div',{class:'cb-tel-ust'},h('span',{class:'cb-tel-avatar','aria-hidden':'true'},ikon('sohbet')),ad),log),
-      h('p',{class:'cb-ornek-not'},h('span',{class:'tm-etiket',text:T('Örnek','Sample')}),' ',T('Konuşma uydurma; kendi cevaplarını sonraki adımda yazarsın.','This chat is made up; you write your own replies in the next step.')))};
+      h('p',{class:'cb-ornek-not'},h('span',{class:'tm-etiket',text:T('Örnek','Sample')}),' ',T('Konuşma uydurma; kendi cevaplarını 2. adımda yazarsın.','This chat is made up; you write your own replies in step 2.')))};
   }
   function sihirbaz(vazgecilir){
     var w={adim:1,ad:'',mod:'karma',sablon:'genel',bilgi:'',webAktif:true,alanlar:[],paket:{},sektor:[],yedekAcik:false,paketDurum:{},bilgiAcik:false};
@@ -1652,7 +1652,7 @@ window.smcBotBasla=function(api){
       if(s.d==='gelen'){
         var n=(S.tas.ozet&&S.tas.ozet.okunmamis)||0,r=b.querySelector('.rozet-sayi');
         if(!n){if(r)b.removeChild(r)}
-        else{var al=f(T('{n} okunmamış konuşma',n===1?'{n} unread conversation':'{n} unread conversations'),{n:n}),tx=n>99?'99+':String(n);
+        else{var al=f(T('{n} okunmamış mesaj',n===1?'{n} unread message':'{n} unread messages'),{n:n}),tx=n>99?'99+':String(n);
           if(!r){r=h('span',{class:'ck-rozet rozet-sayi cb-sayi-yeni'});b.appendChild(r)}
           r.setAttribute('aria-label',al);if(r.textContent!==tx)r.textContent=tx}
       }
@@ -3289,10 +3289,11 @@ window.smcBotBasla=function(api){
       bosalt(R.gunKap);R.gunKap.appendChild(h('div',{class:'cb-gun-isk','aria-hidden':'true'},iskelet('ck-iskelet--baslik','ck-iskelet--w60'),iskelet('ck-iskelet--metin','ck-iskelet--w40'),iskelet('cb-isk-gun')));
       return}
     var o=oz()||{},bek=g.gun.l.filter(function(k){return k.bekleyen}),var_=bek.length>0,sira=(var_?bek:g.gun.l).slice(0,var_?4:3),
-      n=Math.max(bek.length,o.bekleyen||0),ok=bek.filter(function(k){return k.okunmadi}).length,okT=o.okunmamis||0;
+      n=Math.max(bek.length,o.bekleyen||0),ok=bek.filter(function(k){return k.okunmadi}).length;
     var bas=var_?f(T('{n} kişi cevap bekliyor',n===1?'{n} person is waiting for a reply':'{n} people are waiting for a reply'),{n:sayi(n)}):T('Cevap bekleyen kimse yok','Nobody is waiting for a reply'),
       alt=var_?T('Botun bunları sana bıraktı. En yenisi üstte.','Your bot left these to you. Newest first.'):T('Son soruların hepsi cevaplandı.','The latest questions have all been answered.'),
-      okun=var_&&ok&&(ok===okT||!okT)?f(T('{n}{ek} okunmadı','{n} unread'),{n:sayi(ok),ek:sayiEk(ok)}):okT?f(T('{n} okunmamış konuşma',okT===1?'{n} unread conversation':'{n} unread conversations'),{n:sayi(okT)}):'';
+      /* konuşma sayısı listeden: sekme rozeti (sunucu özeti) okunmamış MESAJ sayar. Liste eksikse sayı yazılmaz */
+      okun=ok&&bek.length>=n?f(T('{n}{ek} okunmadı','{n} unread'),{n:sayi(ok),ek:sayiEk(ok)}):'';
     var imza=JSON.stringify([bas,okun,sira.map(function(k){return [k.id,k.bot_id,k.son_ziyaretci||k.son_mesaj,kisiAd(k),goreli(k.updated_at),k.kanal]})]);
     if(R.gunImza===imza)return;R.gunImza=imza;
     odakKoru(R.gunKap,function(){
