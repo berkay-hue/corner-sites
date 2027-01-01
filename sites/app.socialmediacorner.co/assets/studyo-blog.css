@@ -198,9 +198,7 @@
 
 /* --- dar ekran --- */
 @media (max-width:768px){
-  /* byux6 (A2-1/G6-2, sayfa kısmı): duvar ya da hata görünümünde tuval formun önüne geçer; başlık, açıklama ve duvarın eylemi ilk ekranda.
-     DOM sırası aynı (odak kabukta kart başlığına gider); formun inert olması byux10'da (ORTAK kabuk). Kart üstte, üst boşluk tuvalin payı kadar */
-  .bl-sayfa .st-izgara:has(>.st-onizle:is([data-gorunum="duvar"],[data-gorunum="hata"]))>.st-onizle{order:-1}
+  /* byux6 (A2-1/G6-2, sayfa kısmı): duvar ya da hata görünümünde kart ilk ekranda. tas2-blog: sahne DOM'da zaten formdan önce, CSS order yok */
   .bl-sayfa .st-onizle>:is(#d-hata,#d-duvar){margin-top:0;padding:var(--s4)}
   /* byux5 (A1-2): gönder bandı alt sekme çubuğunun üstüne yapışır; bantta yalnız düğme ve hak satırı (≤ 80 px). Odaklanan alan bandın altında kalmaz (kök kaydırma payı + --gonder-h).
      İnceleme #4 (studyo-linkedin.css L13 kalıbı): duvar ya da hata görünümünde ve plan bilgisi alınamadığında (#st-kota-uyari görünür) bant yapışmaz;

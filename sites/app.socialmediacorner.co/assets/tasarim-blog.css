@@ -5,7 +5,7 @@
 /* --- 1) kâğıt: örnek yazı ve gerçek yazı aynı ölçüde (satır 60–75 karakter) --- */
 #icerik .st-izgara>.st-onizle.st-onizle{container:kr/inline-size;background:var(--ts-zemin)}
 #icerik :is(.tb-kagit,.bl-kagit,.bl-isk.isk-kart){box-sizing:border-box;width:min(100%,760px);margin:0 auto;border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface);color:var(--ink);box-shadow:none}
-#icerik :is(.tb-kagit,.bl-okur,.bl-isk.isk-kart){padding:clamp(20px,5cqw,56px) max(clamp(20px,6cqw,48px),min(100%,760px)/2 - 289px)} /* lint-izin: satır en çok 576 px, kalan kâğıdın payı */
+#icerik :is(.tb-kagit,.bl-okur,.bl-isk.isk-kart){padding:clamp(20px,5cqw,56px) max(clamp(20px,6cqw,48px),min(100%,760px)/2 - 261px)} /* lint-izin: satır en çok 520 px, kalan kâğıdın payı */
 #icerik .bl-okur .bl-makale{max-width:none}
 #icerik :is(.tb-kagit h3,.bl-makale .bl-baslik){margin:0;color:var(--ink);font:700 clamp(1.5rem,1rem + 3cqw,2.5rem)/1.16 var(--baslik);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere} /* lint-izin: yazı başlığı, onaylı ölçek */
 #icerik .bl-makale .bl-baslik{margin-bottom:var(--s4)}
@@ -146,7 +146,7 @@ body:not([data-kip=kompakt]) #icerik .bl-ornek-cip:not([hidden]){display:flex;fl
   #icerik .tb-kagit{height:100%;padding:var(--s4) var(--s4) 0;border-bottom:0;-webkit-mask-image:linear-gradient(black 60%,transparent);mask-image:linear-gradient(black 60%,transparent);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0;overflow:clip}
   #icerik .tb-kagit h3{font-size:1.25rem;line-height:1.2} /* lint-izin: kısa kesit */
   #icerik .tb-kagit .tb-spot{margin:var(--s2) 0 var(--s4);font-size:.875rem;line-height:1.5} /* lint-izin: kısa kesit */
-  #icerik .tb-alt{min-height:44px;margin:0 calc(0px - var(--st-kenar));padding:0 max(var(--st-kenar),calc(50% - 320px));background:var(--surface);border-top:1px solid var(--line)} /* lint-izin: 640 px sütunu ortalar */
+  #icerik .tb-alt{min-height:44px;margin:0 calc(0px - var(--st-kenar));padding:0 calc(max(0px,50% - 320px) + var(--st-kenar));background:var(--surface);border-top:1px solid var(--line)} /* lint-izin: 640 px sütunu ortalar */
   #icerik .bl-bos-ne{display:none}
   #icerik .bl-bos-oto{margin:0}
   #icerik .bl-bos-oto a{display:inline-flex;align-items:center;min-height:44px}
@@ -159,7 +159,7 @@ body:not([data-kip=kompakt]) #icerik .bl-ornek-cip:not([hidden]){display:flex;fl
   #icerik .bl-duzen{display:flex;flex-direction:column;gap:var(--s4);width:100%;max-width:760px;margin:0 auto}
   #icerik .bl-ana{container:kr/inline-size;width:100%}
   #icerik #tb-hazir{margin-top:0}
-  #icerik #kayit-not{margin-top:var(--s2)}
+  #icerik #tb-bas>:is(#son-not,#kayit-not){margin-top:var(--s2)}
   #icerik .bl-adim-a,#icerik .bl-dok .st-arac .btn{min-height:44px}
   #icerik .tb-panel{box-sizing:border-box;padding:var(--s1) var(--s4) var(--s5);border:1px solid var(--line);border-radius:var(--ck-r-md);background:var(--surface)}
   #icerik .bl-dok .st-arac:has(#bl-kopya-md){display:flex;flex-wrap:wrap;gap:var(--s2)}
