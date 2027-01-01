@@ -71,10 +71,10 @@ test("a2) ?v: studyo-blog.js f32 (TR + EN); eski f31 ve öncesi hiçbir HTML'de 
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-9]|3[01])"/, p);
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f43"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f44"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
   }
   assert.deepEqual([bj, sb], [2, 4]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f44" defer></script>'), p);
 });
 
 /* ---------- b) worker ---------- */
@@ -305,7 +305,15 @@ function kurB({ en = false } = {}) {
   vm.createContext(ctx); vm.runInContext(B, ctx);
   const $ = (s) => b.querySelector(s);
   const yaz = (sec, v) => { const g = $(sec); g.value = v; g.dispatchEvent({ type: "input" }); };
-  const liste = () => b.querySelectorAll("#bl-kontrol-liste li").map((li) => ({ k: li.getAttribute("data-k"), d: li.getAttribute("data-d"), t: li.querySelector(".bl-kontrol-metin").textContent, e: li.querySelector("button") ? li.querySelector("button").textContent : null, li }));
+  const domListe = () => b.querySelectorAll("#bl-kontrol-liste li").map((li) => ({ k: li.getAttribute("data-k"), d: li.getAttribute("data-d"), t: li.querySelector(".bl-kontrol-metin").textContent, e: li.querySelector("button") ? li.querySelector("button").textContent : null, li }));
+  /* tas2-blog: liste artık önce sorunları gösterir (uyarı › bilgi › tamam). Sıra burada her okumada denetlenir; testler satırlara sabit anahtar sırasıyla bakar */
+  const ANAHTAR = ["baslik", "meta", "kw-baslik", "kw-meta", "kw-giris", "kw-h2", "h2", "kelime", "alt", "isaret"], DURUM = ["uyari", "bilgi", "ok"];
+  const liste = () => {
+    const l = domListe(), s = l.map((x) => DURUM.indexOf(x.d)), a = l.map((x) => ANAHTAR.indexOf(x.k));
+    assert.ok(!a.includes(-1) && !s.includes(-1), "bilinmeyen satır: " + l.map((x) => x.k + ":" + x.d));
+    assert.ok(l.every((x, i) => !i || s[i] > s[i - 1] || (s[i] === s[i - 1] && a[i] > a[i - 1])), "önce sorunlar, içinde sabit sıra: " + l.map((x) => x.k + ":" + x.d));
+    return l.sort((x, y) => ANAHTAR.indexOf(x.k) - ANAHTAR.indexOf(y.k));
+  };
   const kw = () => liste().filter((x) => x.k.startsWith("kw-"));
   return { doc, S, k, cfg: () => cfg, $, yaz, liste, kw, ozet: () => $("#bl-kontrol-ozet").textContent, basla() { cfg.basla(); } };
 }

@@ -21,8 +21,9 @@ const TR = oku("blog.html"), EN = oku("en/blog.html");
 const SBy = SB.replace(/\/\*[\s\S]*?\*\//g, "");
 const blok = (css, bas) => { const i = css.indexOf(bas); assert.ok(i >= 0, "blok yok: " + bas); let d = 0; for (let j = css.indexOf("{", i); j < css.length; j++) { if (css[j] === "{") d++; else if (css[j] === "}" && !--d) return css.slice(i, j + 1); } throw new Error("kapanmadı: " + bas); };
 const kural = (css, sec) => { const i = css.indexOf(sec + "{"); assert.ok(i >= 0, "kural yok: " + sec); return css.slice(i + sec.length + 1, css.indexOf("}", i)); };
-const dar = blok(SBy, "@media (max-width:768px){\n  #icerik.bl-sayfa");
-const kr560 = blok(SBy, "@container kr (max-width:560px){\n");
+// tas2-blog: boş durum etiketli örnek yazıya döndü, yerleşim tasarim-blog.css'te
+const TB = oku("assets/tasarim-blog.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const dar = blok(SBy, "@media (max-width:768px){");
 const bol = (h, a, b) => { const i = h.indexOf(a), j = h.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return h.slice(i, j); };
 const bos = (h) => bol(h, '<div class="st-yuzey st-durum-k bl-bos" id="d-bos">', '<div class="st-yuzey st-yuk" id="d-yuk"');
 const yuk = (h) => bol(h, '<div class="st-yuzey st-yuk" id="d-yuk"', '<div class="st-sonuc" id="d-sonuc"');
@@ -55,7 +56,7 @@ test("a) üçüncü vaat 'Sitene gönder' (Markdown ve HTML ikincil metinde), il
 test("a) kâğıdın altında nötr Otomatik blog bağlantısı (ray adı ve adresiyle aynı); kâğıt metni yön söylemez", () => {
   for (const [h, ad, dil] of SAYFA) {
     const b = bos(h), v = VAAT[dil];
-    assert.ok(b.includes('</div>\n          ' + v.oto + '\n        </div>'), ad + ": kâğıdın ardında, #d-bos içinde");
+    assert.ok(b.includes('</ul>' + v.oto + '</div>') && b.indexOf(v.oto) > b.indexOf('class="tb-kagit"'), ad + ": kâğıdın ardında, #d-bos içinde (tas2-blog: alt şeritte)");
     assert.ok(h.includes(v.ray), ad + ": ray bağlantısıyla aynı ad ve adres");
     assert.ok(b.includes(v.alt), ad);
     assert.ok(!b.includes(v.yon), ad + ": yön sözcüğü yok");
@@ -63,15 +64,16 @@ test("a) kâğıdın altında nötr Otomatik blog bağlantısı (ray adı ve adr
     assert.ok(h.includes('<h1 id="h-blog" tabindex="-1">') && !b.includes(v.bas), ad + ": kâğıt metni alt yazıyı tekrar etmez");
   }
   const o = kural(SBy, ".bl-sayfa .bl-bos-oto"), a = kural(SBy, ".bl-sayfa .bl-bos-oto a");
-  assert.ok(o.includes("font:var(--t-13)") && o.includes("color:var(--ink2)"), "13 px, --ink2");
+  assert.ok(o.includes("font:var(--t-12)") && o.includes("color:var(--ink2)"), "alt şeritte 12 px, --ink2");
   assert.ok(a.includes("color:var(--ink)") && a.includes("text-decoration:underline"), "nötr bağlantı");
   assert.ok(!/accent|amber|--warn/.test(o + a), "amber yok");
   assert.ok(a.includes("padding-block:max(0px,calc(0px - var(--hedef-pay,0px)))") && a.includes("margin-block:min(0px,var(--hedef-pay,0px))"), "hedef ≥ --hedef (O11)");
   // inceleme #4: .st-durum-k>p 56ch sınırı kalkar, satır kâğıt genişliğinde ortada
-  assert.ok(o.startsWith("max-width:none;") && o.includes("text-align:center"), "her genişlikte kâğıdın altında ortada");
-  // inceleme #3: dar kapta ad üstte, açıklama altında, sola yaslı (geniş ekrandaki ızgara; sağa yaslı açıklama yok)
-  assert.equal(kural(kr560, "  .bl-bos-ne li"), "padding:var(--s2) var(--s4);border-left:0;border-top:1px solid var(--line)", "dar kapta tek sütun, sağa yaslı yok");
-  assert.ok(!/\.bl-bos-ne span\{text-align:right\}/.test(kr560), "açıklama sağa yaslı değil");
+  // tas2-blog: bağlantı sahnenin alt şeridinde, vaat listesiyle aynı satırda; dar ekranda liste görünmez, bağlantı 44 px hedefle kalır
+  assert.ok(o.startsWith("max-width:none;"));
+  const ak = blok(TB, "@media (max-width:1023px){");
+  assert.ok(ak.includes("#icerik .bl-bos-ne{display:none}") && ak.includes("#icerik .bl-bos-oto a{display:inline-flex;align-items:center;min-height:44px}"));
+  assert.ok(!/\.bl-bos-ne span\{text-align:right\}/.test(SBy + TB), "açıklama sağa yaslı değil");
 });
 
 /* ---------- b) Vazgeç ---------- */
@@ -83,7 +85,7 @@ test("b) Vazgeç .st-yuk-ust satırının sağında, btn-cizgi btn-kucuk; tek ve
     assert.ok(!h.includes('btn-hafif btn-kucuk" id="yuk-vazgec"'), ad);
   }
   assert.equal(kural(SBy, ".bl-sayfa #d-yuk .st-yuk-ust>p"), "flex:1 1 0;min-width:0");
-  assert.equal(kural(SBy, ".bl-sayfa #d-yuk .st-yuk-ust>#yuk-vazgec"), "flex:none;margin-inline-start:auto;min-height:max(var(--ck-h-sm),var(--kontrol-k))", "ince ≥ 32, kaba 44");
+  assert.equal(kural(SBy, ".bl-sayfa #d-yuk .st-yuk-ust>#yuk-vazgec"), "flex:none;margin-inline-start:auto;min-height:var(--dokunma)", "tas2-blog: her işaretçide ≥ 44 (plan ölçütü)");
   assert.match(K, /var vz=\$\('#yuk-vazgec'\);if\(vz\)vz\.addEventListener\('click',vazgec\)/, "kabuk bağlaması id ile (yer değişimi etkilemez)");
 });
 
@@ -102,7 +104,7 @@ function kur(hakHata, odakCipte) {
 }
 test("c) kotaOrnek: hakHata doluyken örnekler + çipler hidden, kâğıt metni plan cümlesi; hak gelince geri; odak örnekteyse konuya", () => {
   const x = kur("server", false); x.f();
-  assert.deepEqual(x.sec, ["#d-bos .st-ornekler,#form .bl-ornek-cip"]);
+  assert.deepEqual(x.sec, ["#form .bl-ornek-cip"], "tas2-blog: örnekler yalnız formda");
   assert.ok(x.orn.hidden && x.cip.hidden, "örnekler gizli");
   assert.ok(x.alt.hidden && !x.kota.hidden, "plan cümlesi görünür");
   assert.equal(x.konu.odak, 0, "odak örnekte değilken konuya geçmez");
@@ -122,23 +124,23 @@ test("c) bağlama: kur() studyo:hak dinler ve açılışta bir kez çizer; kabuk
   for (const [h, ad, dil] of SAYFA) {
     const b = bos(h);
     assert.ok(b.includes(dil === "tr" ? '<p class="bl-bos-kota" hidden>Plan bilgisi gelince yazabilirsin.</p>' : '<p class="bl-bos-kota" hidden>You can write once we have your plan details.</p>'), ad);
-    assert.ok(b.includes('<div class="st-ornekler">'), ad + ": kâğıttaki örnekler #d-bos içinde");
+    assert.ok(!b.includes("st-ornekler") && !b.includes("data-konu"), ad + ": tas2-blog: kâğıtta ikinci örnek listesi yok");
     assert.ok(bol(h, '<form class="st-yaz" id="form"', "</form>").includes('<div class="bl-ornek-cip" role="group"'), ad + ": çipler #form içinde");
   }
-  assert.equal(kural(SBy, ".bl-sayfa .bl-bos .st-ornekler[hidden],.bl-sayfa .bl-ornek-cip[hidden]"), "display:none", "display kuralları hidden'ı ezmez");
-  assert.equal(kural(SBy, ".bl-sayfa .bl-bos-ne:has(+.st-ornekler[hidden])"), "border-bottom:0");
-  assert.ok(dar.includes(".bl-sayfa .bl-bos-ne{border-bottom:0}"), "≤768'de liste kâğıdın son öğesi: çift çizgi yok");
+  assert.equal(kural(SBy, ".bl-sayfa .bl-ornek-cip[hidden]"), "display:none", "display kuralları hidden'ı ezmez");
+  assert.ok(TB.includes("#icerik .bl-ornek-cip:not([hidden]){display:flex"), "tas2-blog: yeni görünüm kuralı da gizliyi açmaz");
   // innerHTML / satır içi stil yok; metinler HTML'de (JS dizesi yok)
   const f = fonk(BJ, "function kotaOrnek(){");
   assert.ok(!/innerHTML|\.style\b|textContent|T\(/.test(f));
 });
 
 /* ---------- d) ≤768 duvar ve hata önde ---------- */
-test("d) ≤768'de duvar ya da hata görünümünde tuval formun önünde (order:-1); kart üst boşluğu tuvalin payı", () => {
-  assert.ok(dar.includes('.bl-sayfa .st-izgara:has(>.st-onizle:is([data-gorunum="duvar"],[data-gorunum="hata"]))>.st-onizle{order:-1}'));
+test("d) tas2-blog: duvar ve hata her genişlikte formdan önce, DOM sırasıyla (CSS order yok); kart üst boşluğu tuvalin payı", () => {
+  // önce form DOM'da öndeydi, ≤768'de order:-1 ile görsel sıra çevriliyordu; şimdi klavye sırası görsel sırayla aynı
+  for (const [h, ad] of SAYFA) assert.match(h, /<div class="st-izgara">\s*<div class="st-onizle" aria-label=/, ad + ": sahne ızgaranın ilk çocuğu");
+  for (const [h, ad] of SAYFA) assert.ok(h.indexOf('id="d-duvar"') < h.indexOf('<form class="st-yaz" id="form"') && h.indexOf('id="d-hata"') < h.indexOf('<form class="st-yaz" id="form"'), ad);
+  assert.ok(!/order:-1/.test(SBy + TB));
   assert.ok(dar.includes(".bl-sayfa .st-onizle>:is(#d-hata,#d-duvar){margin-top:0;padding:var(--s4)}"));
-  assert.ok(!/order:-1/.test(SBy.replace(dar, "")), "yalnız dar ekranda");
-  for (const [h, ad] of SAYFA) assert.ok(/<div class="st-izgara">\s*<form class="st-yaz" id="form"/.test(h) && h.includes('<div class="st-onizle" aria-label='), ad + ": form ve tuval ızgaranın doğrudan çocukları (DOM sırası aynı)");
 });
 
 /* ---------- e) kardeş kart ---------- */
@@ -163,12 +165,13 @@ test("e) hata ve duvar iskeleti ve sabit metinleri aynen (metinler kabukta); Yen
 
 /* ---------- f) kapsam ve ?v ---------- */
 test("f) byux6 kuralları .bl-sayfa altında (.bo-* yok), !important yok", () => {
-  const SEC = [".bl-sayfa .bl-bos .st-ornekler[hidden],.bl-sayfa .bl-ornek-cip[hidden]", ".bl-sayfa .bl-bos-ne:has(+.st-ornekler[hidden])", ".bl-sayfa .bl-bos-oto", ".bl-sayfa .bl-bos-oto a",
+  const SEC = [".bl-sayfa .bl-ornek-cip[hidden]", ".bl-sayfa .bl-bos-oto", ".bl-sayfa .bl-bos-oto a",
     ".bl-sayfa #d-yuk .st-yuk-ust>p", ".bl-sayfa #d-yuk .st-yuk-ust>#yuk-vazgec", ".bl-sayfa .st-onizle>:is(#d-hata,#d-duvar)", ".bl-sayfa .st-onizle>:is(#d-hata,#d-duvar) .st-hata-alt",
     ".bl-sayfa #d-hata .st-kod", ".bl-sayfa #d-duvar .st-duvar-ic"];
   for (const s of SEC) assert.ok(SBy.includes(s + "{"), "tanım: " + s);
   const byux6 = (SB.match(/byux6[^*]*\*\/\n[^\n]+/g) || []).map((x) => x.split("\n").pop());
-  assert.ok(byux6.length >= 6, "byux6 yorumlu kural satırları: " + byux6.length);
+  // tas2-blog: kâğıttaki madde listesi kalkınca onun byux6 kuralı da kalktı (6 → 5)
+  assert.ok(byux6.length >= 5, "byux6 yorumlu kural satırları: " + byux6.length);
   for (const l of byux6) { assert.ok(/\.bl-sayfa|\.bl-bos-ne/.test(l), l); assert.ok(!/\.bo-/.test(l), l); }
   assert.ok(!/!important/.test(SBy));
 });
@@ -176,11 +179,11 @@ test("f) byux6 kuralları .bl-sayfa altında (.bo-* yok), !important yok", () =>
 test("f) ?v: studyo-blog.css f31 (blog TR + EN, Otomatik blog TR + EN), studyo-blog.js f21 (TR + EN); eski yok", () => {
   for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">'), p);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">'), p);
     assert.doesNotMatch(h, /studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
   }
   for (const [h, ad] of SAYFA) {
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>'), ad);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f44" defer></script>'), ad);
     assert.doesNotMatch(h, /studyo-blog\.js\?v=f(1[0-9]|20)"/, ad);
   }
 });

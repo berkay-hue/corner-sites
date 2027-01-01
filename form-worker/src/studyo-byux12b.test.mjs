@@ -65,6 +65,7 @@ function ortam({ en = false, secim = {}, st = {}, g = {}, ist = false, yerSay = 
     kwSade: (x) => String(x == null ? "" : x).replace(/\s+/g, " ").trim(), GI_RE: /^(stok|yok)$/, KW_CIP: 24, degP: false, Event: class { constructor(t) { this.type = t; } },
     S: { D: { view: "sonuc", son: null } }, queueMicrotask: (f) => mg.push(f), Promise,
   };
+  ctx.TON0 = "samimi"; /* tas2-blog: formun varsayılan tonu; ton yalnız ondan farklıysa yazılır */
   vm.createContext(ctx);
   vm.runInContext(FN, ctx);
   ctx.mg = mg; ctx.el = el; ctx.girdi = girdi;
@@ -79,6 +80,15 @@ test("B1 sonuç (TR): uzunluk kelime aralığıyla, görsel, ton, anahtar sözc�
   assert.deepEqual(JSON.parse(JSON.stringify(c.brifCip(Q, false))), [
     ["Uzunluk", ["800–1050 kelime", "Orta, 800–1050 kelime"]], ["Görsel", "Görselsiz"], ["Ton", ["Profesyonel ton", "Profesyonel"]], ["Anahtar sözcük", ["“müşteri kaybı”", "müşteri kaybı"]]]);
 });
+test("B1 tas2-blog: varsayılan ton (samimi) çip olmaz, seçilen başka ton olur; kaynakta aynı sabit", () => {
+  assert.ok(BJ.includes("TON0='samimi'"));
+  for (const en of [false, true]) {
+    const ton = (tone) => JSON.parse(JSON.stringify(ortam({ en }).brifCip({ ...Q, tone }, false))).filter((x) => x[0] === (en ? "Tone" : "Ton")).length;
+    assert.deepEqual(["samimi", "profesyonel", "ogretici", "cesur"].map(ton), [0, 1, 1, 1]);
+  }
+  for (const [h, tonlu] of [[TR, "sector,tone"], [EN, "sector,tone"]]) assert.ok(!h.includes('data-ozet="' + tonlu + '"'), "ayar özetinde de ton baştan yazılmaz");
+});
+
 test("B1 EN: adlar EN formdan (Medium, 800–1,050 words; No images; Professional tone; Keyword)", () => {
   const c = ortam({ en: true, st: { kwVar: true, kw: "customer churn" } });
   assert.deepEqual(JSON.parse(JSON.stringify(c.brifCip(Q, false))), [
@@ -214,7 +224,7 @@ test("B2 yenilemede form taslağa eşlenir (uzunluk, sektör, ton; kilitli/eşsi
 
 /* ---------- B3: adım şeridi ---------- */
 const ADIM = { tr: ["Taslak adımları", "Oku ve düzenle", "SEO", "Yayınla"], en: ["Draft steps", "Read &amp; edit", "SEO", "Publish"] };
-test("B3 HTML (TR + EN): sonuç başlığının altında, kâğıdın üstünde; üç çapa, numaralar ekran okuyucudan gizli, hayalet bağlantı (amber yok)", () => {
+test("B3 HTML (TR + EN): sonuç başlığının altında, SEO ve Yayınla'nın üstünde (tas2-blog: kâğıdın yanındaki panelde); üç çapa, numaralar ekran okuyucudan gizli, hayalet bağlantı (amber yok)", () => {
   for (const [h, dil] of [[TR, "tr"], [EN, "en"]]) {
     const [ad, a1, a2, a3] = ADIM[dil];
     const nav = `<nav class="bl-adim" id="bl-adim" aria-label="${ad}"><ol class="bl-adim-liste">`
@@ -223,7 +233,8 @@ test("B3 HTML (TR + EN): sonuç başlığının altında, kâğıdın üstünde;
       + `<li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-yayin" data-adim="yayin"><span class="bl-adim-no" aria-hidden="true">3</span><span>${a3}</span></a></li></ol></nav>`;
     assert.equal(h.split(nav).length, 2, dil);
     const s = h.indexOf('<div class="st-sonuc" id="d-sonuc" hidden>'), u = h.indexOf('<div class="st-sonuc-ust">', s), n = h.indexOf(nav), dz = h.indexOf('<div class="bl-duzen">', s);
-    assert.ok(s > 0 && s < u && u < n && n < dz, "sıra: sonuç başı › şerit › kâğıt");
+    const kg = h.indexOf('id="bl-kagit"', s), se = h.indexOf('id="bl-seo"', s);
+    assert.ok(s > 0 && s < dz && dz < kg && kg < u && u < n && n < se, "sıra: kâğıt › sonuç başı › şerit › SEO");
     assert.ok(h.includes('<article class="bl-okur" id="bl-okur" data-sabit>'));
     assert.ok(h.includes('<aside class="bl-yan" id="bl-seo" aria-labelledby="bl-snip-ad">'));
     assert.equal((h.match(/id="bl-okur"/g) || []).length, 1); assert.equal((h.match(/id="bl-seo"/g) || []).length, 1);
@@ -284,12 +295,15 @@ test("C studyo-blog.css: şerit ve çip kuralları .bl-sayfa altında; .bo-* ve 
   for (const r of b.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((x) => x.trim()).filter((x) => x && !x.startsWith("@media")))
     { const sel = r.split("{").slice(-2)[0].trim(); if (sel) assert.ok(/\.bl-sayfa/.test(sel), sel); }
   assert.ok(!/\.bo-|!important/.test(b));
-  assert.ok(b.includes(".bl-sayfa .bl-adim-a{gap:var(--s2);min-height:var(--kontrol);padding:0 var(--s2);color:var(--ink2)}"), "hedef --kontrol (32; ≤860 ve dokunmada 44)");
+  // tas2-blog: numara rozeti ve ayraç çizgisi kalktı, adımlar düz altı çizili bağlantı; hedef boyu kuralı aynı
+  assert.match(b, /\.bl-sayfa \.bl-adim-a\{min-height:var\(--kontrol\);[^}]*text-decoration:underline/);
+  assert.match(oku("assets/tasarim-blog.css"), /@media \(max-width:1023px\)\{[\s\S]*\.bl-adim-a[^}]*min-height:44px/);
+  assert.ok(b.includes(".bl-sayfa .bl-adim-no{display:none}"), "çizilmeyen numaranın forced-colors kenarı da yok");
   assert.ok(b.includes("@media print{.bl-sayfa .bl-adim{display:none}}"));
-  assert.ok(b.includes("@media (forced-colors:active){\n  .bl-sayfa .bl-adim-no{border:1px solid CanvasText}"));
   assert.ok(!/accent|amber|#ffb/i.test(b.replace(/\/\*[\s\S]*?\*\//g, "")), "amber yok (O1)");
-  assert.ok(b.includes("body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yuzen)}"), "kompaktta yüzen araç çubuğu yapışkan özetin altına girer (ölçüm: Yayınla adımında özetin üstüne biniyordu)");
-  assert.ok(b.includes("@media (max-width:359px){.bl-sayfa .bl-adim-liste>li+li::before{content:none}}"), "320'de sarılan satırın başında çizgi yok");
+  // kompaktta z-index istisnası kalktı: kopyalama satırı artık yapışkan değil (tas2-blog), özetin üstüne binemez
+  assert.ok(!/\.bl-dok\{[^}]*sticky/.test(SB.replace(/\/\*[\s\S]*?\*\//g, "")));
+  assert.ok(!/li\+li::before/.test(b), "ayraç çizgisi yok (sarılan satırın başında da çizilmez)");
   assert.ok(SB.includes("  body[data-studyo=blog] .bl-sayfa .st-brif-cip{flex:1 1 100%;min-width:0}\n  body[data-studyo=blog] .bl-sayfa .st-brif-c{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}"));
   // inceleme #1: 861–1100 konu kaybolmaz (en az ~24ch, çipler alta iner); #3: ≤479 çipler tek satır, anahtar sözcük çipi yalnız ekran okuyucuda
   assert.match(SB, /@media \(min-width:769px\)\{\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-bilgi\{flex-wrap:wrap\}\s*body\[data-studyo=blog\] \.bl-sayfa \.st-brif-konu\{flex:1 1 24ch;min-width:min\(16ch,100%\)\}/);
@@ -305,10 +319,10 @@ function htmlGez(dir, l = []) { for (const f of readdirSync(dir)) { const p = ne
 test("?v: studyo-blog.js f38 (Blog TR + EN), studyo-blog.css f49 (Blog + Otomatik blog TR + EN); eski sürüm yok; kabuk f62 aynen", () => {
   const H = htmlGez(SITE);
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f43"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f43")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f56"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f56")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f44"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f44")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f57"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f57")/), 0);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f82"/), 20);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); }
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f44" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">')); }
 });

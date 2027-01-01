@@ -226,7 +226,6 @@
   .bl-sayfa .st-sonuc-ust .bl-bilgi{order:1;flex:1 1 100%}
   /* byux3: rozet meta satırının altında, kendi genişliğinde; dokunma hedefi 44 (≥976 kap kuralı dar ekranda da order:2'de tutulur) */
   .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:2;min-height:44px}
-  .bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:none}
   .bl-sayfa .bl-olcer{grid-template-columns:minmax(0,1fr)}
   /* Faz 7 C4: dar ekranda başlık ve yazı içi uzun sözcük/adres taşmaz, sarar */
   .bl-sayfa .st-sonuc-ust h2{flex:0 1 auto;white-space:normal;overflow-wrap:anywhere}

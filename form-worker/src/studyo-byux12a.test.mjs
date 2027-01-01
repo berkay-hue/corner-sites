@@ -56,7 +56,7 @@ function oge(tag, id, cls) {
 /* ---------- K1: VK + body[data-studyo=blog] ---------- */
 test("K1 VK blog'u kapsar (VB); Blog TR + EN body[data-studyo=blog]; Otomatik blog ve öbür sayfalar data-studyo almaz", () => {
   assert.ok(K.includes("var SM=d.body&&d.body.getAttribute('data-studyo'),VB=SM==='blog',VK=SM==='video'||SM==='gorsel'||VB,VG=SM==='gorsel',"));
-  for (const h of [TR, EN]) { assert.equal((h.match(/<body\b[^>]*>/g) || []).length, 1); assert.ok(h.includes('<body data-studyo="blog">')); }
+  for (const h of [TR, EN]) { assert.equal((h.match(/<body\b[^>]*>/g) || []).length, 1); assert.ok(h.includes('<body data-studyo="blog" data-masa="blog">'), "tas2-blog: sahne + panel yüzeyi data-masa ile açılır"); }
   for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.doesNotMatch(oku(p), /<body[^>]*data-studyo/, p);
   for (const p of ["index.html", "en/index.html", "instagram-aciklama-uretici.html", "reels-kanca-uretici.html", "seo-analizi.html", "yayin-kuyrugu.html"]) assert.doesNotMatch(oku(p), /<body[^>]*data-studyo=/, p);
   assert.ok(oku("gorsel.html").includes('<body data-studyo="gorsel">') && oku("video.html").includes('<body data-studyo="video">'), "Görsel/Video aynen");
@@ -331,9 +331,9 @@ test("?v: studyo-kabuk.js f62 (20 sayfa), studyo-blog.js f38 (Blog TR + EN), stu
   const say = (re) => H.filter(([, h]) => re.test(h)).length;
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=f82"/), 20);
   assert.equal(say(/\/assets\/studyo-kabuk\.js\?v=(?!f82")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f43"/), 2);
-  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f43")/), 0);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f56"/), 4);
-  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f56")/), 0);
-  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">')); }
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=f44"/), 2);
+  assert.equal(say(/\/assets\/studyo-blog\.js\?v=(?!f44")/), 0);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=f57"/), 4);
+  assert.equal(say(/\/assets\/studyo-blog\.css\?v=(?!f57")/), 0);
+  for (const h of [TR, EN]) { assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f44" defer></script>')); assert.ok(h.includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">')); }
 });

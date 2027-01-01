@@ -92,7 +92,9 @@ function ekle(doc, ana, tanim, cocuklar = []) {
 }
 
 /* ---------- a) studyo-blog.css ---------- */
-test("a1) okuma: .bl-makale puntoyu geri çekmez (font / max-width:none yok, ölçü 32em ≤ 75 karakter), özet/H2/H3 kopyası yok; studyo.css gövde 16 · özet --fs-18 (= kitte 16) · H2 20 · H3 16/600; 390 başlık 20", () => {
+// tas2-blog: sonuç yerleşimi ve başlık ölçüsü tasarim-blog.css'te
+const TB = oku("assets/tasarim-blog.css").replace(/\/\*[\s\S]*?\*\//g, "");
+test("a1) okuma: .bl-makale puntoyu geri çekmez (font / max-width:none yok, ölçü 32em ≤ 75 karakter), özet/H2/H3 kopyası yok; studyo.css gövde 16 · özet --fs-18 (= kitte 16) · H2 20 · H3 16/600; başlık kâğıtla ölçeklenir (24–40)", () => {
   assert.equal(kural(bolum1, ".bl-sayfa .bl-makale"), "max-width:32em", "≤ 75 karakter: 32em (gövde yazısında 68ch ~90 karakter); margin studyo.css'ten (0 auto, kâğıtta ortalı)");
   assert.ok(ST.includes(".bl-makale{max-width:68ch;margin:0 auto;"), "metin kâğıtta ortalı");
   for (const s of [".bl-sayfa .bl-makale .bl-ozet{", ".bl-sayfa .bl-makale h2{", ".bl-sayfa .bl-makale h3{"]) assert.ok(!SBy.includes(s), s);
@@ -100,7 +102,9 @@ test("a1) okuma: .bl-makale puntoyu geri çekmez (font / max-width:none yok, öl
   assert.ok(ST.includes(".bl-makale{max-width:68ch;margin:0 auto;font:var(--t-16);"));
   assert.ok(ST.includes(".bl-makale .bl-ozet{margin-bottom:var(--g4);padding-bottom:var(--g3);border-bottom:1px solid var(--line);font-size:var(--fs-18);"));
   assert.ok(ST.includes(".bl-makale h2{margin:var(--g5) 0 var(--s3);font:var(--t-20-k);") && ST.includes(".bl-makale h3{margin:var(--g4) 0 var(--s2);font:var(--t-16-k)}"));
-  assert.ok(SBy.includes(".bl-sayfa .bl-makale .bl-baslik{font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}"), "390 başlık 20");
+  // tas2-blog: yazı başlığı sayfanın en büyük yazısı; kâğıdın genişliğiyle ölçeklenir, eski 390 kuralı kalktı (çakışan iki tanım olmaz)
+  assert.ok(TB.includes("#icerik :is(.tb-kagit h3,.bl-makale .bl-baslik){margin:0;color:var(--ink);font:700 clamp(1.5rem,1rem + 3cqw,2.5rem)/1.16 var(--baslik)"));
+  assert.ok(!SBy.includes(".bl-sayfa .bl-makale .bl-baslik{font-size"), "eski 390 başlık kuralı yok");
 });
 
 test("a2) sonuç başlık satırı: h2 16/600; sayılar çerçevesiz düz meta (13 px --ink3 tabular-nums, ayraç '·' okunmaz); Yeni taslak + ⋯ tek grup", () => {
@@ -119,15 +123,20 @@ test("a3) kart ve ölçer adları gövde yazısı (--govde) 13/600 (büyük harf
   assert.equal(kural(bolum1, ".bl-sayfa .bl-olc-sayi"), "font-variant-numeric:tabular-nums");
 });
 
-test("a4) SEO yayından önce; geniş kapta (≥976) iki sütun korunur: kâğıt 720, SEO kartı sağda yapışkan, ölçer tek sütun, Yayınla kâğıt sütunu genişliğinde", () => {
-  const i = SBy.indexOf("@container kr (min-width:976px){"); assert.ok(i > 0 && i < bolum1.length, "≥976 kuralı 1. bölümde");
-  const g = SBy.slice(i, SBy.indexOf("\n}", i));
-  assert.ok(g.includes(".bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}"));
-  assert.ok(g.includes(".bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}"));
-  assert.ok(g.includes(".bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}"), "Yayınla kâğıt sütunu genişliğinde");
-  assert.ok(g.includes(".bl-yan{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h) + 16px)}"), "byux5: yapışkan başlık satırının altında");
-  assert.ok(g.includes(".bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}"));
-  assert.equal(kural(bolum1, ".bl-duzen"), "display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start");
+// tas2-blog: kâğıt + yapışkan yan sütun yerine kâğıt solda sahnede, SEO + Yayınla sağ panelde. Korunan kural aynı: SEO yayından önce, listesi
+// her yükseklikte erişilir, ölçer dar sütunda tek sıra; kopyalama satırı hiçbir şeyin üstüne binmez
+test("a4) SEO yayından önce; ≥1024 kâğıt solda, SEO ve Yayınla sağ panelde tek kayan alanda, kopyalama satırı panelin dibinde sabit", () => {
+  for (const p of ["blog.html", "en/blog.html"]) {
+    const h = oku(p), s = h.indexOf('id="d-sonuc"'), sira = ['id="bl-kagit"', 'id="tb-kay"', 'id="tb-bas"', 'id="bl-seo"', 'class="bl-dok"'].map((x) => h.indexOf(x, s));
+    assert.ok(sira.every((x, i) => x > (i ? sira[i - 1] : s)), p + " sıra: kâğıt › panel (başlık › SEO) › kopyalama satırı " + sira);
+  }
+  assert.match(oku("assets/studyo-blog-yayin.js"), /\.tb-kay/, "Yayınla kartı panelin kayan alanına, SEO'nun altına eklenir");
+  const i = TB.indexOf("@media screen and (min-width:1024px){"), g = TB.slice(i, TB.indexOf("\n}", i));
+  assert.ok(i > 0 && g.includes("#icerik .bl-duzen{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel)"));
+  assert.match(g, /\.tb-kay\{flex:1 1 0;min-height:0;[^}]*overflow:/, "liste alçak ekranda da kaydırarak erişilir");
+  assert.ok(g.includes("#icerik .bl-dok{flex:none;position:static;"), "kopyalama satırı yapışmaz, metnin üstüne binmez");
+  assert.ok(TB.includes("#icerik .bl-olcer{grid-template-columns:minmax(0,1fr)"), "ölçer tek sütun");
+  assert.ok(!SBy.includes("@container kr (min-width:976px)") && !/\.bl-yan\{[^}]*sticky/.test(SBy + TB), "eski yapışkan yan sütun kalktı");
 });
 
 test("a5) tek amber: .bl-* kurallarında --accent yok; kart üst kenarı --line, rozet --ck-surface-3 + --ink; sonuçta form düğmesi çizgili", () => {
@@ -240,11 +249,11 @@ test("c) ?v: studyo-blog.css f30 (4 sayfa), studyo-blog-yayin.js f10 (2 sayfa; b
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f22"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f23"/g) || []).length;
   }
   assert.deepEqual([sb, yy], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f22" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog-yayin.js?v=f23" defer></script>'), p);
 });
 
 test("a9) dar ekran (≤768): başlık + Yeni taslak + ⋯ ilk satırda, meta satırı altında tam genişlik; kart SEO'nun ardında 16 px aralıkla", () => {

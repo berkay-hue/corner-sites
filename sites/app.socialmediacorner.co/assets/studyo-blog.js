@@ -1073,7 +1073,7 @@ function kur(){
    Gizlenen örnekte odak varsa konuya geçer (odak gövdeye düşmez) */
 function kotaOrnek(){
   var h=!!(S.D&&S.D.hakHata),ae=d.activeElement,odak=false;
-  [].forEach.call(d.querySelectorAll('#d-bos .st-ornekler,#form .bl-ornek-cip'),function(e){if(h&&ae&&e.contains(ae))odak=true;e.hidden=h});
+  [].forEach.call(d.querySelectorAll('#form .bl-ornek-cip'),function(e){if(h&&ae&&e.contains(ae))odak=true;e.hidden=h});
   var a=$('#d-bos .bl-bos-alt'),k=$('#d-bos .bl-bos-kota');if(a&&k){a.hidden=h;k.hidden=!h}
   if(odak){var kn=$('#konu');if(kn)kn.focus()}
 }

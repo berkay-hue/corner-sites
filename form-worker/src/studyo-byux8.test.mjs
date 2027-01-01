@@ -116,15 +116,16 @@ test("a1) araç çubuğu: iki görünür eylem + Diğer (ck-acilir, data-ck-acil
   }
 });
 
-test("a2) SEO kontrolü kartı: ad, Google önizlemesi alt satırı, ölçerlerin altında özet + liste; aside etiketi (TR + EN)", () => {
+test("a2) SEO kontrolü kartı: ad, Google önizlemesi alt satırı, en üstte özet + liste; aside etiketi (TR + EN)", () => {
   for (const [h, en] of [[H, false], [HE, true]]) {
     /* inceleme 9: ad görünür başlıktan tek kez (aside aria-labelledby; section adsız, iç içe ikinci bölge yok) */
-    assert.ok(h.includes('<aside class="bl-yan" id="bl-seo" aria-labelledby="bl-snip-ad">\n                <section class="bl-snip">'), "byux12b: adım şeridinin SEO çapası #bl-seo");
+    assert.ok(/<aside class="bl-yan" id="bl-seo" aria-labelledby="bl-snip-ad">\s*<section class="bl-snip">/.test(h), "byux12b: adım şeridinin SEO çapası #bl-seo");
     assert.ok(!h.includes('aria-label="SEO kontrolü"') && !h.includes('aria-label="SEO check"'));
     const k = bolum(h, '<section class="bl-snip"', "</section>");
     assert.ok(k.includes(en ? '<b id="bl-snip-ad">SEO check</b><small>Google preview: approximate; Google may shorten the text.</small>' : '<b id="bl-snip-ad">SEO kontrolü</b><small>Google önizlemesi: yaklaşık görünüm; Google metni kısaltabilir.</small>'));
     assert.ok(k.includes('<div class="bl-kontrol" id="bl-kontrol" role="group" aria-labelledby="bl-kontrol-ozet"><p class="bl-kontrol-ozet" id="bl-kontrol-ozet"></p><ul class="bl-kontrol-liste" id="bl-kontrol-liste"></ul></div>'));
-    assert.ok(k.indexOf('id="bl-meta-girdi"') < k.indexOf('id="bl-kontrol"'), "liste ölçerlerin altında");
+    /* tas2-blog: karar listesi kartın başında (1280×800'de listenin yarısı ekran dışındaydı); alanlar altında */
+    assert.ok(k.indexOf('id="bl-kontrol"') < k.indexOf('id="bl-snip-ad"') && k.indexOf('id="bl-snip-ad"') < k.indexOf('id="bl-baslik-girdi"'), "liste önizleme ve alanların üstünde");
     assert.ok(!/style=/.test(k));
   }
 });
@@ -137,11 +138,11 @@ test("a3) ?v: studyo-blog.js (TR + EN), studyo-blog.css (4 sayfa) güncel sürü
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f([1-9]|[12][0-9]|3[0-4])"|\/assets\/studyo-blog\.js\?v=f([1-9]|1[0-9]|2[0-4])"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f43"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length; bj += (h.match(/\/assets\/studyo-blog\.js\?v=f44"/g) || []).length;
   }
   assert.deepEqual([sb, bj], [4, 2]);
-  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">'), p);
+  for (const p of ["blog.html", "en/blog.html"]) assert.ok(oku(p).includes('<script src="/assets/studyo-blog.js?v=f44" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">'), p);
 });
 
 test("a4) CSS: byux8 kuralları .bl-sayfa altında (.bo-* yok, --accent yok); panel yukarı (masaüstü) / aşağı (dar); dar ekranda çubuk tek satır; görsel satırı ızgara, düğme --kontrol, künye --hedef-pay", () => {
@@ -149,10 +150,13 @@ test("a4) CSS: byux8 kuralları .bl-sayfa altında (.bo-* yok, --accent yok); pa
   assert.ok(kurallar.length >= 15, String(kurallar.length));
   for (const s of kurallar) assert.ok(/^\s*\.bl-sayfa /.test(s) && !/\.bo-/.test(s) && !/var\(--(accent|on-accent)/.test(s), s);
   assert.ok(SB.includes(".bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:auto;bottom:calc(100% + var(--s1));transform-origin:bottom right}"));
-  const dar = SB.slice(SB.indexOf("@media (max-width:768px){\n  #icerik.bl-sayfa"), SB.indexOf("@media (prefers-reduced-motion:no-preference){\n  .bl-sayfa .bl-bos"));
+  const d0 = SB.indexOf("@media (max-width:768px){"), dar = SB.slice(d0, SB.indexOf("\n}", d0));
+  // tas2-blog: ≥1024 satır panelin dibinde, panel yukarı; <1024 yazının üstünde, panel aşağı ve çubuğa bağlı
+  const TB = oku("assets/tasarim-blog.css");
+  assert.ok(TB.includes("#icerik .bl-diger>.ck-acilir__panel{inset:auto 0 calc(100% + var(--s2)) auto}") && TB.includes("#icerik .bl-diger>.ck-acilir__panel{inset:calc(100% + var(--s1)) 0 auto auto}"));
   /* inceleme 1: dar ekranda panel çubuğa bağlı (Diğer position:static, çubuk relative), sağ kenarı Diğer'le hizalı; Diğer alt satırda tam genişlik */
   assert.ok(dar.includes(".bl-sayfa .bl-dok .bl-diger>.ck-acilir__panel{top:calc(100% + var(--s1));bottom:auto;inset-inline-end:var(--s1b);transform-origin:top right}"));
-  assert.ok(dar.includes(".bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){position:relative;justify-content:stretch;box-shadow:var(--yuk-1)}"));
+  assert.match(TB, /#icerik \.bl-dok \.st-arac:has\(#bl-kopya-md\)\{position:relative;/);
   assert.ok(dar.includes(".bl-sayfa .bl-dok .st-arac>.btn{flex:1 1 auto;min-width:0;padding-inline:var(--s3)}") && dar.includes(".bl-sayfa .bl-dok .st-arac>.bl-diger{flex:1 0 auto;position:static}"));
   assert.ok(dar.includes(".bl-sayfa .bl-dok .bl-diger>.bl-diger-ac{flex:1 1 auto}"));
   assert.ok(!SB.includes(".bosluk{"), "inceleme 8: ölü .bosluk kuralı yok");
@@ -189,7 +193,15 @@ function kurB({ en = false, motor = null } = {}) {
   vm.createContext(ctx); vm.runInContext(B, ctx);
   const $ = (s) => b.querySelector(s);
   const yaz = (sec, v) => { const g = $(sec); g.value = v; g.dispatchEvent({ type: "input" }); };
-  const liste = () => b.querySelectorAll("#bl-kontrol-liste li").map((li) => ({ k: li.getAttribute("data-k"), d: li.getAttribute("data-d"), rozet: li.firstChild.className, sr: li.firstChild.querySelector(".sr").textContent, t: li.querySelector(".bl-kontrol-metin").textContent, e: li.querySelector("button") ? li.querySelector("button").textContent : null, li }));
+  const domListe = () => b.querySelectorAll("#bl-kontrol-liste li").map((li) => ({ k: li.getAttribute("data-k"), d: li.getAttribute("data-d"), rozet: li.firstChild.className, sr: li.firstChild.querySelector(".sr").textContent, t: li.querySelector(".bl-kontrol-metin").textContent, e: li.querySelector("button") ? li.querySelector("button").textContent : null, li }));
+  /* tas2-blog: liste artık önce sorunları gösterir (uyarı › bilgi › tamam). Sıra burada her okumada denetlenir; testler satırlara sabit anahtar sırasıyla bakar */
+  const ANAHTAR = ["baslik", "meta", "kw-baslik", "kw-meta", "kw-giris", "kw-h2", "h2", "kelime", "alt", "isaret"], DURUM = ["uyari", "bilgi", "ok"];
+  const liste = () => {
+    const l = domListe(), s = l.map((x) => DURUM.indexOf(x.d)), a = l.map((x) => ANAHTAR.indexOf(x.k));
+    assert.ok(!a.includes(-1) && !s.includes(-1), "bilinmeyen satır: " + l.map((x) => x.k + ":" + x.d));
+    assert.ok(l.every((x, i) => !i || s[i] > s[i - 1] || (s[i] === s[i - 1] && a[i] > a[i - 1])), "önce sorunlar, içinde sabit sıra: " + l.map((x) => x.k + ":" + x.d));
+    return l.sort((x, y) => ANAHTAR.indexOf(x.k) - ANAHTAR.indexOf(y.k));
+  };
   return { doc, S, k, cfg: () => cfg, $, yaz, liste, ozet: () => $("#bl-kontrol-ozet").textContent, basla() { cfg.basla(); } };
 }
 /* TASLAK: 172 kelime değil ama kısa (hedefin altında); 3 H2 */

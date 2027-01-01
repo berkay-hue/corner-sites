@@ -74,12 +74,12 @@ test("a) css: meşgulken seçili çip seçili görünür (dashed disabled kural�
 test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", () => {
   const beklenen = {
     "studyo.css": "f62", "studyo-kabuk.js": "f82", "hak-cip.js": "f47", "studyo-araclar.js": "f20", "studyo-araclar.css": "f17", "studyo-kurgu.js": "f108", "studyo-medya.js": "ap29", "studyo-motor.js": "f12",
-    "studyo-blog.js": "f43", "studyo-linkedin.js": "f72", "studyo-linkedin-telefon.js": "f4", "smc-ses.js": "f14", "smc-ses-hazir.js": "ap9",
+    "studyo-blog.js": "f44", "studyo-linkedin.js": "f72", "studyo-linkedin-telefon.js": "f4", "smc-ses.js": "f14", "smc-ses-hazir.js": "ap9",
     "smc-hesap.js": "f122", "ust-hesap.js": "f59", "studyo-hesap.css": "f19",
     "panel.css": "f22", "studyo-kuyruk.css": "f45", "studyo-linkedin.css": "f76", "theme.js": "f30", "smc-admin.css": "f23",
     "tokens.css": "f21", "studyo-auth.css": "f18", "smc-hesap.css": "f75", "chatbot.js": "f66", "chatbot.css": "f50", "chatbot-paket.js": "p7", "cms.js": "f46", "seo-analiz.js": "f27",
     "studyo-kuyruk.js": "f54", "studyo-video.css": "f65", "studyo-gorsel.css": "f65", "smc-admin.js": "a49", "smc-app.css": "f7",
-    "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f56",
+    "cms.css": "f23", "fiyat-plan.css": "f19", "seo-analiz.css": "f21", "studyo-blog.css": "f57",
     "panel.js": "f30", "boot.css": "f5", "studyo-kurgu.css": "f44", "studyo-kurgu-ses.js": "f21", "studyo-kurgu-ek.js": "f54", "studyo-kuyruk-ornek.js": "f7", "studyo-medya-sec.js": "m5",
     "smc-en.js": "ak9", "bilesenler.css": "f4",
     "odeme.js": "f3", "odeme.css": "f2", "fiyat-plan.js": "fp6",
@@ -88,7 +88,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "varlik.js": "f3",
     "studyo-kurgu-yayin.js": "f55", "studyo-linkedin-yayin.js": "f36",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
-    "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f22",
+    "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f23",
     "aivideo.js": "f102", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f10", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f73", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
     "aivideo-mux.js": "f2", "aivideo-ses.js": "f5", "aivideo-seslendir.js": "f8", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f30", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
     "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f16",
