@@ -216,6 +216,7 @@
   #icerik .to-kagit{border:1px solid CanvasText;box-shadow:none}
   #icerik .to-panel{border-color:CanvasText}
   #icerik .to-isk>span{background:GrayText}
+  #icerik .to-serit-ey>.btn[data-sahne-eylem=duzenle]:is(:not(:hover),:hover){border:2px solid ButtonText;background:ButtonFace;color:ButtonText}
   #icerik .to-panel .cms-yazi[data-sahnede]{border-inline-start:3px solid Highlight}
 }
 @media print{
