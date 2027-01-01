@@ -190,9 +190,10 @@ test("2 A4.2 site varken durum şeridi: dl.ck-kpi-grup, 3 hücre (Sıradaki · S
 });
 
 test("3 Durum hücresi: site hatası > uyarı > duraklatıldı > başarısız yazı > Sorun yok; belirsiz sonuç; hak/kota cümlesi yok", () => {
+  /* tas2-ek: bağlantı/düğme önündeki ayraç "·" değil uzun boşluk; satır kırılınca sonda tek başına nokta kalıyordu. Metinler aynı */
   const d = (siteler, yazilar, en = false) => { const c = yukle({ en }); hazirla(c, siteler, yazilar); c.ciz(); return kpi(c)[2]; };
   let x = d([site({ state: "hata", last_error: "auth" })], [HATALI]);
-  assert.deepEqual([x.deger, x.alt], ["Siteye gönderilemiyor", "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene. · Bağlı sitelerde gör"]);
+  assert.deepEqual([x.deger, x.alt], ["Siteye gönderilemiyor", "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene.\u2003Bağlı sitelerde gör"]);
   assert.ok(x.k.className.includes("cms-kpi-h--hata"));
   x = d([site({ state: "duraklatildi", last_error: "email_unverified", next_run_at: null })], [HATALI]);
   assert.deepEqual([x.deger, x.alt, x.k.className.includes("--hata")], ["E-posta adresin doğrulanmadı", "Bağlı sitelerde gör", false]);
@@ -215,7 +216,7 @@ test("3 Durum hücresi: site hatası > uyarı > duraklatıldı > başarısız ya
   assert.deepEqual([x.et, x.deger], ["Status", "We can’t send to your site"]);
   /* çok site: sorunlu sitenin adı alt satırda */
   x = d([site({ state: "hata", last_error: "auth" }), site({ id: 2, label: "Güney" })], []);
-  assert.equal(x.alt, "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene. · Kuzey Blog · Bağlı sitelerde gör");
+  assert.equal(x.alt, "Anahtar ya da kullanıcı bilgisi kabul edilmedi. Yeniden kopyalayıp dene. · Kuzey Blog\u2003Bağlı sitelerde gör");
   /* B3: kota bitse de Durum'a hak/kota cümlesi eklenmez (kota uyarısı Sıradaki yazılar'da) */
   const c = yukle(); hazirla(c, [site()], [], { kota: { lb_used: 20, lb_limit: 20 } }); c.ciz();
   assert.doesNotMatch(c.Kal().ozet.textContent, /hak|kota|Kota/);
@@ -404,7 +405,7 @@ test("14 inceleme: Son gönderim tarih uydurmaz; birden çok sorunlu kartta tek 
   const ERKEN = yazi({ id: 40, state: "gonderildi", title: "Erken giden", remote_url: "https://blog.kuzey.com/?p=40", slot: sql(ist10(2026, 11, 29)), created_at: sql(T0 - 2 * SA) });
   let c = yukle(); hazirla(c, [site()], [GIDEN, ERKEN]); c.ciz();
   let h = kpi(c)[1];
-  assert.deepEqual([h.deger, h.alt], ["Sitene gönderildi (taslak)", "Hazırlandı: 25 Aralık 12:00 · Sitede aç"]);
+  assert.deepEqual([h.deger, h.alt], ["Sitene gönderildi (taslak)", "Hazırlandı: 25 Aralık 12:00\u2003Sitede aç"]);
   assert.doesNotMatch(h.deger + h.alt, /29 Aralık/, "ileri slot gönderim zamanı diye yazılmaz");
   const satir = c.Kal().yazilar.querySelector('[data-yazi="40"]');
   assert.equal(satir.sinifli("rw-m")[0].textContent, "Hazırlandı: 25 Aralık 12:00", "satır ile şerit aynı etiket");
@@ -429,7 +430,7 @@ test("14 inceleme: Son gönderim tarih uydurmaz; birden çok sorunlu kartta tek 
   assert.equal(c.oncelikliSorun().ss.id, 2);
   /* Durum hücresi aynı siteyi adlandırır; "Bağlı sitelerde gör" karta kaydırır, odak kartın adında */
   const d = kpi(c)[2], g = d.k.dugme(/^Bağlı sitelerde gör$/);
-  assert.match(d.alt, /Güney · Bağlı sitelerde gör$/);
+  assert.match(d.alt, /Güney\u2003Bağlı sitelerde gör$/);
   assert.equal(g.getAttribute("aria-label"), "Bağlı sitelerde gör: Güney");
   g.tikla();
   assert.ok(c.kartBul(2).kaydi);

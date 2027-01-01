@@ -137,6 +137,11 @@
 #icerik .cms-form .eylemler>[type=submit]{flex:1 1 100%;min-height:48px;justify-content:center}
 #icerik .to-bant:not([hidden]){margin-top:var(--s5)}
 #icerik .to-bant .btn{width:100%;min-height:48px}
+/* sarılan bilgi satırı: ayraç öğeyle birlikte iner, satır başındaki ayraç kırpılır (odaklanan öğe yok) */
+#icerik .to-nk{margin-inline-start:-14px;clip-path:inset(0 0 0 14px)} /* lint-izin: ayraç genişliği */
+#icerik .to-nk-o{display:inline-block}
+#icerik .to-nk-a{display:inline-block;width:14px;text-align:center} /* lint-izin: ayraç genişliği */
+#icerik .to-nk-o:first-child{padding-inline-start:14px} /* lint-izin: ayraç genişliği */
 #icerik .to-bant-not{margin:var(--s2) 0 0;color:var(--ink2);font:var(--t-13)}
 
 /* --- 7) ≥1024: 57 px başlık şeridi, sahne + panel, sayfa kaymaz --- */
@@ -160,6 +165,13 @@
   #icerik .to-panel:has(>.to-bant:not([hidden]))::after{content:none}
   #icerik .to-bant:not([hidden]){position:sticky;bottom:0;z-index:var(--ck-z-yapiskan);margin:auto calc(0px - var(--s5)) 0;padding:var(--s3) var(--s5) var(--s4);border-top:1px solid var(--line);background:var(--surface)}
   #icerik .to-panel:has(>.to-bant:not([hidden])){scroll-padding-bottom:84px}
+  /* devamı olan satır bandın üstünde yarım harfle kesilmez, yüzeye karışır; liste sonunda geçiş boş alana düşer */
+  #icerik .to-bant:not([hidden])::before{content:"";position:absolute;right:0;bottom:calc(100% + 1px);left:0;height:var(--s6);background:linear-gradient(to bottom,transparent,var(--surface));pointer-events:none}
+  #icerik .to-panel:has(>.to-bant:not([hidden]))>.cms-form-k{margin-bottom:var(--s6)}
+  #icerik :is(.cms-kpi,.to-site-oz)>.ck-kpi{padding-block:var(--s1b)}
+  #icerik .to-panel .cms-yazi-liste>.cms-sira-slot{padding-block:var(--s1b)}
+  #icerik .to-panel .cms-liste-acik{margin-bottom:var(--s1)}
+  #icerik .to-panel .cms-kontrol{margin-top:var(--s1)}
   #icerik .to-panel .secim-sira{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s0)}
   #icerik .to-panel .secim-sira .secim{display:flex;min-width:0}
   #icerik .to-panel .secim-sira label{width:100%;min-width:0;padding-inline:0;justify-content:center}
@@ -209,12 +221,15 @@
   #icerik .cms-kilit-alan--ornekli :is(.ck-durum__eylem,.ck-durum__eylem>.btn){width:100%;min-height:48px}
   #icerik .to-kagit[data-ornek]>.to-metin>:first-child{margin-bottom:0}
 }
+/* telefonda yazı başlığı kısalmaz: liste az satırlı, tam başlık iki kez dokunmadan okunur (studyo-blog.css'teki iki satır kuralının yerine) */
+@media (max-width:768px){#icerik .cms-yazi .rw-t{display:block;overflow:visible;-webkit-line-clamp:none;line-clamp:none}}
 
 /* kısa ekranda (1024×768) yan menü kendi içinde kayar: taşan öğeler sayfayı 43 px uzatıyordu. İpucu görünüm alanına sabitlenir (studyo.css'teki ≤699 kuralının aynısı) */
 @media (min-width:861px) and (max-width:1279px) and (min-height:700px) and (max-height:839px){html:not(.pn-cekmece) body[data-sayfa=blog-otomatik] .st-rail{overflow:hidden auto}html:not(.pn-cekmece) body[data-sayfa=blog-otomatik] .st-link[data-ipucu]:is(:hover,:focus-visible)::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
 @media (min-width:1280px) and (min-height:700px) and (max-height:839px){html[data-menu="dar"] body[data-sayfa=blog-otomatik] .st-rail{overflow:hidden auto}html[data-menu="dar"] body[data-sayfa=blog-otomatik] .st-link[data-ipucu]:is(:hover,:focus-visible)::after{position:fixed;top:var(--ipucu-y,50%);inset-inline-start:var(--ipucu-x,var(--s9))}}
 /* --- 9) yüksek karşıtlık ve baskı --- */
 @media (forced-colors:active){
+  #icerik .to-bant::before{content:none}
   #icerik .to-sahne{background:Canvas}
   #icerik .to-kagit{border:1px solid CanvasText;box-shadow:none}
   #icerik .to-panel{border-color:CanvasText}
