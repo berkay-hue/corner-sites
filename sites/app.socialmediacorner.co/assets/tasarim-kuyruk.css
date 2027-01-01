@@ -166,8 +166,8 @@
   .kq-kok>.kq-h2:has(+.kq-gs-ipucu).kq-h2{padding-bottom:var(--s1)}
   .kq-kok:has(>.kq-form)>.kq-gs-ipucu{padding-bottom:var(--s3)}
   /* form: dönüş bağlantısı başlığın satırında (sağda); kazanılan satırla gün ve saat kaydırmadan görünür */
-  .kq-kok:has(>.kq-form)>.kq-geri.kq-geri{position:relative;z-index:1;align-self:flex-end;height:var(--dokunma);margin-bottom:calc(0px - var(--dokunma));padding-block:var(--s2) 0}
-  .kq-kok:has(>.kq-form)>.kq-h2.kq-h2{padding-block:var(--s3);padding-inline-end:12rem}
+  .kq-kok:has(>.kq-form)>.kq-geri.kq-geri{position:relative;z-index:var(--ck-z-ic);align-self:flex-end;height:var(--dokunma);margin-bottom:calc(0px - var(--dokunma));padding-block:var(--s2) 0}
+  .kq-kok:has(>.kq-form)>.kq-h2.kq-h2{padding-block:var(--s3);padding-inline-end:12rem} /* lint-izin: sağdaki dönüş bağlantısının payı */
   .kq-kok:has(>.kq-form)>.kq-h2.kq-h2:has(+.kq-gs-ipucu){padding-bottom:var(--s1)}
   .kq-ayrinti{display:grid;grid-template:auto auto 1fr / minmax(0,1fr) var(--tm-panel);align-items:stretch;gap:0;border-top:1px solid var(--line);overflow:auto;container-type:size;scrollbar-width:thin}
   .kq-ayrinti>.kq-onizleme-kap{grid-area:1 / 1 / span 3;position:sticky;top:0;align-content:start;box-sizing:border-box;height:100cqh;padding:var(--s2) var(--s6) var(--s6);overflow:auto}
