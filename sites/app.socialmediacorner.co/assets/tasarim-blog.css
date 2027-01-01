@@ -90,7 +90,7 @@ body:not([data-kip=kompakt]) #icerik .bl-ornek-cip:not([hidden]){display:flex;fl
   #icerik #d-bos:not([hidden]){box-sizing:border-box;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);height:100%}
   #icerik .tb-ornek-ust{height:60px;padding:0 var(--s6)}
   #icerik .tb-sahne{min-height:0;padding:0 var(--s6);overflow:clip}
-  #icerik .tb-kagit{height:100%;border-bottom:0;-webkit-mask-image:linear-gradient(black calc(100% - 96px),transparent);mask-image:linear-gradient(black calc(100% - 96px),transparent);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0;overflow:clip}
+  #icerik .tb-kagit{height:100%;border-bottom:0;-webkit-mask-image:linear-gradient(currentColor calc(100% - 96px),transparent);mask-image:linear-gradient(currentColor calc(100% - 96px),transparent);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0;overflow:clip}
   #icerik .tb-alt{min-height:48px;padding:var(--s2) var(--s6);border-top:1px solid var(--line);background:var(--surface)}
   /* form paneli */
   body:not([data-kip=kompakt]) #icerik #form{grid-area:1/2;position:static;box-sizing:border-box;width:auto;max-width:none;height:100%;max-height:none;min-height:0;margin:0;padding:var(--s2) var(--s5) 0;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--surface);overflow-y:auto;overscroll-behavior:contain;scroll-padding-bottom:calc(var(--gonder-h,0px) + 72px)}
@@ -143,7 +143,7 @@ body:not([data-kip=kompakt]) #icerik .bl-ornek-cip:not([hidden]){display:flex;fl
   #icerik :is(.tb-ornek-ust,.tb-sahne){box-sizing:border-box;width:100%;max-width:640px;margin-inline:auto}
   #icerik .tb-ornek-ust{min-height:28px;margin-bottom:var(--s2)}
   #icerik .tb-sahne{height:132px;overflow:clip}
-  #icerik .tb-kagit{height:100%;padding:var(--s4) var(--s4) 0;border-bottom:0;-webkit-mask-image:linear-gradient(black 60%,transparent);mask-image:linear-gradient(black 60%,transparent);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0;overflow:clip}
+  #icerik .tb-kagit{height:100%;padding:var(--s4) var(--s4) 0;border-bottom:0;-webkit-mask-image:linear-gradient(currentColor 60%,transparent);mask-image:linear-gradient(currentColor 60%,transparent);border-radius:var(--ck-r-md) var(--ck-r-md) 0 0;overflow:clip}
   #icerik .tb-kagit h3{font-size:1.25rem;line-height:1.2} /* lint-izin: kısa kesit */
   #icerik .tb-kagit .tb-spot{margin:var(--s2) 0 var(--s4);font-size:.875rem;line-height:1.5} /* lint-izin: kısa kesit */
   #icerik .tb-alt{min-height:44px;margin:0 calc(0px - var(--st-kenar));padding:0 calc(max(0px,50% - 320px) + var(--st-kenar));background:var(--surface);border-top:1px solid var(--line)} /* lint-izin: 640 px sütunu ortalar */

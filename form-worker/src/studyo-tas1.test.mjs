@@ -32,7 +32,9 @@ test("tas1 varsayılan palet yalnız örnekte ve yeni kinetik videoda krem", () 
   assert.ok(JS.includes("palette:VID?'krem'"));
 });
 test("tas1 dosya sınırı: --ts-* tanımı yalnız ortak sahne css'inde; ortak js form, taslak, hak ve ağa dokunmaz; HTML dizesi ve amber yok", () => {
-  for (const f of readdirSync(new URL("assets/", KOK)).filter((x) => x.endsWith(".css") && !["tasarim-sahne.css", "studyo-gorsel.css"].includes(x))) assert.ok(!/--ts-[a-z]+:/.test(oku("assets/" + f)), f);
+  for (const f of readdirSync(new URL("assets/", KOK)).filter((x) => x.endsWith(".css") && !["tasarim-sahne.css", "tasarim-yuzey.css", "studyo-gorsel.css"].includes(x))) assert.ok(!/--ts-[a-z]+:/.test(oku("assets/" + f)), f);
+  /* tas2-blog: tasarim-yuzey.css metin yüzeylerinin ortak sahnesi, kendi ölçülerini verir; iki ortak dosya aynı sayfaya bağlanmaz (belirteçler çakışmaz) */
+  for (const d of ["", "en/"]) for (const f of readdirSync(new URL(d || "./", KOK)).filter((x) => x.endsWith(".html"))) { const h = oku(d + f); assert.ok(!(h.includes("tasarim-sahne.css") && h.includes("tasarim-yuzey.css")), d + f); }
   /* tas2: Görsel yalnız kendi zemin tonlarını verir; ölçüler (panel, başlık, satır…) ortak dosyada kalır */
   assert.deepEqual([...oku("assets/studyo-gorsel.css").matchAll(/--ts-([a-z-]+):/g)].map((m) => m[1]), ["zemin", "iz", "isk", "golge"]);
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|innerHTML|insertAdjacentHTML|outerHTML|\.submit\(/.test(JS));
