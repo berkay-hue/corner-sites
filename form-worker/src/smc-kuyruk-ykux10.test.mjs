@@ -204,7 +204,8 @@ test("1a ilk açılış (liste): araç çubuğu önde (sekmeler, düğme yerinde
     assert.equal(y.getAttribute("data-kq-yuk"), "liste"); assert.equal(y.getAttribute("tabindex"), "-1");
     assert.equal(y.getAttribute("role"), "group"); assert.equal(y.getAttribute("aria-label"), en ? "Loading" : "Yükleniyor", "inceleme 2: odak düşerse kabın adı var");
     assert.equal(y.children[0].getAttribute("aria-hidden"), "true", "iskelet okunmaz");
-    assert.equal(y.querySelectorAll(".kq-gun-baslik").length, 1); assert.equal(y.querySelectorAll(".kq-isk-satir").length, 4);
+    // tas2-kuyruk: iskelet yeni kuruluşta; sahnede sıradaki kartı + 3 satır, panelde 2 satır
+    assert.equal(y.querySelectorAll(".tq-sahne .tq-isk-kart").length, 1); assert.equal(y.querySelectorAll(".tq-sahne .kq-isk-satir").length, 3); assert.equal(y.querySelectorAll(".tq-panel .kq-isk-satir").length, 2);
     assert.ok(y.querySelectorAll(".kq-isk-satir").every((s) => s.children.length === 4 && s.children.every((c) => c.classList.contains("ck-iskelet"))));
     assert.equal(y.textContent, "", "görünür metin yok");
     assert.equal(k.kok.querySelectorAll(".bildirim").length, 0);
@@ -427,9 +428,9 @@ test("5 HTML: statik iskelet (TR + EN; liste biçimi, satır içi stil yok, gör
     assert.ok(kokH.includes('<p class="sr" data-boot>' + m.sr + "</p>"));
     assert.ok(kokH.includes('<nav class="kq-sekmeler" aria-label="' + m.gor + '"><a class="kq-sekme" href="#liste">' + m.sekme[0] + '</a><a class="kq-sekme" href="#takvim">' + m.sekme[1] + "</a></nav>"));
     assert.equal((kokH.match(/data-boot/g) || []).length, 3, d + " üç boot öğesi");
-    assert.equal((kokH.match(/class="kq-isk-satir"/g) || []).length, 4);
-    assert.equal((kokH.match(/class="kq-gun-baslik"/g) || []).length, 1);
-    assert.ok(kokH.includes('<div class="kq-yuk-ic" aria-hidden="true">'));
+    assert.equal((kokH.match(/class="kq-isk-satir"/g) || []).length, 5);
+    assert.equal((kokH.match(/class="tq-kart tq-isk-kart"/g) || []).length, 1);
+    assert.ok(kokH.includes('<div class="kq-yuk-ic tq-iki" aria-hidden="true">'));
     assert.doesNotMatch(kokH, /style=|bildirim|id="kq-yukleniyor"/, d);
     assert.ok(h.includes('<noscript><div class="ck-uyari ck-uyari--uyari"><div class="ck-uyari__govde"><p class="ck-uyari__metin">'), d + " noscript kit uyarısı");
     const y = h.slice(h.indexOf('<section class="sheet kq-panel kq-yakinda"'), h.indexOf("</section>", h.indexOf('id="kq-yakinda"')));

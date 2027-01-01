@@ -357,7 +357,7 @@ test("3i motor: uçuştaki otomatik okumaya bağlanan Yenile meşgul görünür,
 });
 
 test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinler, CSS, ?v", () => {
-  assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 3, "liste, takvim, başlık");
+  assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 4, "liste, sıradaki kart (tas2-kuyruk), takvim, başlık");
   assert.equal((K.match(/durumRozet\(j, true\)/g) || []).length, 0, "ykux9: Bilgiler'de Durum satırı yok (durum eylem kartının başında)");
   assert.doesNotMatch(K, /\brozet\(j\.state\)|DURUM_ROZET/);
   assert.match(K, /document\.addEventListener\('visibilitychange', function \(\) \{ if \(gorunurMu\(\)\) tazeleDonus\(\); else tazeleUyut\(\); \}\);/);

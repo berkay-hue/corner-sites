@@ -14,6 +14,7 @@ import vm from "node:vm";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
+const TK = oku("assets/tasarim-kuyruk.css"); // tas2-kuyruk: yerleşim kuralları sayfanın kendi dosyasında
 const K = oku("assets/studyo-kuyruk.js"), KC = oku("assets/studyo-kuyruk.css");
 const SAYFA = { tr: oku("yayin-kuyrugu.html"), en: oku("en/publish-queue.html") };
 function kes(src, bas) {
@@ -398,9 +399,11 @@ test("3 düzen: kanal → metin → sağ sütun (Biçim, Medya türü, LinkedIn 
   assert.equal(sag.querySelector("#kq-gorsel").parentNode.querySelector(".kq-tur-grup"), null, "Medya türü bağlantı alanının içinde değil");
   const b = KC.slice(KC.indexOf("ykux13 (A-1.5)"), KC.indexOf("ykux13 (A-1.4)"));
   assert.match(b, /\.kq-form-sag\{display:grid;grid-template-columns:minmax\(0,1fr\);align-content:start;gap:var\(--s4\);min-width:0\}/);
-  assert.match(b, /\.kq-form>\.kq-metin-alan\{grid-column:1;align-self:start\}/);
-  assert.match(b, /\.kq-form>\.kq-form-sag\{grid-column:2\}/);
-  assert.match(b, /\.kq-kok \.kq-metin-alan #kq-metin\{min-height:13rem;max-height:60vh;field-sizing:content\}/);
+  // tas2-kuyruk: ≥1024'te metin sahnede kâğıt (kalan yükseklik), ayarlar panelde; dar ekranda içerik kadar uzar
+  assert.match(TK, /\.kq-form>\.kq-metin-alan\{grid-area:3 \/ 1 \/ span 3;/);
+  assert.match(TK, /\.kq-form>\.kq-form-sag\{grid-area:1 \/ 2 \/ span 3;/);
+  assert.match(TK, /\.kq-kok \.kq-metin-alan #kq-metin\{flex:1;min-height:8rem;max-height:none;field-sizing:fixed;resize:none\}/);
+  assert.match(KC, /\.kq-metin-kutu\{min-height:11rem;[^}]*resize:vertical/, "dar ekran: taban yükseklik + elle büyütme");
   assert.doesNotMatch(KC, /alan-k:has\(#kq-metin\)|kq-metin[^{]*\{[^}]*align-self:stretch|grid-row:2 \/ span/, "eski uzayan metin kutusu kuralları kalktı");
 });
 
