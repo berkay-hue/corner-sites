@@ -275,8 +275,10 @@ kart.appendChild(eylem);
 var cikti=el('div','not bl-yy-cikti');cikti.setAttribute('role','status');cikti.setAttribute('aria-live','polite');cikti.tabIndex=-1;kart.appendChild(cikti);
 
 /* byux2 (A5-2/G5-1): kart SEO kartından sonra, .bl-duzen'in ardında: sıra kâğıt › araçlar › SEO › Yayınla. .bl-duzen yoksa .bl-dok'tan sonra */
-var dz=ana.parentNode,dok=ana.querySelector('.bl-dok');
-if(dz&&dz.classList&&dz.classList.contains('bl-duzen')&&dz.parentNode)dz.parentNode.insertBefore(kart,dz.nextSibling);
+/* tas2-blog: kart ayar panelinin kayan gövdesinde, SEO bölümünün ardında. Gövde yoksa eski yer */
+var dz=ana.parentNode,dok=ana.querySelector('.bl-dok'),pk=d.querySelector('#d-sonuc .tb-kay');
+if(pk)pk.appendChild(kart);
+else if(dz&&dz.classList&&dz.classList.contains('bl-duzen')&&dz.parentNode)dz.parentNode.insertBefore(kart,dz.nextSibling);
 else if(dok&&dok.parentNode===ana)ana.insertBefore(kart,dok.nextSibling);else ana.appendChild(kart);
 /* byux9: sekmeler ve Değiştir kitle bağlanır (bagli() iki kez bağlamaz; kitin DOMContentLoaded taraması da aynı öğeleri atlar).
    Kit yoksa Değiştir yalın aç/kapa (aria-expanded) olarak çalışır */

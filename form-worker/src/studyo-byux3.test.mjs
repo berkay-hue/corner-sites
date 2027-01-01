@@ -151,7 +151,8 @@ test("a2) rozet: #bl-bilgi'den ayrı düğme (ardında), 'N yer doğrulanmalı' 
     const b = kurB({ en }); b.cfg().goster(TASLAK(en), { topic: "x" }, { geri: true });
     const r = b.$("#bl-isaret-rozet"), bi = b.$("#bl-bilgi");
     assert.equal(r.tagName, "BUTTON"); assert.equal(r.type, "button"); assert.equal(r.hidden, false);
-    assert.equal(bi.nextSibling, r, "meta satırının ardında, ayrı öğe"); assert.ok(!bi.contains(r));
+    /* tas2-blog: <1024'te rozet satırın altına iner; Tab sırası görünene uysun diye başlık satırının DOM'da son öğesi */
+    assert.equal(r.parentNode, bi.parentNode, "meta ile aynı başlık satırında, ayrı öğe"); assert.equal(r.nextSibling || null, null, "satırın sonunda (bilgiden sonra)"); assert.ok(!bi.contains(r));
     assert.equal(r.className, "btn btn-kucuk ck-rozet ck-rozet--uyari bl-isaret-rozet");
     assert.equal(r.querySelector(".bl-isaret-sayi").textContent, en ? "3 places to verify" : "3 yer doğrulanmalı");
     assert.equal(r.querySelector("span.sr").textContent, en ? ": go to the first one" : ": ilk yere git");
@@ -339,6 +340,7 @@ test("b6) kaynak: onay yalnız publish dalında (taslak ve işaretsiz planlı so
 });
 
 /* ---------- c) studyo-blog.css ---------- */
+const TB = oku("assets/tasarim-blog.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const SBy = yorumsuz(SB);
 const kural = (sec) => { const i = SBy.indexOf(sec + "{"); assert.ok(i >= 0, "kural yok: " + sec); return SBy.slice(i + sec.length + 1, SBy.indexOf("}", i)); };
 test("c1) işaret: --warn-soft zemin + --warn-on-soft metin, odak halkası rozetle gelince (data-git) her zaman, fareyle tıklayınca yok; fc'de Mark/MarkText", () => {
@@ -350,12 +352,12 @@ test("c1) işaret: --warn-soft zemin + --warn-on-soft metin, odak halkası rozet
   assert.ok(fc.includes(".bl-sayfa .st-sonuc-ust .bl-isaret-rozet{border-color:ButtonText;color:ButtonText}"));
 });
 
-test("c2) rozet: hedef --kontrol (dar ekranda 44), uyarı tonu, hap; geniş kapta (≥976) meta satırında, daha darda kendi satırında", () => {
+test("c2) rozet: hedef --kontrol (dar ekranda 44), uyarı tonu, hap; <1024 kendi satırında; ≥1024 panelde yok (aynı uyarı listenin ilk satırında, düğmesiyle)", () => {
   assert.match(kural(".bl-sayfa .st-sonuc-ust .bl-isaret-rozet"), /^order:2;min-height:var\(--kontrol\);.*border-radius:var\(--ck-r-full\);background:var\(--warn-soft\);color:var\(--warn-on-soft\)/);
-  assert.equal(kural(".bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after"), 'content:"";order:1;flex-basis:100%');
-  const g0 = SBy.indexOf("@container kr (min-width:976px){"), genis = SBy.slice(g0, SBy.indexOf("\n}", g0));
-  assert.ok(g0 > 0 && SBy.indexOf("@container kr (min-width:976px){", g0 + 1) < 0, "tek ≥976 bloğu");
-  assert.ok(genis.includes(".bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:0}") && genis.includes(".bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:none}"));
+  // tas2-blog: ≥1024'te liste panelde hep görünür ve uyarılar başta; rozet aynı uyarıyı ikinci kez söylerdi. ≥976 kap bloğu ve satır kırıcı ::after kalktı
+  assert.ok(TB.includes("#icerik .tb-bas .bl-isaret-rozet{display:none}"));
+  assert.ok(TB.indexOf("#icerik .tb-bas .bl-isaret-rozet{display:none}") > TB.indexOf("@media screen and (min-width:1024px){") && TB.indexOf("#icerik .tb-bas .bl-isaret-rozet{display:none}") < TB.indexOf("@media (max-width:1023px){"), "yalnız ≥1024");
+  assert.ok(!SBy.includes("@container kr (min-width:976px)") && !/st-sonuc-ust:has\([^{]*::after/.test(SBy));
   const i = SBy.indexOf("@media (max-width:768px){"), dar = SBy.slice(i, SBy.indexOf("@media (prefers-reduced-motion", i));
   assert.ok(dar.includes(".bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:2;min-height:44px}"));
 });
@@ -377,14 +379,14 @@ test("d) ?v: studyo-blog.js f20 ve studyo-blog-yayin.js f10 (TR + EN, byux4), st
   for (const p of html) {
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|30)"|\/assets\/studyo-blog\.js\?v=f(1[0-9]|20)"|\/assets\/studyo-blog-yayin\.js\?v=f[1-9]"/, p);
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f56"/g) || []).length;
-    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f43"/g) || []).length;
-    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f22"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    bj += (h.match(/\/assets\/studyo-blog\.js\?v=f44"/g) || []).length;
+    yy += (h.match(/\/assets\/studyo-blog-yayin\.js\?v=f23"/g) || []).length;
   }
   assert.deepEqual([sb, bj, yy], [4, 2, 2]);
   for (const p of ["blog.html", "en/blog.html"]) {
     const h = oku(p);
-    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f43" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f22" defer></script>'), p);
+    assert.ok(h.includes('<script src="/assets/studyo-blog.js?v=f44" defer></script>') && h.includes('<script src="/assets/studyo-blog-yayin.js?v=f23" defer></script>'), p);
   }
   for (const s of [B, Y].map(yorumsuz)) assert.ok(!/innerHTML|insertAdjacentHTML|\.style\.(?!setProperty)|confirm\(/.test(s));
 });

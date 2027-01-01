@@ -32,9 +32,11 @@
 <link rel="stylesheet" href="/assets/boot.css?v=f5">
 <link rel="stylesheet" href="/assets/studyo.css?v=f62">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/studyo-blog.css?v=f56">
+<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">
+<link rel="stylesheet" href="/assets/tasarim-yuzey.css?v=f1">
+<link rel="stylesheet" href="/assets/tasarim-blog.css?v=f1">
 </head>
-<body data-studyo="blog">
+<body data-studyo="blog" data-masa="blog">
 <script src="/assets/panel.js?v=f30" async></script>
 <div class="pn-acilis" role="status" aria-live="polite" aria-busy="true"><div class="pn-acilis-d"><p class="pn-acilis-m">Social Media Corner</p><p class="pn-acilis-s"><span class="pn-acilis-don" aria-hidden="true"></span>Panel açılıyor</p></div></div>
 <a class="atla" href="#icerik">İçeriğe geç</a>
@@ -58,106 +60,30 @@
     <div class="st-grup" data-grup="marka" role="group" aria-labelledby="ray-g-marka"><p class="st-grup-ad" id="ray-g-marka">Marka</p><a class="st-link" href="/hesap/kurulum" data-ipucu="Marka sesi" aria-label="Marka sesi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="st-link-ad ck-yan__metin">Marka sesi</span></a><a class="st-link" href="/hesap/baglantilar" data-ipucu="Bağlı hesaplar" aria-label="Bağlı hesaplar"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span class="st-link-ad ck-yan__metin">Bağlı hesaplar</span></a><a class="st-link" href="/kutuphane" hidden data-kutuphane data-ipucu="Kütüphane" aria-label="Kütüphane"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m15 5.2 3.7-1 3 14.6-3.7 1z"/></svg><span class="st-link-ad ck-yan__metin">Kütüphane</span></a></div>
   </nav>
   <main class="st-icerik bl-sayfa" id="icerik" tabindex="-1" aria-labelledby="h-blog">
-    <div class="st-bas"><div><h1 id="h-blog" tabindex="-1">Blog yazısı</h1><p>Konunu yaz; başlığı, metası ve ara başlıklarıyla taslak çıksın.</p></div></div>
+    <div class="st-bas tm-bas"><div><h1 id="h-blog" tabindex="-1">Blog yazısı</h1><p>Konunu yaz; başlığı, metası ve ara başlıklarıyla taslak çıksın.</p></div></div>
     <noscript><p class="not not-uyari">Bu araç JavaScript ile çalışır.</p></noscript>
     <div class="st-izgara">
-      <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
-        <div class="st-alan">
-          <label class="st-etiket" for="konu">Yazının konusu <span class="zor">(zorunlu)</span></label>
-          <textarea class="st-girdi st-konu" id="konu" name="topic" maxlength="350" rows="4" required placeholder="Örn. Küçük işletmeler için e-posta bülteni nasıl başlatılır" aria-describedby="konu-sayac konu-hata"></textarea>
-          <div class="st-alt"><p class="ipucu">Okuru ve ana fikri yaz.</p><span class="sayac" id="konu-sayac">0 / 300</span></div>
-          <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
-          <p class="not" id="aktarim-not" hidden></p>
-          <div class="bl-ornek-cip" role="group" aria-labelledby="bl-ornek-ad"><span class="bl-ornek-ad" id="bl-ornek-ad">Bir örnekle dene</span><button type="button" class="st-ornek" data-konu="Kafe sahipleri için sadakat programı kurma rehberi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Kafe sadakat programı</span></button><button type="button" class="st-ornek" data-konu="Yazılım ekiplerinde kod incelemesini hızlandırmanın yolları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Kod incelemesini hızlandırma</span></button><button type="button" class="st-ornek" data-konu="Emlak danışmanları için Instagram’da ilan fotoğrafı ipuçları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Emlak ilan fotoğrafları</span></button></div>
-        </div>
-        <div class="st-alan">
-          <label class="st-etiket" for="anahtar">Anahtar sözcük <span class="zor">(isteğe bağlı)</span></label>
-          <input class="st-girdi" type="text" id="anahtar" name="keyword" maxlength="60" autocomplete="off" placeholder="Örn. e-posta bülteni" aria-describedby="anahtar-ipucu anahtar-sayac">
-          <div class="st-alt"><p class="ipucu" id="anahtar-ipucu">Yazıya yerleşir; SEO kontrolünde görürsün.</p><span class="sayac" id="anahtar-sayac">0 / 60</span></div>
-        </div>
-        <fieldset class="cipler">
-          <legend class="st-etiket">Uzunluk <span class="zor">(kelime)</span></legend>
-          <div class="cip-sira st-bolum">
-            <span class="cip"><input type="radio" name="length" id="u-short" value="short"><label for="u-short">Kısa<small>450–600</small></label></span>
-            <span class="cip"><input type="radio" name="length" id="u-medium" value="medium" checked><label for="u-medium">Orta<small>800–1050</small></label></span>
-            <span class="cip"><input type="radio" name="length" id="u-long" value="long"><label for="u-long">Uzun<small>1250–1600</small></label></span>
-          </div>
-        </fieldset>
-        <fieldset class="cipler st-gorsel" id="gorsel-secim" data-durum="bekle" aria-describedby="gorsel-not">
-          <legend class="st-etiket">Blog görselleri</legend>
-          <div class="cip-sira st-bolum">
-            <span class="cip"><input type="radio" name="gorsel" id="g-yok" value="yok" checked><label for="g-yok">Görselsiz<small>yalnız metin</small></label></span>
-            <span class="cip"><input type="radio" name="gorsel" id="g-stok" value="stok" aria-disabled="true" aria-describedby="gorsel-not"><label for="g-stok"><span class="st-gorsel-ad"><svg class="ikon st-gorsel-kilit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2"/></svg>Görselli</span><small>kapak + bölümler · Pexels</small></label></span>
-          </div>
-          <p class="ipucu st-gorsel-not" id="gorsel-not">Plan bilgisi alınıyor…</p>
-        </fieldset>
-        <details class="st-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sektör ve ton<span class="st-ozet" data-ozet="sector,tone"></span></summary>
-          <div class="st-acilir-ic">
-            <fieldset class="cipler">
-              <legend class="st-etiket">Sektör</legend>
-              <div class="cip-sira">
-                <span class="cip"><input type="radio" name="sector" id="s-genel" value="Genel" checked><label for="s-genel">Genel</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-eticaret" value="E-ticaret"><label for="s-eticaret">E-ticaret</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-yazilim" value="Yazılım"><label for="s-yazilim">Yazılım</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-danisman" value="Danışmanlık"><label for="s-danisman">Danışmanlık</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-egitim" value="Eğitim"><label for="s-egitim">Eğitim</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-saglik" value="Sağlık"><label for="s-saglik">Sağlık</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-emlak" value="Gayrimenkul"><label for="s-emlak">Gayrimenkul</label></span>
-                <span class="cip"><input type="radio" name="sector" id="s-uretim" value="Üretim"><label for="s-uretim">Üretim</label></span>
-              </div>
-            </fieldset>
-            <fieldset class="cipler">
-              <legend class="st-etiket">Ton</legend>
-              <div class="cip-sira">
-                <span class="cip"><input type="radio" name="tone" id="t-samimi" value="samimi" checked><label for="t-samimi">Samimi</label></span>
-                <span class="cip"><input type="radio" name="tone" id="t-profesyonel" value="profesyonel"><label for="t-profesyonel">Profesyonel</label></span>
-                <span class="cip"><input type="radio" name="tone" id="t-ogretici" value="ogretici"><label for="t-ogretici">Öğretici</label></span>
-                <span class="cip"><input type="radio" name="tone" id="t-cesur" value="cesur"><label for="t-cesur">Cesur</label></span>
-              </div>
-            </fieldset>
-            <div class="st-alan">
-              <label class="st-etiket" for="hedef">Okuru neye yönlendirelim? <span class="zor">(isteğe bağlı)</span></label>
-              <input class="st-girdi" type="text" id="hedef" name="goal" maxlength="300" placeholder="Örn. ücretsiz demo talebi" aria-describedby="hedef-sayac hedef-hata">
-              <div class="st-alt"><span></span><span class="sayac" id="hedef-sayac">0 / 300</span></div>
-              <p class="alan-hata" id="hedef-hata" role="alert" hidden></p>
-            </div>
-          </div>
-        </details>
-        <details class="st-acilir" id="stil-acilir">
-          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Örnek metinden yaz<span class="st-ozet" id="stil-ozet"></span></summary>
-          <div class="st-acilir-ic">
-            <p class="st-ornek-acik">Beğendiğin bir yazıyı ya da kendi eski gönderini yapıştır; taslağı aynı üslup, cümle uzunluğu ve yapıyla yazalım. İçeriği kopyalanmaz.</p>
-            <div class="st-alan">
-              <label class="st-etiket" for="stil">Örnek metin <span class="zor">(isteğe bağlı)</span></label>
-              <textarea class="st-girdi" id="stil" name="style" maxlength="3000" rows="6" aria-describedby="stil-sayac stil-hata"></textarea>
-              <div class="st-alt"><span></span><span class="sayac" id="stil-sayac">0 / 3000</span></div>
-              <p class="alan-hata" id="stil-hata" role="alert" hidden></p>
-            </div>
-          </div>
-        </details>
-        <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Marka sesi</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">Yok</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Tarayıcı profili:</span> <span class="ses-ad" id="ses-ad">yok</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Düzenle</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
-        <div class="sr" aria-hidden="true"><label>Bu alanı boş bırak <input type="text" name="website" aria-label="Bu alanı boş bırak" tabindex="-1" autocomplete="off"></label></div>
-        <p class="st-kvkk">Konu metnin taslak için yapay zekâ sağlayıcısına (ABD) iletilir; taslak, konusuyla birlikte hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>
-        <div class="st-gonder">
-          <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Blog yazısı yaz</span><span class="st-bedel">1 hak</span></button>
-          <div id="turnstile"></div>
-          <p class="not" id="form-not" role="alert"></p>
-        </div>
-      </form>
       <div class="st-onizle" aria-label="Önizleme">
         <div class="st-yuzey st-durum-k bl-bos" id="d-bos">
-          <div class="bl-bos-kagit">
-            <div class="bl-bos-ust"><span class="st-simge"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="bl-bos-yazi"><h2>Blog taslağın burada görünecek</h2><p class="bl-bos-alt">Yazın bu kâğıtta okuma görünümünde açılır.</p><p class="bl-bos-kota" hidden>Plan bilgisi gelince yazabilirsin.</p></div></div>
-            <ul class="bl-bos-ne" aria-label="Taslakla birlikte gelenler"><li><b>Başlık ve meta açıklama</b><span>uzunluk ölçeriyle</span></li><li><b>Google önizlemesi</b><span>yaklaşık görünüm</span></li><li><b>Sitene gönder</b><span>bağlı siteye taslak ya da yayın; Markdown ve HTML de hazır</span></li></ul>
-            <div class="st-ornekler">
-              <p class="st-ornekler-ad">Bir örnekle dene</p>
-              <button type="button" class="st-ornek" data-konu="Kafe sahipleri için sadakat programı kurma rehberi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Kafe sahipleri için sadakat programı kurma rehberi</span></button>
-              <button type="button" class="st-ornek" data-konu="Yazılım ekiplerinde kod incelemesini hızlandırmanın yolları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Yazılım ekiplerinde kod incelemesini hızlandırmanın yolları</span></button>
-              <button type="button" class="st-ornek" data-konu="Emlak danışmanları için Instagram’da ilan fotoğrafı ipuçları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Emlak danışmanları için Instagram’da ilan fotoğrafı ipuçları</span></button>
-            </div>
-          </div>
-          <p class="bl-bos-oto">Her hafta kendiliğinden yazılsın mı? <a href="/blog-otomatik">Otomatik blog</a></p>
+          <div class="tb-ornek-ust"><span class="tm-etiket">Örnek</span><h2>Blog taslağın burada görünecek</h2><p class="bl-bos-alt">Yazın bu kâğıtta okuma görünümünde açılır.</p><p class="bl-bos-kota" hidden>Plan bilgisi gelince yazabilirsin.</p></div>
+          <div class="tb-sahne"><div class="tb-kagit" role="img" aria-label="Örnek blog yazısı: Ofiste kahve düzeni nasıl kurulur">
+            <h3>Ofiste kahve düzeni nasıl kurulur?</h3>
+            <p class="tb-spot">Kaç kişiye kahve yapılacağını, hangi ekipmanın yeteceğini ve temizliği kimin üstleneceğini baştan belirle.</p>
+            <p>Ofiste kahve çoğu zaman kendiliğinden gelişen bir konudur. Biri makineyi getirir, bir başkası çekirdek alır, temizlik ise kimsenin üstüne kalmaz.</p>
+            <p>Birkaç ay sonra herkes aynı şeyden yakınır: kahve ya bitmiştir ya da içilmeyecek kadar kötüdür. Bu dağınıklığı birkaç basit karar çözer.</p>
+            <h4>Önce ihtiyacı ölç</h4>
+            <p>Bir hafta boyunca günde kaç fincan içildiğini not et. Bu sayı hem makineyi hem de aylık çekirdek miktarını belirler.</p>
+            <p>Misafirleri de say. Toplantı günlerinde tüketim iki katına çıkıyorsa siparişi o günlere göre ver.</p>
+            <h4>Ekipmanı ekibe göre seç</h4>
+            <p>Küçük ekiplerde filtre makinesi yeter. Kalabalık ofislerde sırada bekleme süresi, kahvenin tadından önce konuşulmaya başlar.</p>
+            <p>Seçtiğin makinenin temizliği on dakikadan uzun sürüyorsa birkaç hafta sonra kimse temizlemez.</p>
+            <h4>Temizliği sahipsiz bırakma</h4>
+            <p>Haftalık kısa bir nöbet listesi, pahalı bir bakım sözleşmesinden daha çok işe yarar. Listeyi makinenin yanına as.</p>
+            <h4>Çekirdeği düzenli al</h4>
+            <p>Aynı gün, aynı miktar sipariş ver. Açılan paketi kapalı bir kapta tut; iki haftada bitecek kadarını al.</p>
+            <p>Ekibe ayda bir kez ne içmek istediğini sor. Düzen böyle kendi kendine yürür.</p>
+          </div></div>
+          <div class="tb-alt"><ul class="bl-bos-ne" aria-label="Taslakla birlikte gelenler"><li><b>Başlık ve meta açıklama</b><span>uzunluk ölçeriyle</span></li><li><b>Google önizlemesi</b><span>yaklaşık görünüm</span></li><li><b>Sitene gönder</b><span>bağlı siteye taslak ya da yayın; Markdown ve HTML de hazır</span></li></ul><p class="bl-bos-oto">Her hafta kendiliğinden yazılsın mı? <a href="/blog-otomatik">Otomatik blog</a></p></div>
         </div>
         <div class="st-yuzey st-yuk" id="d-yuk" hidden>
           <div class="st-yuk-ust"><span class="st-cark" aria-hidden="true"></span><p id="yuk-metin" role="status">Konunu okuyoruz…</p><button type="button" class="btn btn-cizgi btn-kucuk" id="yuk-vazgec">Vazgeç</button></div>
@@ -166,12 +92,31 @@
           <div class="bl-isk isk-kart" aria-hidden="true"><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat o"></span><span class="isk isk-sat k"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div><div class="isk-satir"><div><span class="isk isk-bas"></span><span class="isk isk-sat"></span><span class="isk isk-sat o"></span></div></div></div>
         </div>
         <div class="st-sonuc" id="d-sonuc" hidden>
-          <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Blog taslağın</h2><p class="bl-bilgi" id="bl-bilgi"></p><button type="button" class="btn btn-cizgi btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni taslak</span></button></div>
-          <p class="ck-meta bl-govde-not" id="bl-govde-not" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span id="bl-govde-not-m">Düzenlemen bu tarayıcıda; Geçmiş’teki kopya ilk hâli.</span><button type="button" class="btn btn-metin btn-kucuk bl-govde-ilk" id="bl-govde-ilk"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>İlk hâline dön</span></button></p>
-          <nav class="bl-adim" id="bl-adim" aria-label="Taslak adımları"><ol class="bl-adim-liste"><li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-okur" data-adim="okur"><span class="bl-adim-no" aria-hidden="true">1</span><span>Oku ve düzenle</span></a></li><li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-seo" data-adim="seo"><span class="bl-adim-no" aria-hidden="true">2</span><span>SEO</span></a></li><li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-yayin" data-adim="yayin"><span class="bl-adim-no" aria-hidden="true">3</span><span>Yayınla</span></a></li></ol></nav>
           <div class="bl-duzen">
             <div class="bl-ana">
               <div class="bl-kagit" id="bl-kagit"><div class="ck-sekmeler bl-gorunum" id="bl-gorunum"><div class="ck-sekmeler__liste" role="tablist" aria-label="Yazının görünümü"><button type="button" class="ck-sekme" role="tab" id="bl-sekme-onizle" aria-controls="bl-p-onizle" aria-selected="true">Önizleme</button><button type="button" class="ck-sekme" role="tab" id="bl-sekme-md" aria-controls="bl-p-md" aria-selected="false" tabindex="-1">Markdown</button></div></div><div class="ck-sekme-panel bl-panel" id="bl-p-onizle" role="tabpanel" aria-labelledby="bl-sekme-onizle"><article class="bl-okur" id="bl-okur" data-sabit><div class="bl-makale" id="bl-makale"></div></article></div><div class="ck-sekme-panel bl-panel bl-md" id="bl-p-md" role="tabpanel" aria-labelledby="bl-sekme-md" tabindex="-1" hidden><label class="sr" for="bl-md-girdi">Yazının metni (Markdown)</label><textarea class="st-girdi bl-md-girdi" id="bl-md-girdi" rows="16" maxlength="16000" spellcheck="true" autocapitalize="sentences" aria-describedby="bl-md-ipucu bl-md-not"></textarea><div class="bl-md-alt"><p class="ipucu" id="bl-md-ipucu">## ara başlık · ### alt başlık · **kalın** · - madde. Başlık ve meta açıklama SEO kontrolünde.<span id="bl-md-gorsel" hidden> Bölüm görselleri ara başlık sırasına göre yerleşir.</span></p><span class="sayac bl-md-sayac" id="bl-md-sayac" hidden></span></div><p class="not not-uyari bl-md-not" id="bl-md-not" hidden></p></div></div>
+            </div>
+            <div class="tb-panel">
+              <div class="tb-kay" id="tb-kay">
+                <div class="tb-bas" id="tb-bas">
+                  <div class="st-sonuc-ust"><h2 id="sonuc-baslik" tabindex="-1">Blog taslağın</h2><p class="tm-cevap tb-hazir" id="tb-hazir"></p><p class="bl-bilgi" id="bl-bilgi"></p><button type="button" class="btn btn-cizgi btn-kucuk" id="yeni-taslak"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>Yeni taslak</span></button></div>
+                  <p class="ck-meta bl-govde-not" id="bl-govde-not" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span id="bl-govde-not-m">Düzenlemen bu tarayıcıda; Geçmiş’teki kopya ilk hâli.</span><button type="button" class="btn btn-metin btn-kucuk bl-govde-ilk" id="bl-govde-ilk"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>İlk hâline dön</span></button></p>
+                  <nav class="bl-adim" id="bl-adim" aria-label="Taslak adımları"><ol class="bl-adim-liste"><li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-okur" data-adim="okur"><span class="bl-adim-no" aria-hidden="true">1</span><span>Oku ve düzenle</span></a></li><li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-seo" data-adim="seo"><span class="bl-adim-no" aria-hidden="true">2</span><span>SEO</span></a></li><li><a class="btn btn-hafif btn-kucuk bl-adim-a" href="#bl-yayin" data-adim="yayin"><span class="bl-adim-no" aria-hidden="true">3</span><span>Yayınla</span></a></li></ol></nav>
+                </div>
+                <aside class="bl-yan" id="bl-seo" aria-labelledby="bl-snip-ad">
+                    <section class="bl-snip">
+                      <div class="bl-kontrol" id="bl-kontrol" role="group" aria-labelledby="bl-kontrol-ozet"><p class="bl-kontrol-ozet" id="bl-kontrol-ozet"></p><ul class="bl-kontrol-liste" id="bl-kontrol-liste"></ul></div>
+                      <div class="bl-snip-ad"><b id="bl-snip-ad">SEO kontrolü</b><small>Google önizlemesi: yaklaşık görünüm; Google metni kısaltabilir.</small></div>
+                      <div class="bl-snip-url"><i id="bl-snip-harf" aria-hidden="true"></i><span id="bl-snip-url"></span></div>
+                      <p class="bl-snip-baslik" id="bl-snip-baslik"></p>
+                      <p class="bl-snip-meta" id="bl-snip-meta"></p>
+                      <div class="bl-olcer">
+                        <div class="bl-olc" id="bl-olc-baslik"><div class="bl-olc-ust"><label for="bl-baslik-girdi">Başlık</label><span class="bl-olc-sayi" id="bl-baslik-sayi"></span></div><textarea class="st-girdi bl-alan bl-alan-tek" id="bl-baslik-girdi" rows="1" maxlength="90" autocomplete="off" placeholder="Yazının başlığı" aria-describedby="bl-baslik-sayi bl-baslik-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-baslik-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-baslik-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Önerilen başlığa dön</span></button></div>
+                        <div class="bl-olc" id="bl-olc-meta"><div class="bl-olc-ust"><label for="bl-meta-girdi">Meta açıklama</label><span class="bl-olc-sayi" id="bl-meta-sayi"></span></div><textarea class="st-girdi bl-alan" id="bl-meta-girdi" rows="2" maxlength="160" placeholder="Arama sonucunda başlığın altında görünen 1–2 cümle" aria-describedby="bl-meta-sayi bl-meta-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-meta-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-meta-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Önerilen açıklamaya dön</span></button></div>
+                      </div>
+                    </section>
+                </aside>
+              </div>
               <div class="bl-dok">
                 <p class="st-cubuk-not not" id="cubuk-not" role="status"></p>
                 <div class="st-arac" role="group" aria-label="Yazı araçları">
@@ -182,19 +127,6 @@
                 <p class="not not-ok" id="kayit-not" role="status" hidden></p>
               </div>
             </div>
-            <aside class="bl-yan" id="bl-seo" aria-labelledby="bl-snip-ad">
-                <section class="bl-snip">
-                  <div class="bl-snip-ad"><b id="bl-snip-ad">SEO kontrolü</b><small>Google önizlemesi: yaklaşık görünüm; Google metni kısaltabilir.</small></div>
-                  <div class="bl-snip-url"><i id="bl-snip-harf" aria-hidden="true"></i><span id="bl-snip-url"></span></div>
-                  <p class="bl-snip-baslik" id="bl-snip-baslik"></p>
-                  <p class="bl-snip-meta" id="bl-snip-meta"></p>
-                  <div class="bl-olcer">
-                    <div class="bl-olc" id="bl-olc-baslik"><div class="bl-olc-ust"><label for="bl-baslik-girdi">Başlık</label><span class="bl-olc-sayi" id="bl-baslik-sayi"></span></div><textarea class="st-girdi bl-alan bl-alan-tek" id="bl-baslik-girdi" rows="1" maxlength="90" autocomplete="off" placeholder="Yazının başlığı" aria-describedby="bl-baslik-sayi bl-baslik-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-baslik-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-baslik-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Önerilen başlığa dön</span></button></div>
-                    <div class="bl-olc" id="bl-olc-meta"><div class="bl-olc-ust"><label for="bl-meta-girdi">Meta açıklama</label><span class="bl-olc-sayi" id="bl-meta-sayi"></span></div><textarea class="st-girdi bl-alan" id="bl-meta-girdi" rows="2" maxlength="160" placeholder="Arama sonucunda başlığın altında görünen 1–2 cümle" aria-describedby="bl-meta-sayi bl-meta-durum"></textarea><div class="bl-cubuk"><span></span></div><p class="bl-olc-durum" id="bl-meta-durum"></p><button type="button" class="btn btn-metin bl-oneri" id="bl-meta-oneri" hidden><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Önerilen açıklamaya dön</span></button></div>
-                  </div>
-                  <div class="bl-kontrol" id="bl-kontrol" role="group" aria-labelledby="bl-kontrol-ozet"><p class="bl-kontrol-ozet" id="bl-kontrol-ozet"></p><ul class="bl-kontrol-liste" id="bl-kontrol-liste"></ul></div>
-                </section>
-            </aside>
           </div>
         </div>
         <div class="st-yuzey st-durum-k" id="d-hata" hidden>
@@ -261,6 +193,90 @@
           </div>
         </div>
       </div>
+      <form class="st-yaz" id="form" method="post" data-sk-noform novalidate>
+        <div class="st-alan">
+          <label class="st-etiket" for="konu">Yazının konusu <span class="zor">(zorunlu)</span></label>
+          <textarea class="st-girdi st-konu" id="konu" name="topic" maxlength="350" rows="4" required placeholder="Örn. Küçük işletmeler için e-posta bülteni nasıl başlatılır" aria-describedby="konu-sayac konu-hata"></textarea>
+          <div class="st-alt"><p class="ipucu">Okuru ve ana fikri yaz.</p><span class="sayac" id="konu-sayac">0 / 300</span></div>
+          <p class="alan-hata" id="konu-hata" role="alert" hidden></p>
+          <p class="not" id="aktarim-not" hidden></p>
+          <div class="bl-ornek-cip" role="group" aria-labelledby="bl-ornek-ad"><span class="bl-ornek-ad" id="bl-ornek-ad">Bir örnekle dene</span><button type="button" class="st-ornek" data-konu="Kafe sahipleri için sadakat programı kurma rehberi"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Kafe sadakat programı</span></button><button type="button" class="st-ornek" data-konu="Yazılım ekiplerinde kod incelemesini hızlandırmanın yolları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Kod incelemesini hızlandırma</span></button><button type="button" class="st-ornek" data-konu="Emlak danışmanları için Instagram’da ilan fotoğrafı ipuçları"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Emlak ilan fotoğrafları</span></button></div>
+        </div>
+        <div class="st-alan">
+          <label class="st-etiket" for="anahtar">Anahtar sözcük <span class="zor">(isteğe bağlı)</span></label>
+          <input class="st-girdi" type="text" id="anahtar" name="keyword" maxlength="60" autocomplete="off" placeholder="Örn. e-posta bülteni" aria-describedby="anahtar-ipucu anahtar-sayac">
+          <div class="st-alt"><p class="ipucu" id="anahtar-ipucu">Yazıya yerleşir; SEO kontrolünde görürsün.</p><span class="sayac" id="anahtar-sayac">0 / 60</span></div>
+        </div>
+        <fieldset class="cipler">
+          <legend class="st-etiket">Uzunluk <span class="zor">(kelime)</span></legend>
+          <div class="cip-sira st-bolum">
+            <span class="cip"><input type="radio" name="length" id="u-short" value="short"><label for="u-short">Kısa<small>450–600</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-medium" value="medium" checked><label for="u-medium">Orta<small>800–1050</small></label></span>
+            <span class="cip"><input type="radio" name="length" id="u-long" value="long"><label for="u-long">Uzun<small>1250–1600</small></label></span>
+          </div>
+        </fieldset>
+        <fieldset class="cipler st-gorsel" id="gorsel-secim" data-durum="bekle" aria-describedby="gorsel-not">
+          <legend class="st-etiket">Blog görselleri</legend>
+          <div class="cip-sira st-bolum">
+            <span class="cip"><input type="radio" name="gorsel" id="g-yok" value="yok" checked><label for="g-yok">Görselsiz<small>yalnız metin</small></label></span>
+            <span class="cip"><input type="radio" name="gorsel" id="g-stok" value="stok" aria-disabled="true" aria-describedby="gorsel-not"><label for="g-stok"><span class="st-gorsel-ad"><svg class="ikon st-gorsel-kilit" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5zM12 15v2"/></svg>Görselli</span><small>kapak + bölümler · Pexels</small></label></span>
+          </div>
+          <p class="ipucu st-gorsel-not" id="gorsel-not">Plan bilgisi alınıyor…</p>
+        </fieldset>
+        <details class="st-acilir">
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Sektör ve ton<span class="st-ozet" data-ozet="sector"></span></summary>
+          <div class="st-acilir-ic">
+            <fieldset class="cipler">
+              <legend class="st-etiket">Sektör</legend>
+              <div class="cip-sira">
+                <span class="cip"><input type="radio" name="sector" id="s-genel" value="Genel" checked><label for="s-genel">Genel</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-eticaret" value="E-ticaret"><label for="s-eticaret">E-ticaret</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-yazilim" value="Yazılım"><label for="s-yazilim">Yazılım</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-danisman" value="Danışmanlık"><label for="s-danisman">Danışmanlık</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-egitim" value="Eğitim"><label for="s-egitim">Eğitim</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-saglik" value="Sağlık"><label for="s-saglik">Sağlık</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-emlak" value="Gayrimenkul"><label for="s-emlak">Gayrimenkul</label></span>
+                <span class="cip"><input type="radio" name="sector" id="s-uretim" value="Üretim"><label for="s-uretim">Üretim</label></span>
+              </div>
+            </fieldset>
+            <fieldset class="cipler">
+              <legend class="st-etiket">Ton</legend>
+              <div class="cip-sira">
+                <span class="cip"><input type="radio" name="tone" id="t-samimi" value="samimi" checked><label for="t-samimi">Samimi</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-profesyonel" value="profesyonel"><label for="t-profesyonel">Profesyonel</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-ogretici" value="ogretici"><label for="t-ogretici">Öğretici</label></span>
+                <span class="cip"><input type="radio" name="tone" id="t-cesur" value="cesur"><label for="t-cesur">Cesur</label></span>
+              </div>
+            </fieldset>
+            <div class="st-alan">
+              <label class="st-etiket" for="hedef">Okuru neye yönlendirelim? <span class="zor">(isteğe bağlı)</span></label>
+              <input class="st-girdi" type="text" id="hedef" name="goal" maxlength="300" placeholder="Örn. ücretsiz demo talebi" aria-describedby="hedef-sayac hedef-hata">
+              <div class="st-alt"><span></span><span class="sayac" id="hedef-sayac">0 / 300</span></div>
+              <p class="alan-hata" id="hedef-hata" role="alert" hidden></p>
+            </div>
+          </div>
+        </details>
+        <details class="st-acilir" id="stil-acilir">
+          <summary><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Örnek metinden yaz<span class="st-ozet" id="stil-ozet"></span></summary>
+          <div class="st-acilir-ic">
+            <p class="st-ornek-acik">Beğendiğin bir yazıyı ya da kendi eski gönderini yapıştır; taslağı aynı üslup, cümle uzunluğu ve yapıyla yazalım. İçeriği kopyalanmaz.</p>
+            <div class="st-alan">
+              <label class="st-etiket" for="stil">Örnek metin <span class="zor">(isteğe bağlı)</span></label>
+              <textarea class="st-girdi" id="stil" name="style" maxlength="3000" rows="6" aria-describedby="stil-sayac stil-hata"></textarea>
+              <div class="st-alt"><span></span><span class="sayac" id="stil-sayac">0 / 3000</span></div>
+              <p class="alan-hata" id="stil-hata" role="alert" hidden></p>
+            </div>
+          </div>
+        </details>
+        <div class="ses-satir" id="ses-satir"><div class="st-alan ses-secim"><label class="st-etiket" for="ses-sec">Marka sesi</label><span class="ck-secim"><select class="ck-girdi st-girdi" id="ses-sec" aria-describedby="ses-sec-ozet"><option value="yok:">Yok</option></select></span><span class="ses-sec-ozet" id="ses-sec-ozet" aria-live="polite"></span></div><p class="ses-durum" hidden><span id="ses-etiket">Tarayıcı profili:</span> <span class="ses-ad" id="ses-ad">yok</span> <span aria-hidden="true">·</span> <button type="button" class="btn btn-metin btn-kucuk" id="ses-ac" aria-haspopup="dialog" aria-describedby="ses-etiket ses-ad">Düzenle</button></p><p class="not" id="ses-not" role="status" hidden></p></div>
+        <div class="sr" aria-hidden="true"><label>Bu alanı boş bırak <input type="text" name="website" aria-label="Bu alanı boş bırak" tabindex="-1" autocomplete="off"></label></div>
+        <p class="st-kvkk">Konu metnin taslak için yapay zekâ sağlayıcısına (ABD) iletilir; taslak, konusuyla birlikte hesabındaki geçmişe kaydedilir ve 3 gün saklanır. Kişisel veri yazma. <a href="/kvkk">KVKK Aydınlatma Metni</a></p>
+        <div class="st-gonder">
+          <button type="submit" class="st-uret" id="uret"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Blog yazısı yaz</span><span class="st-bedel">1 hak</span></button>
+          <div id="turnstile"></div>
+          <p class="not" id="form-not" role="alert"></p>
+        </div>
+      </form>
     </div>
   </main>
 </div>
@@ -410,8 +426,9 @@
 <script src="/assets/studyo-kabuk.js?v=f82" defer></script>
 <script src="/assets/ust-hesap.js?v=f59" defer></script>
 <script src="/assets/studyo-motor.js?v=f12" defer></script>
-<script src="/assets/studyo-blog.js?v=f43" defer></script>
-<script src="/assets/studyo-blog-yayin.js?v=f22" defer></script>
+<script src="/assets/studyo-blog.js?v=f44" defer></script>
+<script src="/assets/studyo-blog-yayin.js?v=f23" defer></script>
+<script src="/assets/tasarim-blog.js?v=f1" defer></script>
 <div class="ckb-bosluk" aria-hidden="true" hidden></div><section class="ckb ckb-sekme" aria-label="Çerez bildirimi" data-ckb-statik><div class="ckb-ic"><p class="ckb-metin">Panel, tarayıcında yalnızca çalışması için gerekli bilgileri saklar; reklam ya da izleme çerezi kullanmaz. Ayrıntılar: <a href="/kvkk#cerez">Çerez Politikası</a>.</p><p class="ckb-simdi" hidden></p></div><div class="ckb-dugmeler"><button type="button" class="ckb-btn ckb-birincil" data-ck-perf-disla>Anladım</button></div></section>
 </body>
 </html>
