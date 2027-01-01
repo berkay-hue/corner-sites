@@ -1,7 +1,7 @@
 // node --test src/chatbot-ux-c17.test.mjs — Chatbot UX C17 Oluşturma sonrası adımlar ve Görünüm önizlemesi (cbux YOL §1 C17): yalnız
 // dosya okur, ağ/gerçek DOM yok. Her madde bir test: A-10/1 "Botun hazır — iki adım kaldı" kartı (bir kez, Cevaplar'ın üstünde; (1) boş
 // yerler yalnız n>0 → C15 süzgeci, (2) "Kodu sitene ekle" → C16 kartı + odak; "Sonra"; localStorage smc-cb-ilk-<id> try içinde; düğmeler
-// ikincil); B-6/1 mini önizleme test balonu ve hap sınıflarıyla, ≥1100'de yalnız konum/renk şeridi; B-6/2 renk metin girdisi (RENK_RE,
+// ikincil); B-6/1 mini önizleme test balonu ve hap sınıflarıyla, ≥1024'te yalnız konum/renk şeridi; B-6/2 renk metin girdisi (RENK_RE,
 // yapıştırma, mevcut hata alanı) + 6 hazır renk (aria-pressed, kontrast notu); değişmeyenler; ?v.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -305,19 +305,19 @@ test("B-6/1: mini önizleme Test et'in başlık/balon/hap sınıflarını kullan
   assert.ok(!JS.includes("cb-mini-bas"), "eski başlık sınıfı kalktı");
 });
 
-test("B-6/1 CSS: eski gri balon/başlık kuralları kalktı; mini gövde test günlüğüyle aynı zemin; ≥1100'de yalnız konum/renk şeridi + not", () => {
+test("B-6/1 CSS: eski gri balon/başlık kuralları kalktı; mini gövde test günlüğüyle aynı zemin; ≥1024'te yalnız konum/renk şeridi + not", () => {
   assert.doesNotMatch(KURAL, /\.cb-mini-panel \.cb-balon\{/);
   assert.doesNotMatch(KURAL, /\.cb-mini-bas\{/);
   assert.match(KURAL, /\.cb-mini-log\{display:flex;flex-direction:column;gap:var\(--s2\);padding:var\(--s3\);background:var\(--sunken\)\}/);
   assert.match(KURAL, /\.cb-tel-log\{display:flex;flex-direction:column;gap:var\(--s2\);[^}]*padding:var\(--s3\);[^}]*background:var\(--sunken\)\}/, "test günlüğü aynı değerler");
   assert.match(KURAL, /\.cb-mini-panel\{[^}]*pointer-events:none\}/);
-  const g = medya("(min-width:1100px)");
+  const g = medya("(min-width:1024px)"); // tas2-chatbot: yan önizleme eşiği 1100 → 1024
   assert.match(g, /\.cb-site-onizle \.cb-mini-panel\{display:none\}/);
   assert.match(g, /\.cb-onizle-genis\{display:block\}/);
   assert.match(g, /\.cb-site-onizle\{min-height:96px\}/);
   assert.match(KURAL, /\.cb-onizle-genis\{display:none;margin:0\}/);
   const kc = fonk("kanallarCiz");
-  assert.ok(kc.includes("T('Sohbet penceresinin tamamı sağdaki Test et önizlemesinde.','The full chat window is in the Test preview on the right.')"));
+  assert.ok(kc.includes("T('Sohbet penceresinin tamamı soldaki Test et önizlemesinde.','The full chat window is in the Test preview on the left.')")); // tas2-chatbot: önizleme sahnede, solda
   assert.ok(kc.includes("R.kanalOn=h('div',{class:'cb-site-onizle','aria-hidden':'true'});"), "önizleme ekran okuyucudan gizli kalır");
 });
 
@@ -543,8 +543,8 @@ test("değişmeyenler: web.gorunum alanları ve varsayılanlar, renkYazi, RENK_R
 
 test("?v: chatbot.css f48, chatbot.js f51, chatbot-paket.js p7 — TR + EN, eski yok", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f66" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f51"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f67" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     for (const [d, l] of [["chatbot.css", ["f45", "f46", "f47"]], ["chatbot.js", ["f48", "f49", "f50"]]]) for (const v of l) assert.ok(!h.includes(d + "?v=" + v), d + " " + v);
   }

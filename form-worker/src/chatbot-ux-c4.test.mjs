@@ -218,7 +218,8 @@ test("inceleme 4: geçersiz çip yazısı varken sekme değişmez (yazı sessizc
 });
 
 test("inceleme 9: ≥769'da 409 uyarısı yapışkan kartı uzattığında scroll-padding artar (C11 Y3: kartın ölçülen yüksekliği --cb-ust-h)", () => {
-  const genis = medya("(min-width:769px)");
+  // tas2-chatbot: ≥1024'te belge kaymaz, kontrol kartı sahnenin üst şeridi; yapışkan kart yalnız 769–1023'te
+  const genis = medya("(min-width:769px) and (max-width:1023px)");
   // C11: sabit 112/300 px yerine ResizeObserver'ın yazdığı gerçek kart yüksekliği; 409 uyarısı kartın içinde olduğu için kendiliğinden sayılır
   assert.match(genis, /html:has\(\.cb-ust\)\{scroll-padding-top:calc\(var\(--st-ust\) \+ var\(--s4\) \+ var\(--cb-ust-h,96px\) \+ var\(--s3\)\)\}/);
   assert.doesNotMatch(genis, /html:has\(\.cb-ust \.cb-cakisma\)/);
@@ -351,8 +352,8 @@ test("C3 notu: lead durumu değişince seçici disabled olmaz (odak body'ye dü�
 
 test("?v: chatbot.css f42 ve chatbot.js f45 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f66"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f51"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f67"'));
     assert.ok(!/chatbot\.css\?v=f(2[456789]|3\d|4[01])"/.test(h) && !/chatbot\.js\?v=f(2[789]|3\d|4[0-4])"/.test(h));
   }
 });

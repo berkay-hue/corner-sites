@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 
 const oku = p => readFileSync(new URL("../../sites/app.socialmediacorner.co/" + p, import.meta.url), "utf8");
 const CSS = oku("assets/chatbot.css");
+// tas2-chatbot: ≥1024 sahne/panel yerleşimi bu dosyada
+const TAS = oku("assets/tasarim-chatbot.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const JS = oku("assets/chatbot.js");
 const TR = oku("chatbot.html");
 const EN = oku("en/chatbot.html");
@@ -30,7 +32,8 @@ const medya = (kosul) => {
   return out.join("\n");
 };
 const DAR = medya("(max-width:768px)");
-const GENIS = medya("(min-width:769px)");
+// tas2-chatbot: kart düzeni yalnız 769–1023; ≥1024'te denetimler tek şeritte (TAS), belge kaymaz
+const GENIS = medya("(min-width:769px) and (max-width:1023px)");
 
 /* ---------- küçük sahte DOM ---------- */
 class El {
@@ -162,9 +165,14 @@ test("B-0/1: üst kart sırası ve ≥769/≤768 düzeni: Yeni bot + Tüm konuş
   assert.match(u, /var k2=dugme\('btn-ana cb-kaydet-ust',T\('Kaydet','Save'\),function\(\)\{kaydet\(true\)\},\{'aria-describedby':d2Id,'data-durum':d2Id,'data-birincil':''\}\);/, "Kaydet: aynı sınıf ve tek data-birincil");
   assert.match(u, /R\.ust\.appendChild\(h\('div',\{class:'cb-ust-2'\},R\.rozetler,h\('div',\{class:'cb-ust-kaydet'\},d2\)\)\);/);
   // ≥769: menüde yalnız Bot ayarları + Botu sil; düğme yalnız ikon (ad görsel olarak gizli, erişilebilir ad kalır)
-  assert.match(GENIS, /\.cb-dar-oge\{display:none\}/);
-  assert.match(GENIS, /\.cb-diger-b\{min-width:var\(--kontrol\);padding-inline:var\(--s2\)\}/);
-  assert.match(GENIS, /\.cb-diger-ad\{position:absolute;width:1px;height:1px;/);
+  // tas2-chatbot: 1024–1439'da şeride sığmayan Yeni bot + Tüm konuşmalar yine ⋯ menüsünde (düğmeleri gizli); hiçbir genişlikte ikisi birden kaybolmaz
+  assert.match(KURAL, /@media \(min-width:769px\) and \(max-width:1023px\),\(min-width:1440px\)\{\.cb-dar-oge\{display:none\}\}/);
+  const ara = TAS.slice(TAS.indexOf("@media (min-width:1024px) and (max-width:1439px){"));
+  const aralik = ara.slice(0, ara.indexOf("@media", 1));
+  assert.match(aralik, /\.cb-kok :is\(\.cb-yeni-b,\.cb-tum-b\)\{display:none\}/);
+  assert.match(aralik, /\.cb-kok \.cb-diger \.cb-dar-oge:not\(\[hidden\]\)\{display:flex\}/);
+  assert.match(medya("(min-width:769px)"), /\.cb-diger-b\{min-width:var\(--kontrol\);padding-inline:var\(--s2\)\}/);
+  assert.match(medya("(min-width:769px)"), /\.cb-diger-ad\{position:absolute;width:1px;height:1px;/);
   // ≤768: iki satır ızgara; satır sarmalayıcıları display:contents (DOM sırası = görsel sıra); Yeni bot/Tüm kartta gizli
   assert.match(DAR, /\.cb-kok \.cb-ust\{grid-template-columns:auto minmax\(0,1fr\) auto;/);
   assert.match(DAR, /\.cb-ust-1,\.cb-ust-2,\.cb-ust-eylem\{display:contents\}/);
@@ -183,7 +191,7 @@ test("B-0/1: ≤768 mod + kota şeridi tek satırlık details özeti; ≥769 hep
   const e = fonk("editorCiz");
   assert.match(e, /R\.serit=h\('details',\{class:'cb-serit-d'\},h\('summary',\{class:'cb-serit-ozet'\},R\.seritOzet,ikon\('asagi'\)\),h\('div',\{class:'cb-serit'\},R\.mod,R\.kota\)\);/);
   assert.match(e, /R\.serit\.addEventListener\('toggle',function\(\)\{if\(mqDar\.matches\)seritAcik=R\.serit\.open\}\);/);
-  assert.match(e, /ana\.appendChild\(R\.ust\);ana\.appendChild\(R\.kilit\);ana\.appendChild\(R\.serit\);ana\.appendChild\(R\.sekmeler\);ana\.appendChild\(R\.panel\);/);
+  assert.match(e, /ana\.appendChild\(R\.ust\);ana\.appendChild\(R\.kilit\);ana\.appendChild\(R\.sekmeler\);ana\.appendChild\(R\.testYan\);ana\.appendChild\(R\.serit\);ana\.appendChild\(R\.panel\);/); // tas2-chatbot: sahne önde, sonra şerit ve panel
   assert.match(e, /ustCiz\(\);kotaCiz\(\);modCiz\(\);seritAcikYaz\(\);sekmeBaslikCiz\(\)/);
   assert.match(JS, /var mqDar=window\.matchMedia\?window\.matchMedia\('\(max-width:768px\)'\)/);
   assert.match(JS, /function seritAcikYaz\(\)\{if\(R\.serit\)R\.serit\.open=mqDar\.matches\?seritAcik:true\}/);
@@ -318,11 +326,14 @@ test("C0-2: Gelen ve İstatistik'te şerit + kanal rozetleri gizli, tek satır k
   assert.match(fonk("ustCiz"), /R\.kotaRozet=h\('span',\{class:'ck-rozet cb-kota-rozet'\}\);/);
   assert.match(KURAL, /\.cb-kota-rozet\{display:none/);
   assert.match(KURAL, /:is\(\.cb-duzen-gelen,\.cb-duzen-ist\) \.cb-kota-rozet:not\(\[hidden\]\)\{display:inline-flex/);
-  assert.match(KURAL, /:is\(\.cb-duzen-gelen,\.cb-duzen-ist\) :is\(\.cb-rozetler,\.cb-serit-d\)\{display:none\}/);
+  // tas2-chatbot: cevap modu ve kota yalnız Cevaplar sekmesinde (YOL "Aşılan kurallar")
+  assert.match(KURAL, /:is\(\.cb-duzen-gelen,\.cb-duzen-ist\) \.cb-rozetler\{display:none\}/);
+  assert.ok(TAS.includes(".cb-duzen:not(.cb-duzen-cevap) .cb-serit-d{display:none}"));
   // kilit kabı (.cb-kilit) sekmeye göre gizlenmez
   assert.doesNotMatch(KURAL, /cb-duzen-(gelen|ist)[^{]*\.cb-kilit/);
+  assert.doesNotMatch(TAS, /\.cb-kilit[^{]*\{[^}]*display:none/);
   // ustBaglam: sınıflar sekmeye göre
-  for (const [sekme, beklenen] of [["gelen", ["cb-duzen-gelen"]], ["istatistik", ["cb-duzen-ist"]], ["cevaplar", []]]) {
+  for (const [sekme, beklenen] of [["gelen", ["cb-duzen-gelen"]], ["istatistik", ["cb-duzen-ist"]], ["cevaplar", ["cb-duzen-cevap"]], ["ai", []]]) {
     const s = kur({ sekme }); s.R.duzen = new El("div"); s.ustBaglam();
     assert.deepEqual(s.R.duzen.className.split(" ").filter(Boolean), beklenen);
   }
@@ -383,12 +394,12 @@ test("iskelet: ≤768 üst kart 118 px, şerit tek satırlık özet (46 px); öl
 /* ---------- ?v ---------- */
 test("?v: chatbot.css f42, chatbot.js f45 (C14 ile arttı), paket p3; TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f66" defer'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f51"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f67" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
-    assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
-    assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.css\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.js\?v=/g) || []).length, 1);
   }
 });
 
@@ -452,6 +463,8 @@ test("inceleme B4: ≥769 Gelen/İstatistik'te kart tek satır; durum satırı g
   // görsel gizli (display:none değil): canlı bölge erişilebilirlik ağacında kalır
   assert.match(GENIS, new RegExp(G + "\\.cb-ust-kaydet:has\\(\\.cb-durum-ust\\[data-tur=ok\\]\\)\\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\\(50%\\)"));
   assert.doesNotMatch(GENIS, /:is\(\.cb-duzen-gelen,\.cb-duzen-ist\) (?:\.cb-ust-2|\.cb-ust-kaydet|\.cb-durum-ust)[^{\s]*\{display:none\}/);
+  // tas2-chatbot: ≥1024'te aynı kural her sekmede; kayıtlıyken yalnız görsel gizli
+  assert.match(TAS, /\.cb-kok \.cb-ust-kaydet:has\(\.cb-durum-ust\[data-tur=ok\]\):not\(:focus-within\)\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
 });
 
 test("inceleme B8/B10: EN ≤560 'All' kısa adı (tam ad ekran okuyucuda); başlıklarda nokta yok (deneme cümlesi aynen)", () => {

@@ -155,13 +155,14 @@ test("B-0/4: sekmeler kit ck-sekmeler__liste / ck-sekme; APG klavye ve tek panel
   assert.doesNotMatch(JS, /class:'ck-sekmeler[ ']/);
   assert.doesNotMatch(JS, /class:'cb-sekme'/);
   assert.doesNotMatch(KURAL, /\.cb-sekme\b/);
-  // renk ve yazı yerelde (kabuk button{color:inherit} katmanlı kiti ezer); seçili çizgi kitten (--ck-brand-mark)
+  // renk ve yazı yerelde (kabuk button{color:inherit} katmanlı kiti ezer)
+  // tas2-chatbot: yeni dilde seçili sekme 600 ağırlık + 2 px mürekkep çizgi; amber (kit --ck-brand-mark) yalnız tek birincil eyleme kalır
   assert.match(KURAL, /\.cb-kok \.cb-sekmeler \.ck-sekme\{[^}]*color:var\(--ink3\);font:var\(--cb-fe\)\}/);
-  assert.match(KURAL, /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{color:var\(--ink\)\}/);
-  assert.doesNotMatch(KURAL.replace(/@media \(forced-colors:active\)\{[\s\S]*?\n\}/g, ""), /\.ck-sekme[^{]*\{[^}]*border-bottom-color/, "seçili çizgi rengi kitte kalır (fc dışında)");
+  assert.match(KURAL, /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:var\(--ink\);color:var\(--ink\);font-weight:var\(--w-600\)\}/);
+  assert.doesNotMatch(KURAL.replace(/@media \(forced-colors:active\)\{[\s\S]*?\n\}/g, ""), /\.ck-sekme[^{]*\{[^}]*border-bottom-color:var\(--(?!ink\))/, "seçili çizgi yalnız mürekkep: amber ya da başka renk yok (fc dışında)");
   assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\{min-height:var\(--dokunma\)\}/);
   // fc: seçili sekme Highlight alt çizgiyle ayrılır, metin CanvasText kalır (Highlight metin 1,5:1 olurdu)
-  assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:Highlight\}/);
+  assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:Highlight;border-bottom-width:3px\}/);
   // inceleme 1: kitin saydam alt çizgisi fc'de CanvasText olur — seçili olmayan sekmede Canvas, yalnız seçili çizgi görünür
   assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\{border-bottom-color:Canvas\}/);
   assert.doesNotMatch(medya("(forced-colors:active)"), /\.ck-sekme[^{]*\{color:Highlight/);
@@ -187,8 +188,8 @@ test("§2.1 okunmamış/yeni sayıları amber olmadan öne çıkar: ters nötr d
 
 test("?v: chatbot.css f46 ve chatbot.js f49 (C16 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {
   for (const h of [TR, EN]) {
-    assert.ok(h.includes('href="/assets/chatbot.css?v=f50"'));
-    assert.ok(h.includes('src="/assets/chatbot.js?v=f66"'));
+    assert.ok(h.includes('href="/assets/chatbot.css?v=f51"'));
+    assert.ok(h.includes('src="/assets/chatbot.js?v=f67"'));
     assert.ok(["f22", "f23", "f24", "f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49"].every(v => !h.includes("chatbot.css?v=" + v)) && ["f25", "f26", "f27", "f28", "f29", "f30", "f31", "f32", "f33", "f34", "f35", "f36", "f37", "f38", "f39", "f40", "f41", "f42", "f43", "f44", "f45", "f46", "f47", "f48", "f49", "f50", "f51", "f52", "f53", "f54", "f55", "f56", "f57"].every(v => !h.includes("chatbot.js?v=" + v)));
   }
 });

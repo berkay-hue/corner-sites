@@ -128,8 +128,9 @@ test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
   // kv2ux6: studyo-kurgu.js özeti yalnız iki yeni Vurgula duyurusu ('No room left for the highlight…' ve '… vurgusu kaldırıldı.') eklendiği için yenilendi; tabandaki 36 dize aynen duruyor
   // dalga1d: aivideo-pro-arayuz.js (1 cümle) ve studyo-linkedin-yayin.js ("Medyayı kaldırıp ekle, sonra yeniden dene" iki cümle; süzgeç "kald" yakalar) özetleri yalnız "Yeniden dene" sözü için yenilendi; hak/ödeme/yasal dize değişmedi
   // dalga3f: özet yalnız düğme sözü "Tekrar dene · 1 hak" → "Yeniden dene · 1 hak" (ve aria adı) için yenilendi; hak sayısı ve öteki hak, ödeme, yasal cümleler bayt bayt aynı
+  // tas2-chatbot: chatbot.js özeti yalnız beş yeni yerleşim cümlesi ("Son cevaplananlar", boş Gelen başlığı, "Son soruların hepsi cevaplandı.", "Your bot left these to you…", "…preview on the left."; süzgeç "left" ve "plan" parçalarını yakalar) eklendiği için yenilendi; tabandaki dizelerin hepsi aynen duruyor
   const BEK = { "aivideo-brif.js": "63e652ae6ef5b396", "aivideo-pro-arayuz.js": "f5af071fff9fb456", "aivideo-pro-surucu.js": "76ca2f3c4af894b2", "aivideo-vp-kapi.js": "79c7e3f4523174e9",
-    "chatbot.js": "f753b0b619b2a355", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "14eec2b6391afbc2", "studyo-blog-yayin.js": "dbffcde2e2996062",
+    "chatbot.js": "1f1c851041ceca9a", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "14eec2b6391afbc2", "studyo-blog-yayin.js": "dbffcde2e2996062",
     "studyo-kurgu-ses.js": "cb416001b20cedc1", "studyo-kurgu-yayin.js": "1e3b4e9a56382a8b", "studyo-kurgu.js": "febf26829710c600", "studyo-linkedin-yayin.js": "95f14261dca08908" };
   for (const f of DOSYALAR) assert.equal(metinOzet(A(f)), BEK[f], f);
 });
@@ -139,7 +140,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f66", 2], "cms.js": ["f46", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f23", 2], "studyo-kurgu-ses.js": ["f21", 4],
+  const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f67", 2], "cms.js": ["f46", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f23", 2], "studyo-kurgu-ses.js": ["f21", 4],
     "studyo-kurgu-yayin.js": ["f55", 8], "studyo-kurgu.js": ["f108", 4], "studyo-linkedin-yayin.js": ["f36", 2], "aivideo-vp-kapi.js": ["p104", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
