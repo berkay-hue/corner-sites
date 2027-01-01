@@ -399,7 +399,7 @@ function markaKur(){
   var ic=el('div');
   var sat=el('div','kr-iki');
   sat.appendChild(metinAlani('ad',T('Marka adı','Brand name'),ctx.st.t.ad,60,T('Örn. Ayşe Seramik','e.g. Ayse Ceramics'),function(v){ctx.st.t.ad=v}));
-  sat.appendChild(metinAlani('kulp',T('Hesap adı','Handle'),ctx.st.t.kulp,40,'@markan',function(v){ctx.st.t.kulp=v}));
+  sat.appendChild(metinAlani('kulp',T('Hesap adı','Handle'),ctx.st.t.kulp,40,T('@markan','@yourbrand'),function(v){ctx.st.t.kulp=v}));
   ic.appendChild(sat);
   /* 10.12 sadeleştirme: iki yükleme yan yana, üç ipucu satırı yerine tek ortak ipucu (iki dosya girişi de onu okur) */
   var iid='kr-'+MOD+'-yukle-ipucu',yk=el('div','kr-iki kr-yukle-iki');

@@ -73,7 +73,7 @@ test('?v pinleri ve yükleme sırası; paket sabit', () => {
   for (const s of [TR, EN]) {
     const yer = ['chatbot.css?v=f51', 'tasarim-yuzey.css?v=f1', 'tasarim-chatbot.css?v=f2'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(yer.every((x) => x > 0) && yer[0] < yer[1] && yer[1] < yer[2], String(yer));
-    assert.ok(s.includes('/assets/chatbot.js?v=f68"'));
+    assert.ok(s.includes('/assets/chatbot.js?v=f69"'));
     assert.ok(s.includes('/assets/chatbot-paket.js?v=p7"'));
   }
 });

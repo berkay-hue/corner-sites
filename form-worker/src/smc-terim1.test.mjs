@@ -142,7 +142,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const html = [];
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
-  const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f68", 2], "cms.js": ["f48", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f23", 2], "studyo-kurgu-ses.js": ["f21", 4],
+  const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f69", 2], "cms.js": ["f48", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f23", 2], "studyo-kurgu-ses.js": ["f21", 4],
     "studyo-kurgu-yayin.js": ["f55", 8], "studyo-kurgu.js": ["f108", 4], "studyo-linkedin-yayin.js": ["f36", 2], "aivideo-vp-kapi.js": ["p104", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
