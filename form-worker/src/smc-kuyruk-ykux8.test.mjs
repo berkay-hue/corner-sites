@@ -352,7 +352,7 @@ test("3b planlı işi kaydedince PUT → onay bekliyor; ayrıntıdaki not ok ton
   await k.bekle();
   assert.deepEqual(k.istek.filter((x) => x.startsWith("PUT")), ["PUT /publish/jobs/41"]);
   assert.equal(k.loc.hash, "#is=41");
-  assert.equal(k.kok.querySelector(".ck-uyari--ok").textContent, "Kaydedildi ve onaya gönderildi. Yayınlanması için aşağıdan yeniden onayla.");
+  assert.equal(k.kok.querySelector(".ck-uyari--ok").textContent, "Kaydedildi ve onaya gönderildi. Yayınlanması için yeniden onayla.");
   assert.equal(eylem(k).querySelector("#kq-eylem-b").textContent, "Sıradaki adım", "onay bekliyor: adım");
 });
 

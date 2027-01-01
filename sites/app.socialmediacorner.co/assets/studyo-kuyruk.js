@@ -592,7 +592,7 @@
   var HATA = {
     not_found: L('Bu gönderi bulunamadı. Silinmiş ya da başka bir hesaba ait olabilir.', 'This post was not found. It may have been removed or belong to another account.'),
     state: L('Bu gönderinin durumu bu arada değişti. Güncel hâlini görmek için yenile.', 'The status of this post changed in the meantime. Refresh to see the current version.'),
-    changed: L('Bu gönderi başka bir ekranda değişti. Güncel hâli aşağıda; kontrol edip yeniden onayla.', 'This post was changed on another screen. The current version is below; check it and approve it again.'),
+    changed: L('Bu gönderi başka bir ekranda değişti. Güncel hâli açıldı; kontrol edip yeniden onayla.', 'This post was changed on another screen. The current version is now open; check it and approve it again.'),
     limit: L('Kuyrukta en çok 100 açık gönderi olabilir. Önce bazılarını yayınla ya da iptal et.', 'The queue can hold at most 100 open posts. Publish or cancel some first.'),
     rid: L('Bu istek daha önce kullanıldı. Formu kapatıp aç, sonra yeniden dene.', 'This request was already used. Reopen the form and try again.'),
     duplicate: L('Bu metin bu hesapta zaten planlı ya da yayınlanmış.', 'This text is already scheduled or published on this account.'),
@@ -1377,7 +1377,9 @@
     } else {
       b = h('h2', { class: 'tm-cevap', id: 'kq-sira-b', tabindex: '-1', text: L('Planlı gönderi yok', 'Nothing scheduled') });
       sahne.appendChild(h('section', { class: 'tq-sira tq-sira-yok', 'aria-labelledby': 'kq-sira-b' }, [b,
-        h('p', { class: 'tm-cevap-alt kq-acik-yok', text: kalan.length ? L('Bekleyen taslağa gün ve saat ver, onayla.', 'Give a waiting draft a day and time, then approve it.')
+        h('p', { class: 'tm-cevap-alt kq-acik-yok', text: kalan.some(function (j) { return j.state === 'taslak'; }) ? L('Bekleyen taslağa gün ve saat ver, onayla.', 'Give a waiting draft a day and time, then approve it.')
+          : kalan.some(function (j) { return j.state === 'yayinlaniyor'; }) ? L('Bir gönderi şu anda yayınlanıyor.', 'A post is being published right now.')
+          : kalan.length ? L('Gönderilerin durumu aşağıda.', 'Your posts are listed below.')
           : planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }),
         dikkatGit(dikkat.length)]));
     }
@@ -1403,7 +1405,9 @@
     // ykux7: sınır ipucu bitenlerin altında (kapalıyken de görünür); ykux5: tek saat ipucu panelin sonunda
     if (sinirIp) panel.appendChild(sinirIp);
     panel.appendChild(saatIpucu(an));
-    fr.appendChild(h('div', { class: 'tq-iki' + (kalan.length < 3 ? ' tq-az' : '') }, [sahne, panel]));
+    // Panelde gösterilecek iş yoksa ayrı sütun açılmaz: aynı satırlar sahnenin altında ince bir bant olur
+    var sakin = !dikkat.length && !yeni.length && !biten.length;
+    fr.appendChild(h('div', { class: 'tq-iki' + (kalan.length < 3 ? ' tq-az' : '') + (sakin ? ' tq-sakin' : '') }, [sahne, panel]));
     bosalt(kok);
     kok.appendChild(fr);
     if (sessiz) { if (window.ckKesik) window.ckKesik(kok); return; }
@@ -1440,15 +1444,24 @@
   // Alt satır: kalan süre (dakikada bir yerinde yenilenir, duyurulmaz) + başlık Bugün/Yarın diyorsa açık tarih
   function siraAlt(ms, an) {
     var t = ist(ms);
-    return [kalanSure(ms, an), gunEtiket(t.gun) ? gunTarih(t) : ''].filter(Boolean).join(' · ');
+    return [kalanSure(ms, an) || L('Saati geldi, henüz yayınlanmadı', 'Past its time, not published yet'), gunEtiket(t.gun) ? gunTarih(t) : ''].filter(Boolean).join(' · ');
   }
   function siraKartIci(j, ornek) {
     var ad = ornek ? L('Örnek Kahve', 'Sample Coffee') : isHesapAd(j);
     return [
       h('span', { class: 'tq-kart-ust' }, [kanalIkon(j.platform), h('span', { class: 'tq-kart-kim' }, [hesapEl(j, ad, 'tq-kart-ad'), metaEl(metaParcalar(j))]), durumRozet(j)]),
       h('span', { class: 'tq-kart-metin', text: isAdi(j) ? String(j.body || isAdi(j)) : L('(boş metin)', '(empty text)') }),
-      medyaVar(j) ? h('span', { class: 'tq-kart-medya', text: isTur(j) === 'video' ? L('Video ekli', 'Video attached') : L('Görsel ekli', 'Image attached') }) : null
+      medyaVar(j) && medyaAdi(j) ? h('span', { class: 'tq-kart-medya', text: medyaAdi(j) }) : null
     ];
+  }
+  // Ekin adı biçimden gelir; biçimsiz LinkedIn işinde medya yayına gitmez, o yüzden yazılmaz
+  function medyaAdi(j) {
+    var li = j.platform === 'linkedin' ? liBicim(j) : '', n = igOgeler(j).length;
+    if (li === 'yok') return '';
+    if (li === 'document') return L('PDF ekli', 'PDF attached');
+    if (li === 'multi_image') return n > 1 ? L(n + ' görsel ekli', n + ' images attached') : L('Görseller ekli', 'Images attached');
+    if (j.platform === 'instagram' && igBicim(j) === 'carousel') return n > 1 ? L(n + ' öğeli karusel ekli', 'Carousel with ' + n + ' items attached') : L('Karusel ekli', 'Carousel attached');
+    return isTur(j) === 'video' ? L('Video ekli', 'Video attached') : L('Görsel ekli', 'Image attached');
   }
   function medyaVar(j) { return !!(j && j.media_url); }
   // data-kq-is kabı canlı tazelemede yerinde güncellenir (satirYenile), odak anahtarı satırla aynı
@@ -1589,7 +1602,9 @@
     } else {
       fr.appendChild(saatIpucu(an));
     }
-    var ol = h('ol', { class: 'kq-hafta' + (bos ? ' kq-hafta--bos' : '') });
+    // Günde en çok iki iş varsa kartlar büyük yazılır (≥1080, yedi sütun)
+    var az = !bos && gunler.every(function (g) { return g.isler.length < 3; });
+    var ol = h('ol', { class: 'kq-hafta' + (bos ? ' kq-hafta--bos' : '') + (az ? ' kq-hafta--az' : '') });
     gunler.forEach(function (g) {
       var t = g.t, et = gunEtiket(t.gun);
       var baslik = h('h3', { class: 'kq-gun-ad' }, [
@@ -2862,18 +2877,18 @@
         if (!res.data || !res.data.ok || !res.data.job) return res;
         var j = res.data.job;
         if (duzenle) {
-          bekleyenNot = { tur: 'ok', onaya: job.state === 'planlandi', metin: job.state === 'planlandi' ? L('Kaydedildi ve onaya gönderildi. Yayınlanması için aşağıdan yeniden onayla.', 'Saved and sent for approval. Approve it again below to publish it.') : L('Kaydedildi.', 'Saved.') };
+          bekleyenNot = { tur: 'ok', onaya: job.state === 'planlandi', metin: job.state === 'planlandi' ? L('Kaydedildi ve onaya gönderildi. Yayınlanması için yeniden onayla.', 'Saved and sent for approval. Approve it again to publish it.') : L('Kaydedildi.', 'Saved.') };
           return { git: j.id };
         }
         if (eylem !== 'onaya' || j.state !== 'taslak') {
           // Güncelleme önceki onayı düşürür (sunucu onay_bekliyor'a çeker): onayın yeniden gerektiği yazılır
           var onayDustu = res.guncel === 'planlandi' && j.state === 'onay_bekliyor';
-          bekleyenNot = { tur: 'ok', onaya: onayDustu, metin: onayDustu ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi. Yayınlanması için aşağıdan yeniden onayla.', 'This post was already saved; it now has your latest changes. Approve it again below to publish it.') : res.guncel ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi.', 'This post was already saved; it now has your latest changes.') : res.data.dup ? L('Bu gönderi zaten kaydedilmişti.', 'This post was already saved.') : L('Taslak kaydedildi. Hazır olduğunda onaya gönder.', 'Draft saved. Send it for approval when it is ready.') };
+          bekleyenNot = { tur: 'ok', onaya: onayDustu, metin: onayDustu ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi. Yayınlanması için yeniden onayla.', 'This post was already saved; it now has your latest changes. Approve it again to publish it.') : res.guncel ? L('Bu gönderi zaten kaydedilmişti; son değişikliklerinle güncellendi.', 'This post was already saved; it now has your latest changes.') : res.data.dup ? L('Bu gönderi zaten kaydedilmişti.', 'This post was already saved.') : L('Taslak kaydedildi. Hazır olduğunda onaya gönder.', 'Draft saved. Send it for approval when it is ready.') };
           return { git: j.id };
         }
         return api('POST', '/publish/jobs/' + j.id + '/submit', {}).then(function (r2) {
           bekleyenNot = r2.data && r2.data.ok
-            ? { tur: 'ok', onaya: true, metin: L('Onaya gönderildi. Şimdi aşağıdan onaylarsan seçtiğin saatte yayınlanır.', 'Sent for approval. Approve it below and it is published at the time you picked.') }
+            ? { tur: 'ok', onaya: true, metin: L('Onaya gönderildi. Şimdi onaylarsan seçtiğin saatte yayınlanır.', 'Sent for approval. Approve it now and it is published at the time you picked.') }
             : { tur: 'hata', metin: L('Taslak kaydedildi ama onaya gönderilemedi: ', 'The draft was saved but could not be sent for approval: ') + hataMetni(hataKodu(r2), r2 && r2.status) };
           return { git: j.id };
         });
@@ -3875,7 +3890,7 @@
     // ykux14 (A-5.4): tarihsiz taslağın başlığı "Taslak · tarih seçilmedi" ("Tarih yok" yerine); durum başlıkta yazdığı için dar ekran rozeti çizilmez
     var tarihsizTaslak = j.state === 'taslak' && !isFinite(ms);
     var basZaman = tarihsizTaslak ? h('span', { text: L('Taslak · tarih seçilmedi', 'Draft · no date chosen') }) : zamanEl(ms, zamanMetni(ms));
-    var b = h('h2', { tabindex: '-1', class: 'kq-h2' }, [(j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : j.platform === 'youtube' ? L('YouTube gönderisi', 'YouTube post') : L('LinkedIn gönderisi', 'LinkedIn post')) + ' · ',
+    var b = h('h2', { tabindex: '-1', class: 'kq-h2' }, [(j.platform === 'instagram' ? L('Instagram gönderisi', 'Instagram post') : j.platform === 'tiktok' ? L('TikTok gönderisi', 'TikTok post') : j.platform === 'youtube' ? L('YouTube gönderisi', 'YouTube post') : L('LinkedIn gönderisi', 'LinkedIn post')), h('span', { class: 'kq-h2-ayrac', text: ' · ' }),
       basZaman]);
     // ykux9 (A-4.2): başlık rozeti yalnız dar ekranda görünür (kq-bas-rozet); geniş ekranda durum eylem kartının başında
     function basRozetYap() { var r = durumRozet(j); if (r) r.classList.add('kq-bas-rozet'); return r; }
@@ -3940,7 +3955,7 @@
         (zt ? api('PUT', '/publish/jobs/' + j.id, { run_at: ist(zms).gun + 'T' + ist(zms).saat + ':00+03:00' }).then(function (r) { if (r.data && r.data.ok) { zamanKaydi = true; return gonderAt(); } return r; }) : gonderAt()).then(function (res) {
           gonder.removeAttribute('aria-busy');
           if (zamanKaydi && !(res.data && res.data.ok) && basZaman.parentNode === b) basZamanYaz(zms);
-          if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', onaya: true, metin: L('Onaya gönderildi. Aşağıdan onaylayabilirsin.', 'Sent for approval. You can approve it below.') }; return yenile(j.id); }
+          if (res.data && res.data.ok) { bekleyenNot = { tur: 'ok', onaya: true, metin: L('Onaya gönderildi. Şimdi onaylayabilirsin.', 'Sent for approval. You can approve it now.') }; return yenile(j.id); }
           var kod = hataKodu(res);
           if (kod === 'not_ready' || kod === 'auth') return sayfaHata(res, tur);
           if (zt && kod === 'run_at') { zt.gun.setAttribute('aria-invalid', 'true'); zt.hata.textContent = hataMetni(kod, res && res.status); zt.gun.focus(); return; }

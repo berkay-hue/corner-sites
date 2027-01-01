@@ -172,3 +172,51 @@ test('liste tarihi: etiket geniş ekranda kendi satırında, ayraç satır sonun
   assert.ok(g.includes('.kq-gun-baslik .tq-etiket{display:block}') && g.includes('.kq-gun-baslik .tq-ayrac{display:none}'));
   assert.equal(CSS.split('.tq-ayrac').length, 2, 'ayraç yalnız geniş ekranda gizli');
 });
+
+/* ---- inceleme düzeltmeleri ---- */
+test('planlı gönderi yokken alt cümle listedeki gerçek durumu söyler', () => {
+  const l = islev('listeGoster');
+  assert.match(l, /kalan\.some\(function \(j\) \{ return j\.state === 'taslak'; \}\) \? L\('Bekleyen taslağa/);
+  assert.match(l, /kalan\.some\(function \(j\) \{ return j\.state === 'yayinlaniyor'; \}\) \? L\('Bir gönderi şu anda yayınlanıyor\.'/);
+  assert.match(l, /: kalan\.length \? L\('Gönderilerin durumu aşağıda\.', 'Your posts are listed below\.'\)/);
+});
+
+test('onay yönlendirmesi ekrandaki yere dayanmaz: eylem bloğu geniş ekranda yanda, dar ekranda üstte', () => {
+  for (const s of ['aşağıdan', 'Aşağıdan', 'again below', 'it below']) assert.ok(!yorumsuz(JS).includes(s), s);
+  assert.ok(JS.includes('Yayınlanması için yeniden onayla.') && JS.includes('Approve it again to publish it.'));
+});
+
+test('saati geçmiş sıradaki gönderi bunu söyler', () => {
+  assert.ok(islev('siraAlt').includes("L('Saati geldi, henüz yayınlanmadı', 'Past its time, not published yet')"));
+});
+
+test('sıradaki kart ekli medyayı doğru adla yazar', () => {
+  const sar = (EN) => new Function('EN', `var L=(t,e)=>EN?e:t, liBicim=j=>j.b, igBicim=j=>j.b, isTur=j=>j.t, igOgeler=j=>Array(j.n||0);${islev('medyaAdi')}return medyaAdi;`)(EN);
+  const tr = sar(false), en = sar(true), li = (b, n) => ({ platform: 'linkedin', b, n, t: 'image' }), ig = (b, n, t = 'image') => ({ platform: 'instagram', b, n, t });
+  assert.equal(tr(li('yok')), '', 'yayına gitmeyecek medya ekli denmez');
+  assert.equal(tr(li('document')), 'PDF ekli');
+  assert.equal(tr(li('multi_image', 3)), '3 görsel ekli');
+  assert.equal(en(li('multi_image', 3)), '3 images attached');
+  assert.equal(tr(ig('carousel', 4)), '4 öğeli karusel ekli');
+  assert.equal(en(ig('carousel')), 'Carousel attached');
+  assert.equal(tr(ig('reels', 0, 'video')), 'Video ekli');
+  assert.equal(tr(ig('feed')), 'Görsel ekli');
+});
+
+test('panelde gösterilecek iş yoksa panel ince bant olur', () => {
+  assert.match(islev('listeGoster'), /sakin = !dikkat\.length && !yeni\.length && !biten\.length/);
+  assert.ok(GENIS.includes('.tq-iki.tq-sakin{grid-template:minmax(0,1fr) auto / minmax(0,1fr)}'));
+});
+
+test('dar takvimde iş satırı kutusuz, seyrek geniş haftada yazı büyük', () => {
+  assert.match(DAR, /\.kq-cip\{[^}]*border:0/);
+  assert.match(DAR, /\.kq-cip \.kq-saat\{[^}]*var\(--t-16-k\)/);
+  assert.match(JS, /az \? ' kq-hafta--az' : ''/);
+  assert.match(CSS, /\.kq-hafta--az \.kq-cip \.kq-ozet\{[^}]*line-clamp:6/);
+});
+
+test('ayrıntıda durum iki kez yazılmaz, gün ve saat büyük', () => {
+  assert.match(ESKI, /^\.kq-ayrinti-bas \.kq-bas-rozet\{display:none\}/m);
+  assert.match(JS, /class: 'kq-h2-ayrac', text: ' · '/);
+  assert.match(CSS, /\.kq-h2-ayrac\{display:none\}/);
+});

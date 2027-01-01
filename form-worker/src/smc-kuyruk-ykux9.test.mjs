@@ -314,9 +314,9 @@ test("2d inceleme 6: Sırada / Yayınlanıyor nabız noktası geniş ekranda dur
     const k = kur({ hash: "#is=" + id, isler }); await k.bekle();
     assert.equal(eylem(k).querySelector(".kq-durum-bas").classList.contains("kq-durum-bas--nokta"), var_, "#" + id);
   }
-  assert.match(KC, /@media \(min-width:769px\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{[^}]*animation:kq-nabiz/);
-  assert.match(KC, /@media \(min-width:769px\) and \(prefers-reduced-motion:reduce\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{animation:none\}\}/);
-  assert.match(KC, /@media \(min-width:769px\) and \(forced-colors:active\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{forced-color-adjust:none;background:CanvasText\}\}/);
+  assert.match(KC, /^\.kq-durum-bas--nokta \.kq-durum-ad::after\{[^}]*animation:kq-nabiz/m); // tas2-kuyruk: başlık rozeti dar ekranda da gizli; nokta her genişlikte durum adında
+  assert.match(KC, /@media \(prefers-reduced-motion:reduce\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{animation:none\}\}/);
+  assert.match(KC, /@media \(forced-colors:active\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{forced-color-adjust:none;background:CanvasText\}\}/);
 });
 
 /* ---------- 3 · Bilgiler ---------- */
@@ -448,7 +448,7 @@ test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutu
   const blok = KC.slice(i, j);
   assert.doesNotMatch(blok, /#[0-9a-f]{3,8}\b|!important|z-index|--accent|(^|[;{\s])order\s*:/i);
   for (const t of ["--ck-warn", "--ck-info", "--ck-ok", "--ck-bad"]) assert.ok(blok.includes("var(" + t + ")"), t);
-  assert.match(blok, /@media \(min-width:769px\)\{\.kq-ayrinti-bas \.kq-bas-rozet\{display:none\}\}/);
+  assert.match(blok, /^\.kq-ayrinti-bas \.kq-bas-rozet\{display:none\}/m);
   // tas2-kuyruk: oynatılamayan medya her genişlikte kısa kutu (önce yalnız telefonda)
   assert.match(TK, /\n\.kq-onizleme \.kq-gorsel:not\(:has\(video\)\)\{[^}]*aspect-ratio:auto;min-height:0;/);
   assert.match(blok, /\.kq-teknik>summary\{[^}]*min-height:var\(--kontrol\)/);
