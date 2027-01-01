@@ -226,7 +226,7 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
     K + '#kelime-ekle[aria-disabled="true"]:hover{border-style:dashed;border-color:var(--line);background:var(--disabled-alan,var(--sunken));color:var(--ink2);cursor:not-allowed}',
   ]) assert.ok(SH.includes(k), k);
   // tas2-ses: adım göstergesi ve eylem çubuğu tasarim-ses.css'te. Kurallar aynı (✓ geçişi, zorunlu renkte Highlight, metin düğmesi kendi içinde sarar);
-  // yerleşim değişti: birincil satırı doldurur, masaüstünde "sonra tamamla" altında tam satır, telefonda yanında en çok %42.
+  // yerleşim değişti: birincil satırı doldurur, masaüstünde "sonra tamamla" altında tam satır, telefonda yanında, tek satır.
   const TS = oku("assets/tasarim-ses.css"), M = 'body[data-masa="ses"] .st-icerik ';
   for (const k of [
     // ✓ adın sonundaki boşlukta durur: adım bitince ad kaymaz ve ikiye bölünmez (1280 panelinde bölünüyordu)
@@ -239,7 +239,8 @@ test("CSS (smc-hesap.css, kurulum kapsamı): ✓ geçişi, gizli h2, eylem sıra
     M + ".kurulum-alt .btn-cizgi{flex:none}",
     M + ".kurulum-alt .btn-metin{color:var(--ink2);font:var(--t-13);white-space:normal}",
     M + ".kurulum-alt .btn-metin{flex:1 1 100%;min-height:var(--kontrol)}",
-    M + ".kurulum-alt .btn-metin{flex:0 1 auto;max-width:42%;",
+    M + ".kurulum-alt .btn-metin{flex:none;padding-inline:var(--s2)}", // telefon: bağlantı birincilin yanında tek satır
+    M + ".kurulum-alt .btn-metin{flex:0 1 auto;line-height:1.3;text-align:center}", // ≤ 374 px: dar yerde kendi içinde sarar
   ]) assert.ok(TS.includes(k), k);
   for (const k of ["adim-tamam", "adim-sayi", ".kurulum-alt .btn-ana", ".kurulum-alt .btn-cizgi"]) assert.ok(!SH.includes(k), "smc-hesap.css'te eş kural kalmadı: " + k);
   // ✓ sol dolguda: çip dolgusu s3 (smc-hesap.css) ile aynı
