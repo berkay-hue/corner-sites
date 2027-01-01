@@ -549,7 +549,7 @@ window.smcBotBasla=function(api){
       }else{
         bas.textContent=T('Bot nerede konuşsun?','Where should the bot talk?');
         kutu.appendChild(anahtar(T('Web sitemde göster','Show on my website'),w.webAktif,function(v){w.webAktif=v;alanK.kok.hidden=!v}));
-        var alanK=cipAlan({etiket:T('Sitenin alan adı','Your site\'s domain'),yer:'ornek.com',max:SN.ALAN,maxUz:253,alanAdi:true,ekleAd:T('Alan adı ekle','Add domain'),
+        var alanK=cipAlan({etiket:T('Sitenin alan adı','Your site\'s domain'),yer:T('ornek.com','example.com'),max:SN.ALAN,maxUz:253,alanAdi:true,ekleAd:T('Alan adı ekle','Add domain'),
           ipucu:T('Bot yalnız bu alan adlarında çalışır. Alt alan adları için *.ornek.com yaz. Enter ile ekle.','The bot only runs on these domains. Use *.example.com for subdomains. Press Enter to add.'),
           al:function(){return w.alanlar},yaz:function(l){w.alanlar=l}});
         alanK.kok.hidden=!w.webAktif;
@@ -2513,7 +2513,7 @@ window.smcBotBasla=function(api){
     k.appendChild(akt);
     kaydetAlan('web',akt.girdi,hataAkt);kaydetAlan('web.aktif',akt.girdi,hataAkt);
     k.appendChild(hataAkt);
-    var alanC=cipAlan({etiket:T('İzinli alan adları','Allowed domains'),yer:'ornek.com',max:SN.ALAN,maxUz:253,alanAdi:true,ekleAd:T('Alan adı ekle','Add domain'),alan:'web.alanlar',
+    var alanC=cipAlan({etiket:T('İzinli alan adları','Allowed domains'),yer:T('ornek.com','example.com'),max:SN.ALAN,maxUz:253,alanAdi:true,ekleAd:T('Alan adı ekle','Add domain'),alan:'web.alanlar',
       ipucu:T('Bot yalnız bu alan adlarında çalışır (www. kendiliğinden dahil). Alt alan adları için *.ornek.com. Yerel deneme için localhost.','The bot only runs on these domains (www. included). Use *.example.com for subdomains, localhost for local testing.'),
       al:function(){return S.tas.web.alanlar},yaz:function(l){S.tas.web.alanlar=l;degisti();kurOnYaz()},gecersiz:degisti});
     R.alanGiris=alanC.inp;
