@@ -107,15 +107,23 @@ test('ton satırı: seçili tonların hepsi yazar; gönderilen tone ilk ton olar
 });
 
 test('geniş ekran: sahne solda, adımlar ve panel sağda ortak ölçülerle; panel kendi içinde kayar', () => {
-  assert.ok(GENIS.includes('grid-template:var(--ts-bas) auto minmax(0,1fr) auto/minmax(0,1fr) var(--ts-panel)'));
+  assert.ok(GENIS.includes('grid-template:var(--ts-bas) 49px minmax(0,max-content) auto minmax(0,1fr)/minmax(0,1fr) var(--ts-panel)'), 'sahne içeriği kadar; "Marka sesin" hemen altında');
   assert.match(GENIS, /\.se-sahne\{display:flex;grid-area:2\/1\/4\/2;/); assert.match(GENIS, /\.ozet\{grid-area:4\/1\/5\/2;/); assert.match(GENIS, /\.adimlar\{grid-area:2\/2\/3\/3;/);
-  assert.match(GENIS, /#f-kurulum:not\(\[hidden\]\)\{[^}]*grid-area:3\/2\/5\/3;[^}]*overflow-y:auto/);
+  assert.match(GENIS, /#f-kurulum:not\(\[hidden\]\)\{[^}]*grid-area:3\/2\/6\/3;[^}]*overflow-y:auto/);
   assert.ok(!/--t[sm]-[a-z]+:/.test(yorumsuz(CSS)), 'ortak ölçüler yalnız tasarim-yuzey.css içinde tanımlanır');
 });
-test('telefon: eylem çubuğu alt menünün üstünde yapışık; adımlar ve metin tek sütun; kâğıdın boyu sabit', () => {
-  assert.match(DAR, /\.kurulum-alt\{[^}]*bottom:calc\(var\(--alt-bar,0px\) \+ var\(--cerez-h,0px\) \+ env\(safe-area-inset-bottom\)\)/);
-  assert.ok(DAR.includes('--se-kagit:260px') && CSS.includes('min-height:var(--se-kagit)')); assert.match(TEL, /\.se-uc>li\{grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(DAR, /\.se-pb\{position:absolute;[^}]*clip-path/, 'panel başlığı telefonda sekmede yazar, odak hedefi kalır');
+test('telefon: eylem çubuğu hep ekranda ve hiçbir alanı örtmez; başlık ve örnek notu görünür; kâğıdın boyu sabit', () => {
+  assert.match(DAR, /\.kurulum-alt\{position:fixed;[^}]*bottom:calc\(var\(--alt-bar,0px\) \+ var\(--cerez-h,0px\) \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(DAR, /section\[data-ekran="ana"\]\{padding-bottom:var\(--se-alt\)\}/, 'sayfa sonu bandın altında kalmaz');
+  assert.match(DAR, /html:has\(>body\[data-masa="ses"\]\)\{scroll-padding-block:/, 'odaklanan alan bandın altında kalmaz');
+  assert.match(GENIS, /#f-kurulum:not\(\[hidden\]\)\{[^}]*scroll-padding-block:/);
+  assert.ok(DAR.includes('--se-kagit:226px') && CSS.includes('min-height:var(--se-kagit)')); assert.match(TEL, /\.se-uc>li\{display:block/);
+  assert.ok(!/\.se-(?:pb|not)\{[^}]*(?:clip-path|display:none)/.test(CSS), 'adım başlığı ve "yapay zekâ yazmadı" notu telefonda da görünür');
+});
+test('önizleme adı ve ton satırı: üye adı gelince yazılır, çizgi kalıcı değil; seçicisiz sayfada profilin bütün sıfatları', () => {
+  const s = oku('assets/tasarim-sahne.js');
+  assert.ok(s.includes("uAd||(uye||uyeBitti?T('Senin adın','Your name'):'———')")); assert.ok(s.includes("addEventListener('smc-uye',planla)") && s.includes('uyeBitti=true;planla()},8000)'));
+  assert.ok(SES.includes("if(!$('#ses-sec')){var tonEl=$('#ses-ton'),tonlar=var_?p.adjectives.map("));
 });
 test('görünüm dili: seçim mürekkep, amber yok; animasyon yok; zorunlu renkte kenarlık ve seçim görünür', () => {
   const c = yorumsuz(CSS); assert.ok(!/--accent|--amber/.test(c)); assert.ok(!/transition|animation|@keyframes/.test(c), 'azaltılmış hareket için ayrı kural gerekmez');
