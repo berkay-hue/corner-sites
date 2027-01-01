@@ -301,6 +301,7 @@ function kontrolYaz(){
   l.forEach(function(x){
     kal[x.k]=1;var li=$('#bl-kontrol-liste li[data-k="'+x.k+'"]');
     if(!li){li=el('li','bl-kontrol-satir');li.setAttribute('data-k',x.k);li.appendChild(el('span','ck-rozet'));li.appendChild(el('span','bl-kontrol-metin')).id='bl-kontrol-m-'+x.k}
+    if(ref&&!ref.hasAttribute('data-k'))ref=ref.nextSibling; /* tas2-blog: "N kontrol tamam" satırı (tasarim-blog.js) yerinde kalır */
     if(li!==ref)ul.insertBefore(li,ref);ref=li.nextSibling;
     var rz=li.firstChild,R=ROZET[x.d];
     if(li.getAttribute('data-d')!==x.d){li.setAttribute('data-d',x.d);rz.className='ck-rozet '+R[0];rz.textContent='';rz.appendChild(ikonYap(rozetIkon(R[1]),R[2]));rz.appendChild(el('span','sr',T(R[3][0],R[3][1])+': '))}
@@ -311,7 +312,7 @@ function kontrolYaz(){
     if(!b){b=el('button','btn btn-metin btn-kucuk bl-kontrol-eylem');b.type='button';b.setAttribute('aria-describedby','bl-kontrol-m-'+x.k);b.addEventListener('click',function(){if(b.eylem)b.eylem()});li.appendChild(b)}
     if(b.textContent!==x.e[0])b.textContent=x.e[0];b.eylem=x.e[1];
   });
-  [].slice.call(ul.querySelectorAll('li')).forEach(function(li){if(!kal[li.getAttribute('data-k')]&&li.parentNode===ul)ul.removeChild(li)});
+  [].slice.call(ul.querySelectorAll('li')).forEach(function(li){if(li.hasAttribute('data-k')&&!kal[li.getAttribute('data-k')]&&li.parentNode===ul)ul.removeChild(li)});
 }
 /* ---- byux7 (A4-1a / E2-2): başlık ve meta açıklama alanları ----
    Alan → st (tek kaynak) → kâğıdın başı (yalnız başlık + özet yeniden yazılır; görseller yeniden çizilmez), önizleme + ölçer, HTML, köprü, kayıt.

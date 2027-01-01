@@ -99,3 +99,13 @@ test("?v ve kaynak: tasarim-yuzey.css ortak dosyayla bayt bayt aynı; yeni dosya
   assert.equal(iskelet(TR), iskelet(EN), "TR ve EN aynı öğe ağacı");
   assert.ok(SB.includes(".bl-adim-no{display:none}"));
 });
+
+test("inceleme turu: katlama düğmesi listenin kendi satırı, yeniden yazımda yerinde kalır ve yeni üretimde kapanır; hata kartı ortada; ayar satırları 900 px'e sığar", () => {
+  assert.ok(TJ.includes("tamK=d.createElement('li')") && TJ.includes("ul.insertBefore(tamK,ilk)"), "düğme kalan işlerle açtığı satırların arasında");
+  assert.ok(TJ.includes("if(son.hidden&&kon.classList.contains('tb-acik'))ac(false)"));
+  assert.ok(BJ.includes("if(ref&&!ref.hasAttribute('data-k'))ref=ref.nextSibling") && BJ.includes("if(li.hasAttribute('data-k')&&!kal["), "liste yenilenince düğme silinmez");
+  assert.match(genis, /:has\(>:is\(#d-hata,#d-duvar\):not\(\[hidden\]\)\)\{display:flex/);
+  assert.ok(genis.includes("#icerik #form .st-bolum>.cip>label{min-height:0;padding-top:0}"));
+  assert.match(TB, /\(min-width:1024px\) and \(pointer:coarse\)\{[\s\S]*?min-height:44px/, "dokunmatik geniş ekranda 44 px");
+  assert.match(akis, /#kayit-bilgi:not\(\[hidden\]\)\{display:flex/, "gizli kayıt satırı gizli kalır");
+});
