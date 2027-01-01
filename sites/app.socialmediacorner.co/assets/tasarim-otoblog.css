@@ -54,6 +54,7 @@
 #icerik .to-alt .cms-yazi-liste{border:0;border-top:1px solid var(--ts-cizgi);border-radius:0;background:none}
 #icerik .to-alt .cms-yazi-liste>.cms-yazi{padding-inline:0;border-color:var(--ts-cizgi);border-radius:0}
 #icerik .to-alt .rw-a .btn:not([data-ck-birincil]){border-color:var(--edge);background:var(--surface)}
+#icerik :is(.to-alt,.to-panel) .rw-b .bag{white-space:nowrap}
 #icerik .to-alt :is(.cms-h-sayi,.ince,.rw-b>p){color:var(--ink2)}
 
 /* --- 5) ilk kullanım --- */
@@ -133,7 +134,6 @@
   #icerik .to-bant:not([hidden]){position:sticky;bottom:0;z-index:var(--ck-z-ic,1);margin:auto calc(0px - var(--s5)) 0;padding:var(--s3) var(--s5) var(--s4);border-top:1px solid var(--line);background:var(--surface)}
   #icerik .to-panel:has(>.to-bant:not([hidden])){scroll-padding-bottom:84px}
   #icerik :is(.to-tamam,.to-git){display:none}
-  #icerik .cms-bos .cms-adimlar{grid-template-columns:repeat(3,minmax(0,1fr))}
   /* yüklenemedi, yakında, kapalı: sahnede tek kart */
   #icerik #cms-govde>.ck-durum{grid-column:1/-1;align-self:start;justify-self:center;box-sizing:border-box;width:min(560px,100% - 48px);margin:var(--s9) 0 0}
   #icerik section[data-ekran]:not([data-ekran=ana]):not([hidden]){flex:none;box-sizing:border-box;width:min(520px,100% - 48px);margin:auto}
@@ -153,12 +153,13 @@
   #icerik .to-git{width:100%;min-height:48px;margin-top:var(--s4)}
   #icerik:has(.cms-form-k:not(:empty)) .to-git{display:none}
   #icerik .to-sonra{display:none}
+  #icerik .to-serit-ey>.btn{min-height:44px}
 }
 @media (max-width:767px){
   #icerik .to-serit{margin-bottom:var(--s4)}
   #icerik .to-serit-m{flex-basis:100%}
   #icerik .to-serit-ey{width:100%}
-  #icerik .to-serit-ey>.btn{flex:1 1 auto;min-height:44px}
+  #icerik .to-serit-ey>.btn{flex:1 1 auto}
 }
 
 /* --- 9) yüksek karşıtlık ve baskı --- */
