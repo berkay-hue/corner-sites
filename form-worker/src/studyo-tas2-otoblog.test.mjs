@@ -160,8 +160,8 @@ test("sahnede yazı eylemleri nötr, yeni innerHTML ya da satır içi stil yok; 
 test("?v ve kaynak: ortak tasarim-yuzey.css bayt bayt aynı; css sırası studyo-blog › yuzey › otoblog; Blog sayfası yeni dosyayı yüklemez", () => {
   assert.equal(createHash("sha1").update(YZ).digest("hex"), "51cf591f6c78babe8c442688f72f873762d9f7a6");
   for (const h of [TR, EN]) {
-    sirali(h, ["/assets/cms.css?v=f24", "/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-otoblog.css?v=f1"], "css");
-    assert.equal(h.split("/assets/cms.js?v=f47").length, 2);
+    sirali(h, ["/assets/cms.css?v=f24", "/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-otoblog.css?v=f2"], "css");
+    assert.equal(h.split("/assets/cms.js?v=f48").length, 2);
   }
   for (const h of [BT, BE]) { assert.ok(h.includes("/assets/studyo-blog.css?v=f58")); assert.ok(!h.includes("tasarim-otoblog")); }
 });

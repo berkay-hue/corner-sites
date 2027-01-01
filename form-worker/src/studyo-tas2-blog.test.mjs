@@ -52,7 +52,8 @@ test("≥1024: belge kaymaz, sahne ve panel ayrı kayar; kopyalama satırı pane
   assert.ok(genis.includes("#icerik>.st-izgara{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel)"));
   assert.ok(genis.includes("#icerik .bl-duzen{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel)"));
   assert.match(genis, /\.tb-kay\{flex:1 1 0;min-height:0;[^}]*overflow:/);
-  assert.match(genis, /#icerik \.bl-dok\{flex:none;position:static;/);
+  /* tas2-ek: static yerine relative; bandın üst kenarındaki kısa soluklaşma (::before) buna oturur. Kural aynı: band panelin dibinde, yapışkan ya da sabit değil */
+  assert.match(genis, /#icerik \.bl-dok\{flex:none;position:relative;/);
   for (const r of TB.match(/[^{}]+\{[^}]*sticky[^}]*\}/g) || []) assert.match(r, /#form>/, "yapışkan olan yalnız formun gönder bandı; metnin üstüne binen satır yok: " + r);
   assert.match(akis, /#icerik \.bl-duzen\{display:flex;flex-direction:column;[^}]*max-width:760px/);
 });
@@ -91,7 +92,7 @@ test("dokunma ve okuma: Vazgeç ≥ 44; yazı satırı 520 px; hareket yalnız o
 test("?v ve kaynak: tasarim-yuzey.css ortak dosyayla bayt bayt aynı; yeni dosyalar f1; css sırası yuzey › blog, studyo-blog.css'ten sonra", () => {
   assert.equal(createHash("sha1").update(YZ).digest("hex"), "51cf591f6c78babe8c442688f72f873762d9f7a6");
   for (const h of [TR, EN]) {
-    sira(h, ["/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-blog.css?v=f1"], "css");
+    sira(h, ["/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-blog.css?v=f2"], "css");
     for (const x of ["/assets/studyo-blog.js?v=f44", "/assets/studyo-blog-yayin.js?v=f23", "/assets/tasarim-blog.js?v=f1"]) assert.equal(h.split(x).length, 2, x);
   }
   for (const h of [OT, OE]) assert.ok(h.includes("/assets/studyo-blog.css?v=f58"));

@@ -134,7 +134,8 @@ test("a4) SEO yayından önce; ≥1024 kâğıt solda, SEO ve Yayınla sağ pane
   const i = TB.indexOf("@media screen and (min-width:1024px){"), g = TB.slice(i, TB.indexOf("\n}", i));
   assert.ok(i > 0 && g.includes("#icerik .bl-duzen{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel)"));
   assert.match(g, /\.tb-kay\{flex:1 1 0;min-height:0;[^}]*overflow:/, "liste alçak ekranda da kaydırarak erişilir");
-  assert.ok(g.includes("#icerik .bl-dok{flex:none;position:static;"), "kopyalama satırı yapışmaz, metnin üstüne binmez");
+  /* tas2-ek: static yerine relative; bandın üst kenarındaki soluklaşma buna oturur, yapışkanlık yine yok */
+  assert.ok(g.includes("#icerik .bl-dok{flex:none;position:relative;"), "kopyalama satırı yapışmaz, metnin üstüne binmez");
   assert.ok(TB.includes("#icerik .bl-olcer{grid-template-columns:minmax(0,1fr)"), "ölçer tek sütun");
   assert.ok(!SBy.includes("@container kr (min-width:976px)") && !/\.bl-yan\{[^}]*sticky/.test(SBy + TB), "eski yapışkan yan sütun kalktı");
 });
