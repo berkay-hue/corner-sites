@@ -711,6 +711,8 @@ html:has(.ck-toast-bolge .ck-toast:not([data-cikis])) #icerik{padding-bottom:cal
 .ts-kim{display:flex;gap:var(--s3);padding:var(--s4) var(--s4) 0}
 .ts-kim>div{display:grid;align-content:center;color:var(--ink2);font:var(--t-12)}
 .ts-kim b{color:var(--ink);font:var(--t-14-k,var(--t-16-k))}
+/* tas2-ses: ad gelene kadar yer tutucu çizgi; satır yüksekliği yazıyla aynı, düzen kaymaz */
+.ts-kim b:empty::before,.li-kim .li-ad:empty::before{content:"\200b";display:inline-block;width:7.5em;max-width:100%;border-radius:var(--ck-r-sm);background:linear-gradient(var(--ck-skeleton),var(--ck-skeleton)) 0 50%/100% .7em no-repeat}
 .ts-av{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--surface);font:var(--t-16-k)}
 .ts-govde p{margin:0 0 var(--lk-satir-ara);max-width:none;color:var(--ink);font:inherit;text-wrap:pretty;overflow-wrap:anywhere}
 .ts-govde>:last-child{margin-bottom:0}

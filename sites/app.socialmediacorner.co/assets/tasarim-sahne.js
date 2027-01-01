@@ -40,13 +40,17 @@ function kur(){
   var uz=q('#gs-uzunluk input'),n=VID?secili('length')||'30':tekMi()?'1':(uz&&secili(uz.name))||'7';if(!SEC[tur][n])n=VID?'30':'7';
   var k=metin(),oran=secili('kr_oran')||(VID?'9:16':'4:5'),g=secili('scene_images')||secili('gorsel'),resim=!!g&&g!=='yok';
   if(!M.aspects[oran])oran=VID?'9:16':'4:5';
-  var im=[k,n,oran,g].join('|');if(im===imza)return;imza=im;
+  /* tas2-ses: canlı önizlemede örnek marka adı durmaz: ses profilindeki ad, yoksa üye adı; üye gelene kadar çizgi (studyo-linkedin.js kimYaz ile aynı kural) */
+  var sp=null;if(k)try{sp=window.SMCSes&&SMCSes.oku()}catch(e){}
+  var uye=window.smcUye,uAd=sp&&sp.name||(uye?String(uye.name||'').trim():'');
+  var marka=k?{name:uAd||(uye||uyeBitti?T('Senin adın','Your name'):'———'),handle:''}:{name:T('Örnek Marka','Sample Brand'),handle:T('ornekmarka','samplebrand')};
+  var im=[k,n,oran,g,marka.name].join('|');if(im===imza)return;imza=im;
   var ORN=VID?VS:GS,dizi=SEC[tur][n],adet=dizi.length,sn=VID?+n/adet:3,yeni=n+'|'+adet!==sira;
   var sahne=dizi.map(function(x,i){
     var s=!k?{text:ORN[x][0],sub:ORN[x][1]}:i===0?{text:k.length>90?k.slice(0,88)+'…':k,sub:''}:i===adet-1?{text:T('Kapanış ve *çağrı*','Closing and *call to action*'),sub:T('Yapay zekâ yazacak','AI will write this')}:{text:AD[i]+' *'+T(VID?'sahne':'slayt',VID?'scene':'slide')+'*',sub:T('Yapay zekâ yazacak','AI will write this')};
     s.secs=sn;if(resim&&i%2===0)s.image=fotoYap();return s});
   var kart=M.templates.filter(function(z){return z.id==='kart'})[0];
-  p={template:VID?'kinetik':'kart',aspect:oran,palette:VID?'krem':(kart&&kart.palette)||'krem',lang:EN?'en':'tr',brand:{name:T('Örnek Marka','Sample Brand'),handle:T('ornekmarka','samplebrand')},scenes:sahne};
+  p={template:VID?'kinetik':'kart',aspect:oran,palette:VID?'krem':(kart&&kart.palette)||'krem',lang:EN?'en':'tr',brand:marka,scenes:sahne};
   S.classList.toggle('ts-canli',!!k);etiket.textContent=k?T('Canlı önizleme','Live preview'):T('Örnek','Sample');
   not.textContent=(VID?'≈ '+adet+T(' sahne · ',' scenes · ')+n+T(' sn',' s'):adet===1?T('Tek görsel','Single image'):adet+T(' slayt',' slides'))+' · '+oran;
   var a=M.aspects[oran];S.style.setProperty('--ts-oran',a[0]/a[1]);S.style.setProperty('--ts-adet',adet);S.dataset.oran=oran;S.dataset.adet=adet;
@@ -56,6 +60,7 @@ function kur(){
 }
 /* Önizlemenin adı ekrandaki sahneyi söyler; kendiliğinden oynarken değişmez */
 function adla(){tuval.setAttribute('aria-label',(S.classList.contains('ts-canli')?T('Canlı önizleme: ','Live preview: '):T('Örnek önizleme: ','Sample preview: '))+kareAdi(idx()))}
+var uyeBitti=false;document.addEventListener('smc-uye',planla);setTimeout(function(){uyeBitti=true;planla()},8000);
 function planla(){clearTimeout(bekle);bekle=setTimeout(function(){requestAnimationFrame(kur)},120)}
 function boy(c,en){var a=M.aspects[p.aspect],o=Math.min(2,window.devicePixelRatio||1),w=Math.max(2,Math.round(Math.min(a[0],en*o))),h=Math.round(w*a[1]/a[0]);if(c.width!==w||c.height!==h){c.width=w;c.height=h}}
 function boyutla(){if(!p||!S.offsetWidth)return;boy(tuval,tuval.clientWidth||300);

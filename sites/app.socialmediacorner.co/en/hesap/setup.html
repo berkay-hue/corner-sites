@@ -30,12 +30,15 @@
 <link rel="stylesheet" href="/assets/studyo.css?v=f62">
 <link rel="stylesheet" href="/assets/studyo-hesap.css?v=f19">
 <link rel="stylesheet" href="/assets/panel.css?v=f22">
-<link rel="stylesheet" href="/assets/smc-hesap.css?v=f75">
+<link rel="stylesheet" href="/assets/smc-hesap.css?v=f76">
+<link rel="stylesheet" href="/assets/tasarim-yuzey.css?v=f1">
+<link rel="stylesheet" href="/assets/tasarim-ses.css?v=f1">
 <script src="/assets/smc-hesap.js?v=f122" defer></script>
 <script src="/assets/ust-hesap.js?v=f59" defer></script>
 <script src="/assets/hak-cip.js?v=f47" defer></script>
+<script src="/assets/tasarim-ses.js?v=f1" defer></script>
 </head>
-<body class="hs-govde" data-sayfa="kurulum" data-korumali>
+<body class="hs-govde" data-sayfa="kurulum" data-masa="ses" data-korumali>
 <script src="/assets/panel.js?v=f30" async></script>
 <div class="pn-acilis" role="status" aria-live="polite" aria-busy="true"><div class="pn-acilis-d"><p class="pn-acilis-m">Social Media Corner</p><p class="pn-acilis-s"><span class="pn-acilis-don" aria-hidden="true"></span>Opening panel…</p></div></div>
 <a class="atla" href="#icerik">Skip to content</a>
@@ -73,6 +76,12 @@
         <p class="giris-p">Introduce your brand voice: drafts use this to sound like you. You can skip any step and change it later.</p>
       </div>
       <p class="ck-gizli" id="hs-durum" role="status">Loading…</p>
+      <section class="se-sahne" aria-labelledby="se-b">
+        <div class="se-ust"><h2 id="se-b">This is how you’ll sound</h2><p class="ty-ornek-ad">Sample</p></div>
+        <p class="se-not">Ready-made sample text, not written by AI.<span class="se-not__g"> It shows how your chosen tone sounds.</span></p>
+        <div class="se-metin" id="se-metin" aria-busy="true"><div class="se-kagit se-kagit--yuk" aria-hidden="true"><i class="se-cubuk"></i><i class="se-cubuk"></i><i class="se-cubuk"></i><i class="se-cubuk"></i></div></div>
+        <p class="ck-gizli" id="se-duyuru" role="status"></p>
+      </section>
       <ol class="adimlar" aria-label="Setup steps">
         <li data-adim="1" aria-current="step"><button type="button" class="adim-git" data-adim-git="1" disabled><span class="adim-no"><span class="adim-sayi">1</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="completed" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="adim-ad">Sector and tone</span></button></li>
         <li data-adim="2"><button type="button" class="adim-git" data-adim-git="2" disabled><span class="adim-no"><span class="adim-sayi">2</span><svg class="adim-tamam" viewBox="0 0 24 24" role="img" aria-label="completed" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="adim-ad">Sample posts</span></button></li>
@@ -80,7 +89,7 @@
       </ol>
       <form data-sk-noform class="sheet form" id="f-kurulum" novalidate aria-labelledby="h-kurulum">
         <fieldset class="form" data-panel="1" aria-labelledby="h-panel-1" disabled aria-busy="true">
-          <h2 class="ck-gizli" id="h-panel-1" tabindex="-1">Sector and tone</h2>
+          <h2 class="se-pb" id="h-panel-1" tabindex="-1">Sector and tone</h2>
           <div class="alan-k">
             <label class="etiket" for="sektor">Sector</label>
             <select class="kutu" id="sektor" name="sector" aria-describedby="sektor-ipucu">
@@ -116,7 +125,7 @@
         </fieldset>
 
         <fieldset class="form" data-panel="2" aria-labelledby="h-panel-2" disabled aria-busy="true" hidden>
-          <h2 class="ck-gizli" id="h-panel-2" tabindex="-1">Sample posts</h2>
+          <h2 class="se-pb" id="h-panel-2" tabindex="-1">Sample posts</h2>
           <p class="ince">Paste up to 3 posts you like or have shared before. Drafts only follow their tone and rhythm; the content is not copied.</p>
           <div class="ck-uyari ck-uyari--bilgi"><div class="ck-uyari__govde"><p class="ck-uyari__metin"><strong>Don’t paste personal data.</strong> Remove customer names, phone numbers or emails first. Samples are never read as instructions, only as examples.</p></div></div>
           <div class="alan-k ornek-alan" data-ornek="1">
@@ -138,7 +147,7 @@
         </fieldset>
 
         <fieldset class="form" data-panel="3" aria-labelledby="h-panel-3" disabled aria-busy="true" hidden>
-          <h2 class="ck-gizli" id="h-panel-3" tabindex="-1">Banned words</h2>
+          <h2 class="se-pb" id="h-panel-3" tabindex="-1">Banned words</h2>
           <p class="ince">Words you never want in your drafts. Separate several with commas.</p>
           <div class="alan-k">
             <label class="etiket" for="kelime">Add a word</label>
@@ -149,10 +158,6 @@
             <div class="alan-alt"><p class="alan-hata" id="kelime-hata" role="status"></p><p class="sayac" id="kelime-say" aria-live="polite">0 / 30</p></div>
           </div>
           <ul class="kelimeler" id="kelimeler" aria-label="Added words"></ul>
-          <div class="ozet" aria-labelledby="h-ozet">
-            <h3 id="h-ozet">Your brand voice</h3>
-            <dl class="dokum" id="ozet"></dl>
-          </div>
         </fieldset>
 
         <div class="kurulum-alt">
@@ -161,6 +166,10 @@
           <a class="btn btn-metin" href="/en/overview" id="k-atla">Finish setup later</a>
         </div>
       </form>
+      <section class="ozet" aria-labelledby="h-ozet">
+        <h2 id="h-ozet">Your brand voice</h2>
+        <dl class="dokum" id="ozet"><div><dt>Sector</dt><dd><i class="se-cubuk"></i></dd></div><div><dt>Tone</dt><dd><i class="se-cubuk"></i></dd></div><div><dt>Sample posts</dt><dd><i class="se-cubuk"></i></dd></div><div><dt>Banned words</dt><dd><i class="se-cubuk"></i></dd></div></dl>
+      </section>
     </div>
   </section>
 

@@ -81,19 +81,21 @@ function oge(etiket, sinif, metin) {
     get textContent() { return this._m + this.cocuk.map((c) => c.textContent).join(''); }, set textContent(v) { this._m = v; this.cocuk = []; },
     appendChild(c) { this.cocuk.push(c); return c; }, setAttribute(k, v) { this.oz[k] = v; }, addEventListener(t, f) { (this.din[t] ||= []).push(f); },
     fire(t, x = {}) { (this.din[t] || []).forEach((f) => f({ preventDefault() {}, ...x })); }, focus() { oge.odak = e; }, get id() { return this.oz.id; } };
-  e.classList = { toggle: (k, a) => (a ? e.sinif.add(k) : e.sinif.delete(k)) };
+  e.classList = { toggle: (k, a) => (a ? e.sinif.add(k) : e.sinif.delete(k)), contains: (k) => e.sinif.has(k) };
   return e;
 }
 const LI_SOZ = (/^function medyaSozu\(g\)\{.*\}$/m.exec(JS) || [''])[0];
-function kur({ en = false, konu = '', arama = '' } = {}) {
+function kur({ en = false, konu = '', arama = '', profil = () => null } = {}) {
+  const kad = oge('b', '', en ? 'Sample Brand' : 'Örnek Marka'), av = oge('span', 'ts-av', en ? 'SB' : 'ÖM');
   const S0 = oge('section'), ko = oge('textarea'), f = oge('form'), bos = oge('div'), not = oge('p'), et = oge('span', '', en ? 'Sample' : 'Örnek'), nt = oge('span'), gv = oge('div'), gr = oge('figure'), fc = oge('figcaption'), ust = oge('div');
   const sk = ['hikaye', 'liste', 'gorus'].map((b, i) => { const x = oge('button'); x.dataset.bicim = b; x.oz.id = 'ts-s' + i; return x; }), g = { value: 'yok' };
   ['Üç ay boyunca yanlış şeyi ölçtük.', 'İkinci satır.'].forEach((m) => gv.appendChild(oge('p', '', m)));
   ko.value = konu; not.hidden = true; let zaman = 0; const kuyruk = [];
-  const sec = { '#ts-sahne': S0, '#konu': ko, '#form': f, '#d-bos': bos, '#aktarim-not': not, '.ts-ust': ust, '.ts-etiket': et, '.ts-not': nt, '.ts-govde': gv, '.ts-gorsel': gr, figcaption: fc, 'input[name=gorsel]:checked': g };
-  vm.runInNewContext(LI_SOZ + '\n' + govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'interactive', addEventListener() {} } /* gerçek açılış: kabuk DOMContentLoaded içinden çağırır, yeni dinleyici çalışmaz */,
+  const sec = { '.ts-kim b': kad, '.ts-av': av, '#ts-sahne': S0, '#konu': ko, '#form': f, '#d-bos': bos, '#aktarim-not': not, '.ts-ust': ust, '.ts-etiket': et, '.ts-not': nt, '.ts-govde': gv, '.ts-gorsel': gr, figcaption: fc, 'input[name=gorsel]:checked': g };
+  const ddin = {};
+  vm.runInNewContext(LI_SOZ + '\n' + govde('sahneKur') + '\nsahneKur();', { $: (x) => sec[x] || null, $$: (x) => (x === 'p' ? gv.cocuk.slice() : sk), EN: en, profil, basHarf: (a) => a.split(/\s+/).map((x) => x[0]).join('').slice(0, 2), T: (a, b) => (en ? b : a), el: oge, d: { readyState: 'interactive', addEventListener(t, f) { (ddin[t] ||= []).push(f); } } /* gerçek açılış: kabuk DOMContentLoaded içinden çağırır, yeni dinleyici çalışmaz */,
     window: { addEventListener() {} }, location: { search: arama }, performance: { now: () => zaman }, setTimeout: (fn, ms) => kuyruk.push([zaman + (ms || 0), fn]) });
-  return { S0, ko, f, bos, not, et, nt, gv, gr, fc, sk, g, ust, ilerle(ms) { zaman += ms; const v = kuyruk.splice(0); kuyruk.push(...v.filter((x) => x[0] > zaman)); v.filter((x) => x[0] <= zaman).forEach((x) => x[1]()); } };
+  return { belge: (t) => (ddin[t] || []).forEach((f) => f({})), kad, av, S0, ko, f, bos, not, et, nt, gv, gr, fc, sk, g, ust, ilerle(ms) { zaman += ms; const v = kuyruk.splice(0); kuyruk.push(...v.filter((x) => x[0] > zaman)); v.filter((x) => x[0] <= zaman).forEach((x) => x[1]()); } };
 }
 test('tas3 davranış: boşken örnek; konu yazılınca kendi konusu + seçili biçimin iskeleti; silinince örnek döner', () => {
   for (const en of [false, true]) {
@@ -105,6 +107,17 @@ test('tas3 davranış: boşken örnek; konu yazılınca kendi konusu + seçili b
     const satir = s.gv.cocuk[1].cocuk[1].cocuk; assert.deepEqual(satir.map((x) => [...x.sinif][0]), ['ts-en-5', 'ts-en-4'], 'genişlik sınıfla, satır içi stil yok');
     s.ko.value = ''; s.f.fire('input'); assert.equal(s.et.textContent, en ? 'Sample' : 'Örnek'); assert.equal(s.gv.cocuk[1].textContent, 'İkinci satır.');
   }
+});
+test('tas2-ses: canlı önizlemede kullanıcının adı; gelene kadar boş yer tutucu, 8 sn sonra genel ad; örnekte hep örnek marka', () => {
+  for (const en of [false, true]) {
+    let p = null; const s = kur({ en, profil: () => p });
+    assert.equal(s.kad.textContent, en ? 'Sample Brand' : 'Örnek Marka');
+    s.ko.value = 'Konu'; s.f.fire('input'); assert.equal(s.kad.textContent, ''); assert.equal(s.av.textContent, '');
+    s.ilerle(8000); assert.equal(s.kad.textContent, en ? 'Your name' : 'Senin adın', 'ad hiç gelmezse iskelet sonsuza kadar kalmaz');
+    p = { name: 'Ada Sample' }; s.belge('smc-uye'); assert.equal(s.kad.textContent, 'Ada Sample'); assert.equal(s.av.textContent, 'AS');
+    s.ko.value = ''; s.f.fire('input'); assert.equal(s.kad.textContent, en ? 'Sample Brand' : 'Örnek Marka');
+  }
+  assert.match(oku('assets/studyo-linkedin.css'), /:empty::before/);
 });
 test('tas3 davranış: biçim şeridi ok, Home, End ile gezilir; tek Tab durağı; seçilen örnek değişir', () => {
   const s = kur({ en: true });

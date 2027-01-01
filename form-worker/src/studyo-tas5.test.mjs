@@ -74,7 +74,7 @@ test("tas5 indirme ilerlemesi: yapışık çubuğun hemen üstünde okunur; büy
 });
 test("tas5 üst satır: tas4'ün taşıma betiği Görsel'de de çalışır, şeride karışmaz; iki dilde de sayfa yeni sürümleri yükler", () => {
   assert.ok(TS.includes("var GOR=b.dataset.studyo==='gorsel';")); assert.ok(TS.includes("if(GOR)return;"));
-  for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f65", "studyo-kurgu.js?v=f108", "tasarim-sahne.js?v=f6"]) assert.ok(h.includes(v), v);
+  for (const h of ["gorsel.html", "en/visual.html"].map(oku)) for (const v of ["studyo-gorsel.css?v=f65", "studyo-kurgu.js?v=f108", "tasarim-sahne.js?v=f7"]) assert.ok(h.includes(v), v);
 });
 test("tas5 açılış + çerez bandı: yalnız bant açıkken sahne formun altına iner, konu alanı açıkta kalır; bant kapalıyken kural yok", () => {
   const b = B.slice(B.indexOf("@media (max-width:767px){"), B.indexOf("body[data-studyo=gorsel] :is(.vd-i,.vd-gecmis,.kr-yan){display:none}"));

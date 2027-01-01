@@ -255,27 +255,24 @@ test("2) J: #k-atla adresi donusR() (yoksa HTML yedeği); ÖRNEK kipinde gitYol 
 });
 
 /* ================= CSS ================= */
-test("CSS (smc-hesap.css, kurulum kapsamı): adım düğmesi görünümü eski li ile aynı, 44 px dokunma; tarih rozet yerinde; gizlenenler [hidden]; eski li>span seçicisi yok", () => {
-  const K = 'body[data-sayfa="kurulum"] .st-icerik ';
+// tas2-ses: adım görünümü tasarim-ses.css'e taşındı (daire + rakam yerine metin sekmesi). Kurallar sürüyor: dokunma en az 44 px, görünür odak,
+// adı silen display:none yok, tarih başlık satırında. Değişen: adım adı artık her genişlikte GÖRÜNÜR (≤ 520 px gizlemesi kalktı).
+test("CSS (kurulum): adım düğmesi sekme, 48 px boy + 44 px en; ad her genişlikte görünür; tarih başlık satırında; gizlenenler [hidden]; eski li>span seçicisi yok", () => {
+  const K = 'body[data-sayfa="kurulum"] .st-icerik ', M = 'body[data-masa="ses"] .st-icerik ', TS = oku("assets/tasarim-ses.css");
+  for (const k of [K + ":is(#k-atla,#k-tarih)[hidden]{display:none}", K + "#k-tarih>.hs-tarih-t{white-space:nowrap}"]) assert.ok(SH.includes(k), k);
   for (const k of [
-    K + ".adimlar .adim-git{--adim-pay:calc((var(--isaret-k) - var(--dokunma)) / 2);position:relative;display:flex;",
-    "min-width:var(--dokunma);min-height:var(--dokunma);margin:var(--adim-pay) 0;padding:0;border:0;",
-    "@media (max-width:520px){" + K + '.adimlar li:not([aria-current="step"])>.adim-git{margin-inline:var(--adim-pay)}}',
-    K + ".adimlar .adim-git:enabled{cursor:pointer}",
-    K + ".adimlar .adim-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}",
-    K + ":is(#k-atla,#k-tarih)[hidden]{display:none}",
-    K + ".ekran-bas{grid-template-columns:max-content minmax(0,1fr)}",
-    K + ".ekran-bas>#k-tarih{grid-column:2;grid-row:1;align-self:center;justify-self:end;margin:0;color:var(--ck-mute);font:var(--t-12);text-align:end}",
-    // ≤ 520 px: ad görünmez ama erişilebilir adda kalır (.ck-gizli kalıbı)
-    K + '.adimlar li:not([aria-current="step"]) .adim-ad{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
-    // düzenleme kipi: gezinme görünümü (yalnız renk/çizgi; kayma yok)
-    K + ".adimlar[data-duzen] li::before{visibility:hidden}",
-    K + '.adimlar[data-duzen] li:not([aria-current="step"])>.adim-git:enabled .adim-no{border-color:currentColor;color:inherit}',
-    K + '.adimlar[data-duzen] li:not([aria-current="step"])>.adim-git:enabled .adim-ad{text-decoration:underline;text-underline-offset:0.2em}',
-    K + "#k-tarih>.hs-tarih-t{white-space:nowrap}",
-  ]) assert.ok(SH.includes(k), k);
-  assert.ok(!SH.includes('.adimlar li:not([aria-current="step"]) .adim-ad{display:none}'), "adı silen display:none yok");
-  assert.ok(!/kurulum"\] \.st-icerik \.adimlar li(:not\(\[aria-current="step"\]\))?>span/.test(SH), "eski li>span seçicileri kalmadı");
+    "min-width:var(--dokunma);min-height:48px;margin:0;padding:0;border:0;",
+    M + ".adimlar .adim-git:enabled{cursor:pointer}",
+    M + ".adimlar .adim-git:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:calc(var(--odak-kalin) * -1)}",
+    M + ".adimlar .adim-git:enabled:hover{color:var(--ink);text-decoration:underline;",
+    M + ".adimlar li::before{content:none}",
+    M + '.adimlar li[aria-current="step"]>.adim-git{box-shadow:inset 0 -2px 0 var(--ink);color:var(--ink);font-weight:var(--w-600)}',
+    M + ".ekran-bas>#k-tarih{grid-area:1/2;justify-self:end}",
+    M + ".ekran-bas>#k-tarih{flex:none;order:1;margin-inline-start:auto}",
+  ]) assert.ok(TS.includes(k), k);
+  assert.ok(!/\.adim-ad\b/.test(SH) && !/\.adim-ad\b/.test(TS), "adım adını gizleyen kural yok");
+  for (const c of [SH, TS]) assert.ok(!/\.st-icerik \.adimlar li(:not\(\[aria-current="step"\]\))?>span/.test(c), "eski li>span seçicileri kalmadı");
+  assert.ok(!SH.includes("adim-git"), "adım düğmesinin tek yeri tasarim-ses.css");
   // studyo-hesap.css (39 HTML) değişmez
   assert.ok(!oku("assets/studyo-hesap.css").includes("adim-git"));
 });
@@ -289,7 +286,7 @@ test("?v: smc-hesap.js f103 (33; hsux7), smc-hesap.css f72 (12) TR + EN; eski f8
   for (const p of html) {
     const h = oku(p);
     say.j += (h.match(/<script src="\/assets\/smc-hesap\.js\?v=f122" defer><\/script>/g) || []).length;
-    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f75">/g) || []).length;
+    say.sh += (h.match(/<link rel="stylesheet" href="\/assets\/smc-hesap\.css\?v=f76">/g) || []).length;
     assert.ok(!/smc-hesap\.js\?v=f(89|9[0-3])"|smc-hesap\.css\?v=f6[3-6]"/.test(h), p);
   }
   assert.deepEqual(say, { j: 35, sh: 12 });

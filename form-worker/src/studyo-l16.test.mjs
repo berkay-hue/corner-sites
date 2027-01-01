@@ -303,7 +303,8 @@ test("İnceleme 7: köprü işaretinin anahtarı kabuk, kurgu ve LinkedIn'de ayn
 });
 
 test("Değişmeyen: ses verisi/istem fonksiyonları (stilAl, kaynak, stilMetni, etkin, voice) kaynak olarak aynı", () => {
-  const iz = { stilAl: "d0941b18f6f445bd", kaynak: "c40d1b3e389e11ed", stilMetni: "a4be29e373d3109c", etkin: "0917c68d7b0eb354", voice: "2a3af135f52a4f34" };
+  // tas2-ses: kaynak() yalnız gösterim için tonAd (seçili tonların hepsinin adı) üretir; satirlar ve gönderilen tone aynı (davranışı smc-tas2-ses.test.mjs sınar)
+  const iz = { stilAl: "d0941b18f6f445bd", kaynak: "f106fff794a48fb2", stilMetni: "a4be29e373d3109c", etkin: "0917c68d7b0eb354", voice: "2a3af135f52a4f34" };
   for (const [f, h] of Object.entries(iz)) assert.equal(createHash("sha256").update(kes(SES, "function " + f + "(")).digest("hex").slice(0, 16), h, f);
   assert.ok(KABUK.includes("if(window.SMCSes&&SMCSes.stilAl){var sv=SMCSes.stilAl(STIL_MAX-(q['style']?q['style'].length+2:0));if(sv&&sv['style'])q['style']=(q['style']?q['style']+'\\n\\n':'')+sv['style']}"));
 });
@@ -337,9 +338,9 @@ test("?v: smc-ses.js f12 (12 sayfa), studyo-kabuk.js f46 her HTML'de, studyo-lin
   const say = { ses: 0, kabuk: 0, licss: 0 };
   for (const p of html) {
     const h = oku(p);
-    for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f14", p); say.ses++; }
+    for (const x of h.match(/\/assets\/smc-ses\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/smc-ses.js?v=f15", p); say.ses++; }
     for (const x of h.match(/\/assets\/studyo-kabuk\.js\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-kabuk.js?v=f82", p); say.kabuk++; }
-    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f76", p); say.licss++; }
+    for (const x of h.match(/\/assets\/studyo-linkedin\.css\?v=[A-Za-z0-9]+/g) || []) { assert.equal(x, "/assets/studyo-linkedin.css?v=f77", p); say.licss++; }
   }
   assert.equal(say.ses, 12);
   assert.equal(say.licss, 2);
