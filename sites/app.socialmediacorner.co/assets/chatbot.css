@@ -231,7 +231,7 @@
    (değişiklik varsa "Kaydedilmemiş değişiklik" görünür kalır) */
 .cb-kota-rozet{display:none;font-variant-numeric:tabular-nums}
 :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-kota-rozet:not([hidden]){display:inline-flex;align-self:center}
-:is(.cb-duzen-gelen,.cb-duzen-ist) :is(.cb-rozetler,.cb-serit-d){display:none}
+:is(.cb-duzen-gelen,.cb-duzen-ist) .cb-rozetler{display:none}
 /* C11 inceleme B4: ≥769 Gelen/İstatistik'te kart tek satır kalır, durum satırı açılıp kapanmaz (kayıtta yükseklik değişmez).
    Satır kapları display:contents; durum Bot açık'ın solunda (anahtar ve Kaydet yerinde kalır). Değişiklik/hata varken durum kota
    rozetinin yerini alır (aynı genişlikte sığar); kayıtlıyken görsel gizli ama ekran okuyucu "Kaydedildi"yi duyar (role=status kalır) */
@@ -433,7 +433,7 @@ body:has(#cb-kok) .ck-modal .ck-btn--tehlike:not(:disabled){color:var(--_fg)}
 /* C15 B-2/4: Ekle girdinin sağında kare ikon düğme (girdi yüksekliği; ≤768/kaba 44×44). Dar ekranda alta sarmaz */
 .cb-kok .cb-cip-ekle{width:var(--cb-d);min-width:var(--cb-d);height:var(--cb-d);min-height:var(--cb-d);padding:0;justify-content:center}
 .cb-cip-ekle>.cb-ikon{margin:0}
-@media (max-width:768px),(pointer:coarse){.cb-cip .cb-cip-x{width:36px;height:36px}}
+@media (max-width:768px),(pointer:coarse){.cb-cip .cb-cip-x{width:var(--dokunma);height:var(--dokunma)}}
 
 /* ---------- Buton düzenleyici ---------- */
 .cb-butonlar{display:grid;gap:var(--s2)}

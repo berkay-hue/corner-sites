@@ -27,11 +27,17 @@
 .cb-ornek>*{box-sizing:border-box;width:100%;max-width:560px}
 .cb-ornek .cb-tel-b{cursor:default}
 .cb-ornek-not{margin:0;color:var(--ink2);font:var(--t-12)}
+.cb-duzen:not(.cb-duzen-cevap) .cb-serit-d{display:none} /* cevap modu ve kota yalnız Cevaplar sekmesinde */
 @media (max-width:1023px){ /* telefonda yalnız ilk bekleyen soru; kalanlar hemen altındaki listede */
   .cb-gun-ozet{max-width:none}
   .cb-gun-l{margin-top:var(--s4)}
   .cb-gun-ozet .cb-gun-s:not(:first-child){display:none}
   .cb-ilk-sahne{margin-bottom:var(--s5)}
+  .cb-ornek{display:none} /* kurulum ilk ekranda başlar; örnek sohbet geniş ekranda */
+}
+@media (width<360px){ /* 320: kota rozeti anahtarın altına iner, görünüm seçimi tek satır kalır */
+  .cb-kok .cb-kota-rozet{grid-area:3/1/4/-1;justify-self:start}
+  .cb-kok .cb-gelen-ust .segment .secim label{padding-inline:var(--s1);font-size:var(--ck-fs-12)}
 }
 
 @media (min-width:1024px){
@@ -70,8 +76,7 @@
   .cb-kok .cb-test-yan .cb-tel-b{min-height:var(--kontrol)}
   /* panel: mod ve kota (yalnız Cevaplar), sekmenin ayarları, altta tek Kaydet */
   .cb-kok :is(.cb-serit-d,.cb-panel,.cb-alt-cubuk){grid-column:2;border-left:1px solid var(--line);background:var(--surface)}
-  .cb-kok .cb-serit-d{display:none;grid-row:3;margin:0;padding:var(--s3) var(--s5);border-bottom:1px solid var(--line)}
-  .cb-kok .cb-duzen-cevap .cb-serit-d{display:block}
+  .cb-kok .cb-serit-d{grid-row:3;margin:0;padding:var(--s3) var(--s5);border-bottom:1px solid var(--line)}
   .cb-kok .cb-serit{display:flex;flex-direction:column;align-items:stretch;gap:var(--s3);padding:0;border:0;background:none;box-shadow:none}
   .cb-kok .cb-serit>*{box-sizing:border-box;width:auto;max-width:none;min-width:0}
   .cb-kok .cb-panel{grid-row:4;align-content:start;min-width:0;min-height:0;margin:0;padding:var(--s5);overflow-y:auto;overscroll-behavior:contain}
