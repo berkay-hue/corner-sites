@@ -295,6 +295,9 @@ function kontrolYaz(){
   /* byux8 inceleme 6: bilgi satırı (kelime sayısı bandın dışında) kontrol sayılmaz: özet yalnız ok/uyarı satırlarını sayar */
   var l=kontroller(),n=l.filter(function(x){return x.d!=='bilgi'}).length,m=l.filter(function(x){return x.d==='ok'}).length,kal={},ref=ul.firstChild;
   if(oz)oz.textContent=m===n?T(n+' kontrolün hepsi tamam','All '+n+' checks pass'):T(n+' kontrolden '+m+trEk(m)+' tamam',m+' of '+n+' checks pass');
+  /* tas2-blog: kalan işler önce, sonra bilgi, geçenler en sonda (DOM sırası = okuma ve Tab sırası). Küme içi sıra değişmez */
+  var SIRA={uyari:0,bilgi:1,ok:2};
+  l=l.map(function(x,i){return[x,i]}).sort(function(a,b){return SIRA[a[0].d]-SIRA[b[0].d]||a[1]-b[1]}).map(function(c){return c[0]});
   l.forEach(function(x){
     kal[x.k]=1;var li=$('#bl-kontrol-liste li[data-k="'+x.k+'"]');
     if(!li){li=el('li','bl-kontrol-satir');li.setAttribute('data-k',x.k);li.appendChild(el('span','ck-rozet'));li.appendChild(el('span','bl-kontrol-metin')).id='bl-kontrol-m-'+x.k}
@@ -952,7 +955,9 @@ function indirKur(id,metin,tip,uz,okM,hataM){var b=$(id);if(!b)return;b.addEvent
    sözcük. Adlar formdaki seçeneklerin adıyla aynı (Uzunluk'ta kelime aralığı: "800–1050 kelime", Görsel'de "Görselli/Görselsiz", Ton'da "Samimi ton");
    ekran okuyucu "Uzunluk: Orta, 800–1050 kelime" duyar. Yüklenirken isteğin değerleri (görsel: o an istenen; 12a'dan beri yazılırken değişebilir),
    sonuçta ekrandaki taslağınkiler (görsel: yerleşmiş ya da aranan görsel varsa Görselli). Bilinmeyen değer çip olmaz (O12). ---- */
-var GI_RE=/^(stok|yok)$/,KW_CIP=24,degP=false;
+var GI_RE=/^(stok|yok)$/,KW_CIP=24,degP=false,TON0='samimi';
+/* tas2-blog: "Sektör ve ton" satırının özeti tonu yalnız kullanıcı değiştirince yazar. Yakalama evresi: kabuk özeti aynı olayda yeniden yazar */
+d.addEventListener('change',function(e){var g=e.target,o=g&&g.name==='tone'&&$('#form [data-ozet^="sector"]');if(o)o.setAttribute('data-ozet',secili('tone')===TON0?'sector':'sector,tone')},true);
 function secili(ad){var i=d.querySelector('#form input[name="'+ad+'"]:checked');return i?i.value:''}
 function radyo(ad,v){var l=d.querySelectorAll('#form input[name="'+ad+'"]');for(var j=0;j<l.length;j++)if(l[j].value===String(v))return l[j];return null}
 /* seçeneğin adı (görsel seçimi .st-gorsel-ad, öbürleri etiketin ilk metni) ve alt yazısı (small) */
@@ -969,7 +974,8 @@ function brifCip(q,yuk){
   if(q&&typeof q.length==='string'&&(e=secenekAd('length',q.length)))
     l.push([T('Uzunluk','Length'),e.alt?[T(e.alt+' kelime',e.alt+' words'),T(e.ad+', '+e.alt+' kelime',e.ad+', '+e.alt+' words')]:e.ad]);
   if((e=secenekAd('gorsel',yuk?(istGorsel?'stok':'yok'):gorselHal())))l.push([T('Görsel','Images'),e.ad]);
-  if(q&&typeof q.tone==='string'&&(e=secenekAd('tone',q.tone)))l.push([T('Ton','Tone'),[T(e.ad+' ton',e.ad+' tone'),e.ad]]);
+  /* tas2-blog: kendiliğinden seçili ton ("Samimi") kullanıcının seçimi gibi yazılmaz; yalnız başka bir ton seçildiyse çip olur */
+  if(q&&typeof q.tone==='string'&&q.tone!==TON0&&(e=secenekAd('tone',q.tone)))l.push([T('Ton','Tone'),[T(e.ad+' ton',e.ad+' tone'),e.ad]]);
   kw=yuk?(q&&typeof q.keyword==='string'?kwSade(q.keyword):''):st.kwVar?st.kw:'';
   if(kw)l.push([T('Anahtar sözcük','Keyword'),['“'+kwKisa(kw)+'”',kw]]);
   if(!yuk)degistiPlanla();

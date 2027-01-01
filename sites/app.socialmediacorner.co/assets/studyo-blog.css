@@ -4,11 +4,9 @@
    Renkler yalnız belirteçlerden gelir (açık + koyu + forced-colors). */
 
 /* =====================================================================
-   1) BLOG YAZISI — denetçi (sol) + noktalı tuval (sağ)
+   1) BLOG YAZISI — form ve sonuç parçaları; yerleşim ("sahne önde") tasarim-blog.css
    ===================================================================== */
-.st-icerik.bl-sayfa{max-width:none;padding-top:0;padding-left:0;padding-right:0;--bl-bas-h:calc(var(--s3) + var(--s3) + var(--lh-h1) + 1px)}
-/* byux5 (Y3): --bl-bas-h = sayfa başı satırı (h1 + iki --s3 + alt çizgi). İki sütunda başlık yapışkan ve bu yükseklikte sabit; form ve ızgara
-   yüksekliği bu payla hesaplanır (1280×800 boş durumda sayfa kaymaz, gönder bandı ve KVKK ilk ekranda) */
+.st-icerik.bl-sayfa{max-width:none;padding-top:0;padding-left:0;padding-right:0}
 .bl-sayfa>.st-bas{margin:0;padding:var(--s3) var(--st-kenar);border-bottom:1px solid var(--line);background:var(--surface)}
 .bl-sayfa>.st-bas p{color:var(--ink3);font:var(--t-13)}
 .bl-sayfa>noscript>.not{margin:var(--s3) var(--st-kenar)}
@@ -62,84 +60,21 @@
 .bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]){border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none}
 @media (hover:hover) and (pointer:fine){.bl-sayfa .st-uret.btn-ink:not(:disabled):not([aria-disabled="true"]):hover{background:var(--yuzey-hover);color:var(--ink)}}
 
-/* --- tuval --- */
-#icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{position:static;top:auto;min-width:0;padding:var(--s4);background:var(--tuval-bg) radial-gradient(var(--tuval-nokta) 1px,transparent 1px) 0 0/16px 16px}
-.bl-sayfa .st-onizle>*{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+/* --- sahne: yerleşim ve zemin tasarim-blog.css --- */
+.bl-sayfa .st-izgara>.st-onizle{position:static;top:auto;min-width:0}
 
-@media (min-width:1024px){
-  .st-icerik.bl-sayfa{padding:0}
-  /* h1 görünür (24/32); tanıtım p ekran okuyucuda kalır */
-  .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-}
-/* Faz 11 C5: iki sütun içerik genişliğine bağlı (900'de içerik ≥720 ise 2 sütun; 1440 aynı).
-   Kap <main>: blogda kompakt/fixed çekmece yok (gorsel/video kuralı burada geçerli değil). */
-@media (min-width:769px){
-  .st-icerik.bl-sayfa{container:bl/inline-size}
-  @container bl (min-width:720px){
-    /* byux5 (Y3): başlık satırı yapışkan, yüksekliği --bl-bas-h; tanıtım satırı burada da yalnız ekran okuyucuda (yükseklik her genişlikte aynı) */
-    .bl-sayfa>.st-bas{position:sticky;top:var(--st-ust);z-index:var(--ck-z-yapiskan);box-sizing:border-box;height:var(--bl-bas-h);align-items:center}
-    .bl-sayfa>.st-bas p{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-    .bl-sayfa .st-izgara{grid-template-columns:var(--yaz-en) minmax(0,1fr);min-height:calc(100vh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));min-height:calc(100dvh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px))}
-    .bl-sayfa form.st-yaz{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h));align-self:start;height:calc(100vh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));height:calc(100dvh - var(--st-ust) - var(--bl-bas-h) - var(--cerez-h,0px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 var(--s4);border-bottom:0;border-right:1px solid var(--line)}
-    .bl-sayfa .st-gonder{position:sticky;bottom:0;z-index:var(--ck-z-ust);margin:0 calc(0px - var(--s4)) 0;padding:var(--s2) var(--s4) var(--s3)}
-    /* byux5 inceleme #2: KVKK bandın hemen üstüne yapışır (bottom = bant yüksekliği, kabuk --gonder-h); kısa pencerede (1280×720), çerez bandı
-       açıkken ya da konu/Görsel notu uzayınca da düğmeyle birlikte görünür. Boşluk KVKK'nın üstünde (margin-top:auto): uzun pencerede de bandın
-       hemen üstünde durur. Metin ve DOM sırası aynı */
-    .bl-sayfa form.st-yaz>.st-kvkk{position:sticky;bottom:var(--gonder-h,0px);z-index:var(--ck-z-ust);margin-top:auto;background:var(--surface)}
-    /* byux5 (Y3): 1280×800 boş formda KVKK dahil her şey bandın üstünde: bölüm payı --s2b, açılır satırlar ince imleçte 36 px (≥ 32) */
-    .bl-sayfa form.st-yaz>.st-alan,.bl-sayfa form.st-yaz>fieldset,.bl-sayfa form.st-yaz>.ses-satir{padding-block:var(--s2b)}
-    @media (pointer:fine){.bl-sayfa form.st-yaz>.st-acilir>summary{min-height:36px}}
-    #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s6)}
-  }
-}
-
-/* byux5: ≥769'da yapışkan başlık satırı odaklanan ya da kaydırılan öğeyi örtmez (tek sütunlu 769–975'te yalnız fazladan pay) */
-@media (min-width:769px){html:has(main.bl-sayfa){scroll-padding-top:calc(var(--st-ust,48px) + var(--bl-bas-h,0px) + var(--s4))}}
-/* byux5 inceleme #1: dar rayda (studyo.css ray kuralları, aynı koşullar) ipucu gösterilirken ray yapışkan başlık satırının (z --ck-z-yapiskan,
-   DOM'da sonra) üstüne çıkar; ipucu başlığın altında kalmaz. Yalnız ipucu açıkken: çerez bandı ve üst çubuk menüleriyle katman sırası değişmez */
+/* byux5 inceleme #1: dar rayda (studyo.css ray kuralları, aynı koşullar) ipucu gösterilirken ray yapışkan özet şeridinin (z --ck-z-yapiskan,
+   DOM'da sonra) üstüne çıkar; ipucu şeridin altında kalmaz. Yalnız ipucu açıkken: çerez bandı ve üst çubuk menüleriyle katman sırası değişmez */
 @media (min-width:1280px){html:has(main.bl-sayfa)[data-menu="dar"] .st-rail:has(.st-link[data-ipucu]:is(:hover,:focus-visible)){z-index:var(--ck-z-bar)}}
 @media (min-width:861px) and (max-width:1279px){html:has(main.bl-sayfa):not(.pn-cekmece) .st-rail:has(.st-link[data-ipucu]:is(:hover,:focus-visible)){z-index:var(--ck-z-bar)}}
 
-/* --- boş durum: kâğıt --- */
-.bl-sayfa .st-yuzey.bl-bos{display:block;min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left}
-.bl-bos-kagit{overflow:hidden;border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1)}
-.bl-bos-ust{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s6) var(--s6) var(--s5)}
-.bl-bos-ust .st-simge{flex:none}
-.bl-bos-yazi{min-width:0}
-.bl-sayfa .bl-bos-yazi h2{font:var(--t-16-k);letter-spacing:0;text-wrap:balance}
-.bl-bos-yazi p{max-width:52ch;margin-top:var(--s0);font:var(--t-13);color:var(--ink2)}
-.bl-bos-ne{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;list-style:none;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--yuzey-2)}
-.bl-bos-ne li{display:grid;gap:var(--s0);align-content:start;min-width:0;padding:var(--s3) var(--s4);border-left:1px solid var(--line)}
-.bl-bos-ne li:first-child{border-left:0;padding-left:var(--s6)}
-.bl-bos-ne b{font:var(--w-600) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);color:var(--ink)}
-.bl-bos-ne span{font:var(--t-12);color:var(--ink3)}
-.bl-sayfa .bl-bos .st-ornekler{display:flex;flex-direction:column;align-items:stretch;gap:0;width:auto;max-width:none;margin:0;padding:var(--s4) var(--s6) var(--s5)}
-.bl-sayfa .bl-bos .st-ornekler-ad{margin:0 0 var(--s2);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:var(--ls-p05);text-transform:uppercase;color:var(--ink3)}
-.bl-sayfa .bl-bos .st-ornek{display:flex;align-items:center;gap:var(--s2b);width:100%;min-height:44px;margin:0;padding:var(--s2);border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);font:var(--w-500) var(--ck-fs-13)/var(--ck-lh-13) var(--govde);text-align:left;cursor:pointer}
-.bl-sayfa .bl-bos .st-ornek>span{flex:1 1 auto;min-width:0}
-.bl-sayfa .bl-bos .st-ornek::after{content:"";flex:none;width:6px;height:6px;margin-right:var(--s1);border:solid var(--ink3);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
-.bl-sayfa .bl-bos .st-ornek:hover{background:var(--yuzey-hover)}
-.bl-sayfa .bl-bos .st-ornek:hover::after{border-color:var(--ink)}
-.bl-sayfa .bl-bos .st-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik);border-radius:var(--ck-r-md)}
-/* byux6 (A2-2): plan bilgisi alınamadıysa (kabuk kota uyarısı) kâğıttaki örnekler ve formdaki örnek çipleri gizli (studyo-blog.js kotaOrnek
-   hidden verir; buradaki display kuralları hidden'ı ezmesin). Kâğıdın alt metni "Plan bilgisi gelince yazabilirsin"e döner */
-.bl-sayfa .bl-bos .st-ornekler[hidden],.bl-sayfa .bl-ornek-cip[hidden]{display:none}
-/* örnekler görünmezken (kota hatası; ≤768'de liste hep formda) listenin alt çizgisi kâğıdın kenarıyla çift çizgi olmaz */
-.bl-sayfa .bl-bos-ne:has(+.st-ornekler[hidden]){border-bottom:0}
-/* byux6 (A1-5): kâğıdın altında nötr Otomatik blog bağlantısı (13 px; metin --ink2, bağlantı --ink altı çizili, amber yok). Satır içi hedef ≥ --hedef
-   (ince 24, kaba 44), satır akışı --hedef-pay ile korunur (byux2 .bl-yy-bag kalıbı). İnceleme #4: .st-durum-k>p 56ch sınırı kalkar; satır
-   her genişlikte kâğıt kadar geniş ve kâğıdın altında ortada */
-.bl-sayfa .bl-bos-oto{max-width:none;margin:var(--s3) 0 0;font:var(--t-13);color:var(--ink2);text-align:center}
+/* byux6 (A2-2): plan bilgisi alınamadıysa (kabuk kota uyarısı) formdaki örnekler gizli (studyo-blog.js kotaOrnek
+   hidden verir; display kuralı hidden'ı ezmesin). Örnek sahnenin alt metni "Plan bilgisi gelince yazabilirsin"e döner */
+.bl-sayfa .bl-ornek-cip[hidden]{display:none}
+/* byux6 (A1-5): örnek sahnenin altında nötr Otomatik blog bağlantısı (metin --ink2, bağlantı --ink altı çizili, amber yok). Satır içi hedef ≥ --hedef
+   (ince 24, kaba 44), satır akışı --hedef-pay ile korunur (byux2 .bl-yy-bag kalıbı) */
+.bl-sayfa .bl-bos-oto{max-width:none;margin:0;font:var(--t-12);color:var(--ink2)}
 .bl-sayfa .bl-bos-oto a{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px));color:var(--ink);text-decoration:underline;text-underline-offset:2px}
-@container kr (max-width:560px){
-  .bl-bos-ne{grid-template-columns:minmax(0,1fr)}
-  /* byux6 (A1-5) + inceleme #3: geniş ekrandaki gibi ad üstte, açıklama altında, ikisi de sola yaslı ("Sitene gönder" satırının uzun açıklaması
-     sağa yaslı tırtıklı satırlara bölünmez, ad sıkışmaz) */
-  .bl-bos-ne li{padding:var(--s2) var(--s4);border-left:0;border-top:1px solid var(--line)}
-  .bl-bos-ne li:first-child{padding-left:var(--s4);border-top:0}
-  .bl-bos-ust{padding:var(--s4)}
-  .bl-sayfa .bl-bos .st-ornekler{padding:var(--s3) var(--s4) var(--s3)}
-}
 
 /* --- yükleniyor: kâğıt iskeleti --- */
 .bl-sayfa .st-yuzey.st-yuk{min-height:0;padding:var(--s6) var(--s7) var(--s7)}
@@ -164,30 +99,14 @@
 .bl-sayfa .st-sonuc-ust .bl-bilgi span+span::before{content:"·"/"";margin-inline-end:var(--s1b)}
 .bl-sayfa .st-sonuc-ust .bl-bilgi:empty{display:none}
 /* byux3 (E2-1): "2 yer doğrulanmalı" rozeti; düğme (ilk işarete götürür), hedef --kontrol (ince 32, kaba 44). Uyarı tonu kit ck-rozet--uyari ile aynı.
-   Yer: geniş kapta (≥976) meta satırının ardında aynı satırda; daha dar kapta başlık satırının altında kendi satırında (::after satır kırar,
-   "Yeni taslak" + ⋯ yerinde kalır); ≤768'de meta satırı zaten tam genişlik, rozet onun altında */
-.bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:"";order:1;flex-basis:100%}
+   Yer: karar cümlesinin ve sayıların altında kendi satırında (yerleşim tasarim-blog.css)
+*/
 .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:2;min-height:var(--kontrol);padding:0 var(--s3);gap:var(--s1b);border:1px solid transparent;border-radius:var(--ck-r-full);background:var(--warn-soft);color:var(--warn-on-soft);font:var(--t-13-k)}
 .bl-sayfa .st-sonuc-ust .bl-isaret-rozet .ikon{width:var(--s4);height:var(--s4)}
 @media (hover:hover) and (pointer:fine){.bl-sayfa .st-sonuc-ust .bl-isaret-rozet:hover{text-decoration:underline;text-underline-offset:2px}}
 /* "Yeni taslak" ve ⋯ (kabuk sonMenu, düğmenin hemen ardında) sağda tek grup: aralarında satır boşluğu (--s3) yerine --s1 */
 .bl-sayfa .st-sonuc-ust #yeni-taslak{margin-left:auto}
 .bl-sayfa .st-sonuc-ust>#yeni-taslak+.son-menu{margin-left:calc(var(--s1) - var(--s3))}
-.bl-duzen{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);align-items:start}
-.bl-ana{display:flex;flex-direction:column;gap:var(--s3);min-width:0}
-.bl-yan{display:grid;gap:var(--s3);min-width:0}
-/* geniş kap (≥976): kâğıt solda, SEO kartı sağda yapışkan. byux2: Yayınla kartı .bl-duzen'in ardında, kâğıt sütunu genişliğinde
-   (sıra kâğıt › araçlar › SEO › Yayınla; seçim satırları 1040 px'e yayılmaz) */
-@container kr (min-width:976px){
-  .bl-sayfa .st-onizle>.st-sonuc{max-width:1040px}
-  .bl-duzen{grid-template-columns:minmax(0,720px) minmax(240px,1fr)}
-  .bl-sayfa .st-sonuc>.bl-yayin{max-width:720px}
-  .bl-yan{position:sticky;top:calc(var(--st-ust) + var(--bl-bas-h) + 16px)}
-  .bl-sayfa .bl-yan .bl-olcer{grid-template-columns:minmax(0,1fr);gap:var(--s3)}
-  /* byux3: geniş kapta işaret rozeti meta satırında, satır kırılmaz */
-  .bl-sayfa .st-sonuc-ust .bl-isaret-rozet{order:0}
-  .bl-sayfa .st-sonuc-ust:has(>.bl-isaret-rozet:not([hidden]))::after{content:none}
-}
 /* kâğıt */
 .bl-sayfa .bl-okur{padding:var(--s7);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-1)}
 /* byux2 (G3-1, O9): punto ve başlık düzeyleri studyo.css .bl-makale'den: gövde 16/400, özet 16 (--fs-18 kitte 16'ya eşli; --ink2 ve alt çizgiyle
@@ -218,14 +137,10 @@
 .bl-sayfa .bl-makale .bl-gorsel figcaption a{display:inline-block;padding-block:max(0px,calc(0px - var(--hedef-pay,0px)));margin-block:min(0px,var(--hedef-pay,0px))}
 .bl-sayfa .bl-gorsel-geri{font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .bl-sayfa .bl-gorsel-not{padding:var(--s2) var(--s3);border:1px solid var(--line);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);background:var(--surface)}
-/* yüzen araç çubuğu: kâğıdın altına yapışır, çerez şeridinin üstünde kalır */
-.bl-dok{position:sticky;bottom:calc(16px + var(--cerez-h,0px));z-index:var(--ck-z-yapiskan);display:flex;flex-direction:column;align-items:center;gap:var(--s1b);min-width:0;pointer-events:none}
-.bl-dok>*{pointer-events:auto;max-width:100%}
-.bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){position:static;top:auto;justify-content:center;gap:var(--s1b);padding:var(--s1b);border:1px solid var(--line);border-radius:var(--ck-r-lg);background:var(--surface);box-shadow:var(--yuk-2)}
-.bl-sayfa .bl-dok .st-cubuk-not{min-height:0;padding:var(--s1b) var(--s3);border:1px solid var(--line);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);box-shadow:var(--yuk-1)}
+.bl-sayfa .bl-dok .st-cubuk-not{min-height:0;padding:var(--s1b) var(--s3);border:1px solid var(--line);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
 .bl-sayfa .bl-dok .not:empty{display:none}
-.bl-sayfa .bl-dok #kayit-not{padding:var(--s1b) var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13);box-shadow:var(--yuk-1)}
-.bl-sayfa .bl-dok .bl-mp4{width:100%;max-width:520px;margin:0;padding:var(--s3);border-radius:var(--ck-r-lg);box-shadow:var(--yuk-2)}
+.bl-sayfa .bl-dok #kayit-not{padding:var(--s1b) var(--s3);font-size:var(--ck-fs-13);line-height:var(--ck-lh-13)}
+.bl-sayfa .bl-dok .bl-mp4{width:100%;max-width:none;margin:0;padding:var(--s3);border-radius:var(--ck-r-lg)}
 /* byux8 (A4-6 + E2-3 + G3-3 Z): çubukta iki görünür eylem (Markdown kopyala = sonuçtaki tek birincil, HTML kopyala) + "Diğer" (kit ck-acilir,
    data-ck-acilir-liste: klavyeyle açılınca odak ilk öğede, ↑/↓/Home/End, Esc düğmeye döner). Masaüstünde çubuk kâğıdın altına yapışık
    yüzdüğü için panel yukarı açılır; dar ekranda çubuk yazının üstünde, panel aşağı açılır. Pasif öğe (video kaydı sürerken) soluk */
@@ -283,21 +198,10 @@
 
 /* --- dar ekran --- */
 @media (max-width:768px){
-  #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:var(--s3)}
   /* byux6 (A2-1/G6-2, sayfa kısmı): duvar ya da hata görünümünde tuval formun önüne geçer; başlık, açıklama ve duvarın eylemi ilk ekranda.
      DOM sırası aynı (odak kabukta kart başlığına gider); formun inert olması byux10'da (ORTAK kabuk). Kart üstte, üst boşluk tuvalin payı kadar */
   .bl-sayfa .st-izgara:has(>.st-onizle:is([data-gorunum="duvar"],[data-gorunum="hata"]))>.st-onizle{order:-1}
   .bl-sayfa .st-onizle>:is(#d-hata,#d-duvar){margin-top:0;padding:var(--s4)}
-  /* byux5 (A1-1 + G1-1, DENETIM §2-3 tek düzen): ilk ekranda alt yazı, konu, örnek çipleri ve birincil birlikte. Alt yazı geri (13 px --ink3),
-     konu 80 px, örnekler konunun altında çip; kâğıttaki örnek listesi gizli */
-  .bl-sayfa>.st-bas p{margin-top:var(--s0);text-wrap:balance}
-  .bl-sayfa .bl-ornek-cip{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) calc(0px - var(--st-kenar)) 0;padding:var(--s1) var(--st-kenar);overflow-x:auto;overscroll-behavior-x:contain;scroll-padding-inline:var(--st-kenar);scrollbar-width:none}
-  .bl-sayfa .bl-ornek-cip::-webkit-scrollbar{display:none}
-  .bl-sayfa .bl-ornek-ad{flex:none;font:var(--t-13);color:var(--ink3);white-space:nowrap}
-  .bl-sayfa .bl-ornek-cip .st-ornek{flex:none;width:auto;min-height:44px;gap:var(--s1b);padding:0 var(--s3);border-color:var(--edge);border-radius:var(--ck-r-full);background:var(--surface);color:var(--ink);font:var(--t-13-o);white-space:nowrap}
-  .bl-sayfa .bl-ornek-cip .st-ornek>span{flex:none}
-  .bl-sayfa .bl-bos .st-ornekler{display:none}
-  .bl-sayfa .bl-bos-ne{border-bottom:0}
   /* byux5 (A1-2): gönder bandı alt sekme çubuğunun üstüne yapışır; bantta yalnız düğme ve hak satırı (≤ 80 px). Odaklanan alan bandın altında kalmaz (kök kaydırma payı + --gonder-h).
      İnceleme #4 (studyo-linkedin.css L13 kalıbı): duvar ya da hata görünümünde ve plan bilgisi alınamadığında (#st-kota-uyari görünür) bant yapışmaz;
      kilitli düğme nedeni ekran dışında kalarak altta durmaz, bant 80 px'i aşmaz. İnceleme #5: konudan başka çok satırlı bir alan (Örnek metin)
@@ -310,11 +214,6 @@
   .bl-sayfa .st-gonder[data-ck-sabit]{--ck-alt-ortu:calc(var(--s2) - var(--s3) - env(safe-area-inset-bottom,0px))}
   .bl-sayfa .st-gonder .st-uret{min-height:44px}
   html:has(main.bl-sayfa):not(:has(.st-onizle:is([data-gorunum="hata"],[data-gorunum="duvar"]),#st-kota-uyari:not([hidden]),>body[data-kip=kompakt])){scroll-padding-bottom:calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--gonder-h,0px) + var(--s2))}
-  .bl-sayfa .bl-okur{padding:var(--s5) var(--s4)}
-  .bl-sayfa .bl-makale .bl-baslik{font-size:var(--ck-fs-20);line-height:var(--ck-lh-20)}
-  /* araçlar yazının üstünde, sabit değil: alt sekme çubuğuyla üst üste binmez */
-  .bl-dok{position:static;order:-1;align-items:stretch}
-  .bl-sayfa .st-sonuc .bl-dok .st-arac:has(#bl-kopya-md){position:relative;justify-content:stretch;box-shadow:var(--yuk-1)}
   .bl-sayfa .bl-dok .st-arac .btn{min-height:44px;justify-content:center}
   /* byux8: 390'da tek satır: iki kopyalama düğmesi kalan yeri paylaşır, Diğer kendi genişliğinde; dar ekranda kopyalama ikonları gizli
      (metin aynı, aynı ikon iki kez yer kaplamaz). Panel aşağı açılır (çubuk yazının üstünde, alt çubuğa binmez).
@@ -345,12 +244,11 @@
   .bl-sayfa .bl-makale .bl-gorsel>.bl-gorsel-arac{grid-column:1;justify-content:flex-start}
 }
 @media (prefers-reduced-motion:no-preference){
-  .bl-sayfa .bl-bos .st-ornek,.bl-sayfa .bl-ornek-cip .st-ornek{transition:background-color var(--sure-hizli) ease}
+  .bl-sayfa .bl-ornek-cip .st-ornek{transition:text-decoration-color var(--sure-hizli) ease}
   .bl-sayfa .bl-yayin .bl-yy-degistir>.ikon{transition:transform var(--sure-hizli) ease}
 }
 @media (forced-colors:active){
-  .bl-bos-kagit,.bl-sayfa .bl-okur,.bl-sayfa .bl-dok .st-arac,.bl-sayfa .bl-yayin{border-color:CanvasText}
-  #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{background:Canvas}
+  .bl-sayfa .bl-okur,.bl-sayfa .bl-yayin{border-color:CanvasText}
   /* byux2 (G4-2): kart gönder düğmesinin etiketi yüksek kontrastta okunur; pasifte GrayText. Rozet dolgusu silinir, kenarla görünür */
   .bl-sayfa .bl-yayin .btn.bl-yy-gonder{background:ButtonFace;color:ButtonText;border-color:ButtonText}
   .bl-sayfa .bl-yayin .btn.bl-yy-gonder:is(:disabled,[aria-disabled="true"]){color:GrayText;border-color:GrayText}
@@ -369,8 +267,7 @@
   .bl-sayfa .bl-govde-not>.ikon{color:CanvasText}
 }
 @media print{
-  #icerik.bl-sayfa .st-izgara>.st-onizle.st-onizle{padding:0;background:none}
-  .bl-dok,.bl-yan,.bl-sayfa .st-sonuc-ust,.bl-sayfa .bl-yayin{display:none}
+  .bl-sayfa .tb-panel,.bl-dok,.bl-yan,.bl-sayfa .st-sonuc-ust,.bl-sayfa .bl-yayin{display:none}
   /* byux13: basılı sayfada yalnız önizleme (Markdown sekmesi açık olsa da); sekmeler, not ve kart çerçevesi yok */
   .bl-sayfa .bl-kagit{border:0;box-shadow:none}
   .bl-sayfa :is(.bl-gorunum,.bl-govde-not,#bl-p-md){display:none}
@@ -420,7 +317,6 @@ body[data-studyo=blog] .bl-sayfa .st-brif-d[aria-disabled="true"]{opacity:.55;cu
 }
 /* yapışkan özet odaklanan öğeyi örtmez; SEO yan sütunu özetin altına yapışır */
 html:has(>body[data-studyo=blog][data-kip=kompakt] main.bl-sayfa){scroll-padding-top:calc(var(--st-ust,48px) + var(--brif-h,0px) + var(--s3))}
-body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-yan{top:calc(var(--st-ust) + var(--brif-h,0px) + 16px)}
 /* çekmece (masaüstü sağdan; Görsel 4e ile aynı) */
 body[data-studyo=blog][data-kip=kompakt] .bl-sayfa form.st-yaz{position:fixed;top:0;right:0;bottom:0;left:auto;z-index:var(--ck-z-side-ust);width:min(var(--s-px440),100%);height:auto;max-height:none;margin:0;padding:0 var(--s4);border:0;border-left:1px solid var(--line);border-radius:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--yuk-3);transform:translateX(100%);visibility:hidden;transition:transform var(--sure-orta) var(--egri),visibility 0s linear var(--sure-orta)}
 body[data-studyo=blog][data-kip=kompakt][data-cekmece=acik] .bl-sayfa form.st-yaz{transform:none;visibility:visible;transition:transform var(--sure-orta) var(--egri),visibility 0s}
@@ -469,30 +365,14 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 @media print{
   body[data-studyo=blog][data-kip=kompakt] .bl-sayfa>.st-brif{display:none}
 }
-/* --- byux12b (A4-4): adım şeridi "Oku ve düzenle · SEO · Yayınla" (#bl-adim, sonuç başlığının altında, kâğıdın üstünde). Hayalet bağlantılar
-   (btn-hafif, amber yok: O1), sıra numarası nötr rozet, adımlar arası ince çizgi. Yükseklik --kontrol: masaüstünde 32, ≤860 ve dokunmada 44 (O11). Dar ekranda çizgi ve iç boşluk
-   kısalır (390'da tek satır, sola yaslı); sığmazsa (320) alt satıra sarar. Gizli adım (Yayınla kartı yokken) yer kaplamaz. Basılı sayfada yok */
+/* --- byux12b (A4-4), tas2-blog: adım şeridi "Oku ve düzenle · SEO · Yayınla" (#bl-adim, panelin başında, karar cümlesinin altında). Düz altı çizili
+   bağlantılar; numara yalnız anlamda sıralı liste (ol), rozet ve ayraç çizgisi yok. Gizli adım (Yayınla kartı yokken) yer kaplamaz. Basılı sayfada yok */
 .bl-sayfa .bl-adim{min-width:0;margin:0}
-.bl-sayfa .bl-adim-liste{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);margin:0;padding:0;list-style:none}
-.bl-sayfa .bl-adim-liste>li{display:flex;align-items:center;gap:var(--s1);min-width:0}
-.bl-sayfa .bl-adim-liste>li[hidden]{display:none}
-.bl-sayfa .bl-adim-liste>li+li::before{content:"";flex:none;width:var(--s4);height:1px;background:var(--line)}
-.bl-sayfa .bl-adim-a{gap:var(--s2);min-height:var(--kontrol);padding:0 var(--s2);color:var(--ink2)}
-@media (hover:hover) and (pointer:fine){.bl-sayfa .bl-adim-a:hover{color:var(--ink)}}
-.bl-sayfa .bl-adim-no{display:inline-grid;flex:none;place-items:center;width:var(--s5);height:var(--s5);border-radius:var(--ck-r-full);background:var(--sunken);color:var(--ink2);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);font-variant-numeric:tabular-nums}
-/* byux12b ölçümü: kompakt kipte yüzen araç çubuğu (.bl-dok, yapışkan alt) yapışkan özetle aynı katmandaydı ve DOM'da sonra geldiği için
-   kaydırılınca (Yayınla adımı, sayfa sonu) özetin üstüne biniyordu: çubuk bir alt katmana iner (kâğıdın üstünde kalır, özetin altına girer) */
-body[data-studyo=blog][data-kip=kompakt] .bl-sayfa .bl-dok{z-index:var(--ck-z-yuzen)}
-@media (max-width:479px){
-  .bl-sayfa .bl-adim-liste>li+li::before{width:var(--s2)}
-  .bl-sayfa .bl-adim-a{padding:0 var(--s1b)}
-}
-/* 320'de Yayınla alt satıra sarar: satır başında çizgi kalmaz */
-@media (max-width:359px){.bl-sayfa .bl-adim-liste>li+li::before{content:none}}
-@media (forced-colors:active){
-  .bl-sayfa .bl-adim-no{border:1px solid CanvasText}
-  .bl-sayfa .bl-adim-liste>li+li::before{background:CanvasText}
-}
+.bl-sayfa .bl-adim-liste{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s5);margin:0;padding:0;list-style:none}
+.bl-sayfa .bl-adim-liste>li{min-width:0}
+.bl-sayfa .bl-adim-liste>li[hidden],.bl-sayfa .bl-adim-no{display:none}
+.bl-sayfa .bl-adim-a{min-height:var(--kontrol);padding:0;border:0;background:transparent;color:var(--ink2);font:var(--t-13);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}
+@media (hover:hover) and (pointer:fine){.bl-sayfa .bl-adim-a:hover{background:transparent;color:var(--ink);text-decoration-color:currentColor}}
 @media print{.bl-sayfa .bl-adim{display:none}}
 
 /* ==========================================================================
