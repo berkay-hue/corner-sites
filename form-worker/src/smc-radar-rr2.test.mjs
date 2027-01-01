@@ -153,7 +153,8 @@ test('RR2 içerik listesi: LinkedIn gönderisi kanal linkedin, metin (Devamı) +
   const S = kes(JS, '  function satirCiz(');
   /* rrux13 (UX-2): başlık ya da metin özeti satırın kendisi (dış bağlantı); blog başlığı tam, LinkedIn/Instagram metni 2 satırda kesilir (Devamı) */
   assert.ok(S.includes("var blog=o.tip==='icerik'&&o.kanal==='blog',mt=blog?kes(x.baslik,220)||siteKisa(x.link):str(o.tip==='kayit'?x.metin:x.baslik)||L('Gönderiyi aç','Open post')"), 'blog başlığı; LinkedIn içeriği metin gibi (Devamı)');
-  assert.ok(S.includes("uz=!blog&&mt.length>100"), 'yalnız LinkedIn/Instagram metni kesilir');
+  /* tas2-radar: öne çıkan büyük kartta 320, listede 100 karakter */
+  assert.ok(S.includes("sn=buyuk?320:100,uz=!blog&&mt.length>sn"), 'yalnız LinkedIn/Instagram metni kesilir');
   assert.ok(S.includes("o.tip==='kayit'&&digerCiz(id,kid,ad,x)") && kes(JS, '  function digerCiz(').includes("L('Sil','Delete')"), 'Beğen/Sil yalnız elle kayıtta (Diğer menüsü)');
   assert.ok(kes(JS, '  function satirAd(').includes("if(o.tip==='icerik'&&o.kanal==='blog')return"), 'LinkedIn satır adı: rakip · LinkedIn · tarih');
   const B = kes(JS, '  function benzerGit(');
@@ -170,7 +171,7 @@ test('RR2 boş durum ve form ipucu: bayrağa göre iki metin; durum.oto yanıtta
   const I = kes(JS, '  function ipucuYaz(');
   assert.ok(I.includes('Blog ve LinkedIn şirket sayfası (linkedin.com/company/…) haftada bir otomatik taranır; Instagram gönderilerini sonra elle eklersin.'));
   assert.ok(I.includes('Blogs and LinkedIn company pages (linkedin.com/company/…) are scanned automatically once a week; you add Instagram posts yourself later.'));
-  assert.ok(JS.includes("function formAc(t,tetik){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}ipucuYaz();"), 'form her açılışta güncel ipucu');
+  assert.ok(JS.includes(/* tas2-radar: üçüncü değer = form boş durumda kendiliğinden açık (odak çalmaz) */ "function formAc(t,tetik,sessiz){benzerKapat(false);if(!t&&dolu()){ustGuncelle();return}ipucuYaz();"), 'form her açılışta güncel ipucu');
   assert.ok(JS.includes('durum.limits=limAl(j)||{};durum.oto=otoAl(j);durum.takipler=listeAl(j)'));
   assert.ok(ORN.includes("oto:{li:true},takipler:["), 'rrux10 (VE-18): #ornek canlıyla (RADAR_LI açık) aynı (rrux13: veri rakip-radar-ornek.js içinde)');
   assert.match(CSS, /\.rr-sosyal__metin>p\{margin:0\}/);

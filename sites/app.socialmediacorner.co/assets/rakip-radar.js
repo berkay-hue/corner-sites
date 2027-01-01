@@ -264,7 +264,7 @@ window.smcRadarBasla=function(a){
     if(durum.takipler.length>1){var se=el('select','tr-suz',null,{id:'tr-suz','aria-label':L('Firmaya göre göster','Show by company')});se.appendChild(el('option',null,L('Tüm firmalar','All companies'),{value:''}));
       durum.takipler.forEach(function(t){se.appendChild(el('option',null,kes(t.firma,80),{value:str(t.id)}))});se.value=secFirma;se.addEventListener('change',function(){sahneSuz(se)});bas.appendChild(ekle(el('span','tr-suz-k'),se,ikon('ok')))}
     ic.appendChild(bas);s.appendChild(ic);kok.classList.toggle('tr-az',l.length<3);
-    var yok=el('p','tr-yok tm-cevap-alt',L('Rakiplerin yazdıkça burada göreceksin. Gördüğün bir gönderiyi rakibin yanındaki “Gönderi ekle” ile sen de ekleyebilirsin.','You’ll see competitors’ posts here as they publish. You can also add a post you’ve seen with “Add post” next to the competitor.')); /* boşta ve 3'ten az içerikte: sıra nasıl dolar */
+    var yok=el('p','tr-yok tm-cevap-alt',L('Rakiplerin yazdıkça burada göreceksin. Gördüğün bir gönderiyi rakibin yanındaki “Gönderi ekle” ile sen de ekleyebilirsin.','You’ll see competitors’ posts here as they publish. You can also add a post you’ve seen with “Add post” next to the competitor.')); /* boşta ve üçten az içerikte: sıra nasıl dolar */
     if(!l.length){ic.appendChild(yok);return s}
     if(!n)ic.appendChild(el('p','tr-son3 tm-cevap-alt',hv.length===1?L('En son gönderiyi görüyorsun.','Showing the latest post.'):L('En son '+hv.length+' gönderiyi görüyorsun.','Showing the latest '+hv.length+' posts.')));
     var k=hv.filter(function(x){return x!==on}),eski=l.filter(function(x){return hv.indexOf(x)<0});
@@ -287,8 +287,8 @@ window.smcRadarBasla=function(a){
     kok.className='tr-yuk';ekle(govde,s,p)}
   /* yeniden çizimde odak body'ye düşmesin: aynı data-rr/id/kid öğesine (rrux12: benzer-git türüyle; "Rakipler ve içerikler" başlığı aynı kartta), yoksa yedeklere. rrux12: t verilirse yalnız o kart çizilir (kartDegis), odak yalnız kalkan öğedeyse taşınır */
   function odakIz(ak){var rr=ak.getAttribute('data-rr'),s=rr?sec(rr,ak.getAttribute('data-id'),ak.getAttribute('data-kid'))+(rr==='benzer-git'?'[data-tur="'+esc(ak.getAttribute('data-tur'))+'"]':''):ak.id?'#'+esc(ak.id):null,
-      k=!s&&ak.tagName==='SUMMARY'&&ak.parentNode&&/(^| )rr-son( |$)/.test(ak.parentNode.className)?ak.closest('.rr-takip'):null,tid=k&&k.getAttribute('data-takip');
-    return function(){var x=tid!=null&&kartBul(tid),dt=x&&$('.rr-son',x);return s?$(s,govde):dt?dt.firstChild:null}}
+      es=!s&&ak.tagName==='SUMMARY'&&!!ak.closest('.rr-eski'),k=!s&&!es&&ak.tagName==='SUMMARY'&&ak.parentNode&&/(^| )rr-son( |$)/.test(ak.parentNode.className)?ak.closest('.rr-takip'):null,tid=k&&k.getAttribute('data-takip');
+    return function(){var x=tid!=null&&kartBul(tid),dt=es?$('.rr-eski',govde):x&&$('.rr-son',x);return s?$(s,govde):dt?dt.firstChild:null}}
   function cizKoru(yedek,t){var ak=d.activeElement,f=ak&&govde.contains(ak)?odakIz(ak):null;if(t)kartDegis(t);else ciz();if(f&&(!t||!ak.isConnected))odak([f()].concat(yedek||[],['#h-radar']))}
   /* rrux12 (HI-3): yalnız t'nin kartı yerinde yeniden çizilir, sırasına eklenir ya da (listede değilse) çıkarılır; liste yoksa / boşaldıysa ciz(). Odağa dokunmaz; kart içindeki açık Benzerini oluştur grubu yeni kartta açılır, öteki kartlar yerinde kalır */
   function kartDegis(t){var ls=$('.rr-liste',govde),x=t&&takipBul(t.id),k=t&&kartBul(t.id),i=durum.takipler.indexOf(x),bz=acik&&(k&&k.contains(acik.b)||acik.b.closest('.tr-sahne'))?sec('benzer',acik.b.getAttribute('data-id'),acik.b.getAttribute('data-kid')):null;
@@ -296,6 +296,7 @@ window.smcRadarBasla=function(a){
     if(i<0){if(k)ls.removeChild(k)}else{var y=takipCiz(x),sn=durum.takipler[i+1];if(k)ls.replaceChild(y,k);else ls.insertBefore(y,sn&&kartBul(sn.id)||null)}
     sahneYenile();araGor();araUygula(false);var nb=bz&&$(bz,govde);if(nb)benzerAc(nb,true)}
   /* rrux8 (B12: OZ-4, UX-11; Ç3): kitin ck-durum kalıbı (STD §3): radar ikonu, başlık, 1 cümle, tek birincil; plan cümlesi kartta. Örnek/adım satırı yok */
+  function planCumle(m){return (durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')}
   function bosCiz(){var b=el('section','ck-kart rr-bos',null,{'aria-labelledby':'rr-bos-b'}),k=el('div','ck-durum');b.appendChild(k);
     ekle(k,ekle(el('span','ck-durum__ikon',null,{'aria-hidden':'true'}),ikon('radar')),el('h2','ck-durum__baslik',L('Henüz takip edilen firma yok','No companies tracked yet'),{id:'rr-bos-b'}));
     k.appendChild(el('p','ck-durum__metin',durum.oto.li
@@ -305,7 +306,7 @@ window.smcRadarBasla=function(a){
         'Add competitors for your own company or a client. Blogs and websites are scanned automatically once a week; LinkedIn and Instagram posts aren’t, so you add the ones you see.')));
     var m=sayi((durum.limits||{}).max,0);
     if(m>0){var e=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button',id:'rr-ekle-bos','data-rr':'ekle','aria-controls':'rr-form-k','aria-expanded':'false'});e.insertBefore(ikon('arti'),e.firstChild);k.appendChild(ekle(el('div','ck-durum__eylem'),e));
-      k.appendChild(el('p','ince rr-bos__plan',(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')))}
+      k.appendChild(el('p','ince rr-bos__plan',planCumle(m)))}
     else{var y=el('p','ck-yukselt');y.appendChild(el('a','ck-yukselt__bag',L('Planını yükselt','Upgrade your plan'),{href:PLANLAR,'data-ck-yukselt':''}));k.appendChild(ekle(el('div','ck-durum__eylem'),y))}
     return b}
   function otoR(t){return t.rakipler.filter(function(r){return r.otomatik})}
@@ -623,8 +624,8 @@ window.smcRadarBasla=function(a){
   }
   /* rrux4 (YENİ-1): yalnız bu kart yeniden çizilir (öteki kartlardaki odak ve açık Benzerini oluştur grubu korunur). Odak karta yalnız
      etkin öğe eski düğme, kartın içi ya da body ise taşınır; formda, arama kutusunda ya da başka kartta olan kullanıcının odağı yerinde kalır */
-  function kartYenile(t,b){var ak=d.activeElement,k=kartBul(t.id),ic=!!(k&&ak&&k.contains(ak)),tasi=!ak||ak===d.body||ak===b||!ak.isConnected||ic;
-    /* rrux4 (inceleme): kart içindeki odak (Vazgeç, Beğen, Sil, Rakipler ve içerikler…) yeni karttaki aynı öğeye döner (odakIz; rrux12: açık
+  function kartYenile(t,b){var ak=d.activeElement,k=kartBul(t.id),ic=!!(ak&&(k&&k.contains(ak)||govde.contains(ak)&&ak.closest('.tr-sahne'))),tasi=!ak||ak===d.body||ak===b||!ak.isConnected||ic;
+    /* rrux4 (inceleme): kart ya da sahne içindeki odak (Vazgeç, Beğen, Sil, Rakipler ve içerikler…) yeni karttaki aynı öğeye döner (odakIz; rrux12: açık
        Benzerini oluştur grubu yeni kartta açık kalır, odak aynı seçenekte); yoksa (ya da odak Şimdi tara düğmesindeyse) Şimdi tara düğmesine, o da bekleme süresindeyse başlığa */
     var f=ic&&ak!==b&&ak.getAttribute('data-rr')!=='tara'?odakIz(ak):null;kartDegis(t);
     if(!tasi)return;var nb=$(sec('tara',t.id),govde);
@@ -746,7 +747,7 @@ window.smcRadarBasla=function(a){
     (t&&t.rakipler.length?t.rakipler:[null]).forEach(function(r){satirlar.appendChild(satirCizF(r))});satirNo();
     $('#rr-t-firma').value=t?kes(t.firma,80):'';
     formB.textContent=t?L('Takibi düzenle','Edit tracking'):L('Yeni firma takibi','New company tracking');kaydetB.textContent=t?L('Kaydet','Save'):L('Takibe al','Start tracking');
-    formK.hidden=false;vazB.hidden=!durum.takipler.length;var pm=sayi((durum.limits||{}).max,0);planP.hidden=!!durum.takipler.length;planP.textContent=(durum.limits||{}).sinirsiz?L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.'):L('Planınla '+pm+' firmayı takip edebilirsin.',pm===1?'Your plan lets you track 1 company.':'Your plan lets you track '+pm+' companies.');
+    formK.hidden=false;vazB.hidden=!durum.takipler.length;var pm=sayi((durum.limits||{}).max,0);planP.hidden=!!durum.takipler.length;planP.textContent=planCumle(pm);
     ustGuncelle();if(!durum.takipler.length)ciz();formK.scrollTop=0;
     if(formEsc)formEsc();formEsc=escKaydol(formTetik,formK,function(){formKapat(true)},function(){return !formK.hidden&&durum.takipler.length>0&&formK.contains(d.activeElement)});if(!sessiz)$('#rr-t-firma').focus()}
   function formKapat(geri){if(formK.hidden)return;if(formEsc){formEsc();formEsc=null}formK.hidden=true;duzenTid=null;satirlar.textContent='';alanTemizle(fT);var tt=formTetik;formTetik=null;

@@ -11,6 +11,7 @@
 .rr-sinir{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1) var(--s3);min-width:0;font:var(--t-14);color:var(--ink2)}
 .rr-sinir>.ck-yukselt{margin-block:0;font:inherit}
 .rr-sinir>p{min-width:0;overflow-wrap:anywhere}
+.rr-ust>.rr-sinir{flex:1 1 100%} /* sayacın altında tam satır */
 .rr-govde{display:grid;min-width:0}
 #rr-kok .btn>.ikon{flex:none;width:var(--ikon-s);height:var(--ikon-s);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rr-ust .btn>.ikon,.rr-bos .btn>.ikon,.rr-satir-ekle>.ikon{margin-inline-end:var(--s1)}
@@ -68,6 +69,7 @@
 .rr-sonuc--bekle .ck-uyari__govde{gap:0}
 .rr-sonuc__isk{width:100%;height:var(--ck-s12);margin-block:var(--ck-s4)}
 .rr-sonuc__isk--2{width:60%}
+@media (min-width:561px) and (max-width:1023px){.rr-sonuc__isk--2{display:none}} /* dar panelde (telefon, masaüstü) sonuç iki satır, arada tek satır */
 .rr-sonuc__isk--m2{width:80%;margin-top:calc(var(--ck-s4) + var(--ck-s2))}
 .rr-sonuc__isk-btn{width:8.5rem;height:var(--kontrol-k)}
 .rr-sonuc__git{color:var(--ink);text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}

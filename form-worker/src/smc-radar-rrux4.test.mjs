@@ -97,7 +97,7 @@ function ortam({ takipler, en = false } = {}) {
     listeUygula: (j) => { if (j.takipler) c.durum.takipler = j.takipler; c.ciz(); },
     SVG: 'svg', IKON: { duzenle: ['M'], sil: ['M'], ok: ['M'], arti: ['M'], kapat: ['M'] }, PLANLAR: '/fiyatlar',
     esc: (x) => String(x), zamanMetin: () => 'Haftalık', rakipCiz: (t, r) => { const w = new El('div'); w.setAttribute('data-rakip', String(r.id)); return w; },
-    benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, araGor: () => {}, planGuncelle: () => {}, ustGuncelle: () => {},
+    benzerKapat: () => { c.benzerKapandi++; }, araUygula: () => {}, araGor: () => {}, sahneYenile: () => { c.sahneYenilendi = (c.sahneYenilendi || 0) + 1; }, planGuncelle: () => {}, ustGuncelle: () => {},
     $: (s, k) => hepsi(k || body, s)[0] || (s === '#not' ? not : null), $$: (s, k) => hepsi(k || body, s),
     odak: (l) => { for (const x of l) { const e = typeof x === 'string' ? hepsi(body, x)[0] : x; if (e && e.isConnected !== false) { e.focus(); c.odaklar.push(e); return e; } } return null; },
     a: {
@@ -396,7 +396,7 @@ test('rrux4 kapsam: yeni dize TR + EN; sonuç kart içinde (rrux5; tara toast a�
   assert.ok(!/\\'/.test(yeni) && !/"[^"\n]*'[^"\n]*"/.test(kes(JS, '  function atlaMetin(')), 'düz kesme işareti yok');
   assert.ok(JS.split('\n').length <= 900);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f28" defer></script>'), d);
     assert.ok(!/rakip-radar\.js\?v=f(18|17|16|15|14|13|12|11|10)"/.test(h), d);
   }
 });

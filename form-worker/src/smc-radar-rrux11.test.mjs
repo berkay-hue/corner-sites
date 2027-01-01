@@ -76,7 +76,7 @@ const ogeler = (k) => k.children.filter((c) => c instanceof El);
 /* ---------- ortam: dosyanın üst düzeyi + kart çizimi + benzer menüsü (gerçek kaynak) ---------- */
 const UST = JS.slice(JS.indexOf("'use strict';") + "'use strict';".length, JS.indexOf('window.smcRadarBasla=function(a){'));
 const IC = ['baslikId', 'rBaslikId', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'zamanMetin', 'taraUygun', 'taraNeden', 'ikonB', 'takipCiz',
-  'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin', 'benzerKapat', 'benzerAc'];
+  'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'bulgular', 'bulguMetin', 'listeEl', 'sahneBaslik', 'sahneCiz', 'ckBaslat', 'sahneYenile', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin', 'benzerKapat', 'benzerAc'];
 function ortam({ en = false } = {}) {
   const document = {
     documentElement: { getAttribute: (k) => (k === 'lang' ? (en ? 'en' : 'tr') : null) },
@@ -85,15 +85,19 @@ function ortam({ en = false } = {}) {
   const c = { document, window: {}, URL, Date, Math, JSON, String, Array, Object, isFinite, Promise, Error };
   vm.createContext(c);
   vm.runInContext(UST, c);
-  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,acikMap={1:true},eskiMap={},devamMap={},kanalMap={},acik=null;', /* rrux12: kart 1 açık (yeni/hata yoksa kapalı gelir) */
+  vm.runInContext(['var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,acikMap={1:true},eskiMap={},devamMap={},kanalMap={},acik=null,secFirma="",kok={classList:{toggle:function(){}}};', /* rrux12: kart 1 açık (yeni/hata yoksa kapalı gelir) */
     'function escKaydol(){return function(){}}',
-    satir('  var LI_NEDEN='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
+    satir('  var LI_NEDEN='), satir('  var SAHNE_ILK='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
   return c;
 }
 const N = Date.now(), G = 864e5, H = 36e5;
 const RAK = (id, o = {}) => ({ id, takip_id: 1, ad: 'Rakip ' + id, web: 'https://r' + id + '.example', feed: '', ig: '', li: '', otomatik: true, yeni7: 0, icerik: [], kayitlar: [], ...o,
   durum: { son_tarama: N - 3 * G, sonraki: N + 4 * G, son_hata: '', kaynak: 'rss', tara_ne_zaman: 0, li_oto: false, li_son: 0, li_hata: '', li_bul: '', ...(o.durum || {}) } });
 const TAK = (rakipler, o = {}) => ({ id: 1, firma: 'Mavi Kahve', sira: 1, kapsam_disi: false, yeni7: 0, rakipler, ...o });
+/* tas2-radar: içerik satırları artık firma kartında değil, sayfanın başındaki sahnede (.tr-sahne) çizilir; kartta rakip, kanal durumu ve Gönderi ekle kalır.
+   kartSahne = kart + gerçek sahne (sayfadaki gibi, en yeni gönderi büyük kartta); kartSatir = kart + aynı satırların tamamı tek listede (satır ailesi sınamaları) */
+const kartSahne = (c, t) => { c.durum.takipler = [t]; const d = new El('div'); d.appendChild(c.takipCiz(t)); d.appendChild(c.sahneCiz()); return d; };
+const kartSatir = (c, t) => { const d = new El('div'); d.appendChild(c.takipCiz(t)); t.rakipler.forEach((r) => d.appendChild(c.listeEl(c.ogeler(r).map((o) => ({ r, o }))))); return d; };
 /* üç kanallı rakip: blog (içerik), LinkedIn (otomatik okunan içerik), Instagram (elle kayıt; biri beğenili) */
 const UC = () => RAK(1, { ig: '@a', li: 'https://www.linkedin.com/company/a/', durum: { li_oto: true, li_son: N - 2 * H },
   icerik: [{ id: 5, kanal: 'blog', baslik: 'Blog yazısı', link: 'https://r1.example/y', tarih: '2026-12-20', ilk_gorulme: N - H, yeni: true },
@@ -126,11 +130,11 @@ test('rrux11 B16 (HI-8, UX-25): forced-colors\'ta #rr-kok içindeki tüm rozetle
 test('rrux11 UX-3: "Yeni" satırı zeminsiz ve eksi kenar boşluksuz (rakip kutusunun kenarı açık); yalnız Yeni rozeti söyler', () => {
   assert.ok(!/\.rr-satir--yeni\{/.test(CSS), 'yeni satıra özel zemin/boşluk kuralı yok');
   assert.ok(!CSS.includes('margin-inline:calc(0px - var(--s3))'));
-  const c = ortam(), k = c.takipCiz(TAK([UC()], { yeni7: 3 }));
+  const c = ortam(), k = kartSatir(c, TAK([UC()], { yeni7: 3 }));
   const yeni = hepsi(k, 'li.rr-satir--yeni');
   assert.equal(yeni.length, 3);
   /* rrux13 (UX-2): "Yeni" meta satırında kanal adından sonra (rozet değil, kalın metin) */
-  for (const l of yeni) { const m = ilk(l, 'p.rr-satir__meta'); assert.equal(ilk(m, 'span.rr-yeni').textContent, 'Yeni'); assert.match(m.textContent, /^(Blog|LinkedIn|Instagram) · Yeni/); }
+  for (const l of yeni) { const m = ilk(l, 'p.rr-satir__meta'); assert.equal(ilk(m, 'span.rr-yeni').textContent, 'Yeni'); assert.match(m.textContent, /^Rakip 1 · (Blog|LinkedIn|Instagram) · Yeni/); } /* tas2-radar: meta başında rakip adı */
   /* --yuzey-2 artık yalnız tarama bekleme kutusunda (rrux13: üst satır zeminsiz; bekleme kutusu iskelet = ikincil yüzey, gri kalır) */
   const gri = CSS.split('\n').filter((s) => s.includes('var(--yuzey-2)')).map((s) => s.slice(0, s.indexOf('{')));
   assert.deepEqual(gri, ['.ck-uyari.rr-sonuc--bekle']);
@@ -163,10 +167,10 @@ test('rrux11 UX-3: silme onayı kitin ck-uyari ck-uyari--hata kalıbı (gövde: 
     assert.deepEqual(db.map((x) => [x.getAttribute('data-rr'), x.className, x.textContent]),
       [['sil-evet', 'btn btn-tehlike btn-kucuk', en ? 'Yes, delete' : 'Evet, sil'], ['sil-vazgec', 'btn btn-cizgi btn-kucuk', en ? 'Cancel' : 'Vazgeç']]);
   }
-  /* CSS: kit zemini/kenarı kalır (kendi gri zemini ve kenarı yok); dar ekranda eylemler alta; Vazgeç kutunun zemininde yüzey rengi */
+  /* CSS: kit zemini/kenarı kalır (kendi gri zemini ve kenarı yok); eylemler hep alta (tas2-radar: firma paneli dar, kural artık ekran genişliğine bağlı değil); Vazgeç kutunun zemininde yüzey rengi */
   assert.match(CSS, /\.rr-sil-sor\{flex-wrap:wrap;align-items:center;min-width:0\}/);
   assert.doesNotMatch(CSS, /\.rr-sil-sor\{[^}]*(background|border|padding)/);
-  assert.match(CSS, /@media \(max-width:560px\)\{[\s\S]*\.rr-sil-sor>\.ck-uyari__eylem\{flex-basis:100%\}/);
+  assert.match(CSS, /^\.rr-sil-sor>\.ck-uyari__eylem\{flex:1 0 100%;/m);
   assert.match(CSS, /\.rr-sil-sor \.btn-cizgi\{background:var\(--surface\)\}/);
   assert.ok(!CSS.includes('.rr-sil-sor__m') && !JS.includes('rr-sil-sor__m'));
   /* onay paneli sınıfı Esc zinciri ve kapanış için aynen */
@@ -196,7 +200,7 @@ test('rrux11 UX-8: Beğen amber değil — kalp ikonu, basılıyken dolu kalp + 
     }
   }
   /* kartta: beğenili kayıt basılı, öbürü değil; ikisinde de kalp */
-  const k = ortam().takipCiz(TAK([UC()]));
+  const k = kartSahne(ortam(), TAK([UC()]));
   assert.equal(hepsi(k, 'button.rr-begen').length, 1, 'rrux12: eski kayıt "Daha eski" kapalıyken çizilmez');
   ilk(k, 'details.rr-eski').rrDoldur(); /* rrux12: açılınca çizilir */
   const bb = hepsi(k, 'button.rr-begen');
@@ -219,7 +223,7 @@ test('rrux11 B14: menü — soru "Ne oluşturalım?" başta ve grubun etiketi; h
   const BEK = { tr: { blog: ['Blog', 'Görsel', 'LinkedIn', 'Instagram açıklaması'], linkedin: ['LinkedIn', 'Görsel', 'Blog', 'Instagram açıklaması'], instagram: ['Instagram açıklaması', 'Görsel', 'Blog', 'LinkedIn'] },
     en: { blog: ['Blog', 'Visual', 'LinkedIn', 'Instagram caption'], linkedin: ['LinkedIn', 'Visual', 'Blog', 'Instagram caption'], instagram: ['Instagram caption', 'Visual', 'Blog', 'LinkedIn'] } };
   for (const en of [false, true]) {
-    const c = ortam({ en }), k = c.takipCiz(TAK([UC()])), dl = en ? 'en' : 'tr';
+    const c = ortam({ en }), k = kartSatir(c, TAK([UC()])), dl = en ? 'en' : 'tr';
     for (const [kanal, kid] of [['blog', '5'], ['linkedin', '7'], ['instagram', '6']]) {
       const sat = satirBul(k, kanal, kid), b = ilk(sat, '[data-rr="benzer"]');
       c.benzerAc(b);
@@ -259,8 +263,8 @@ test('rrux11 kapsam: J ≤ 900; HTML dizesi / satır içi stil / ağ yok; metinl
     "L('Bu firmanın takibi silinsin mi?','Delete tracking for this company?')", "L('Ne oluşturalım?','What should we create?')"]) assert.ok(JS.includes(m), m);
   for (const k of CSS.split('}').filter((x) => /rr-(begen|benzer|sil-sor|sosyal)|#rr-kok \.rozet/.test(x))) assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i.test(k.replace(/#rr-kok/g, '')), k);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f27" defer></script>'), d);
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
+    assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f28" defer></script>'), d);
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f16">'), d);
     assert.ok(!h.includes('rakip-radar.js?v=f22"') && !h.includes('rakip-radar.css?v=f12"') && !h.includes('rakip-radar.js?v=f21"') && !h.includes('rakip-radar.css?v=f11"'), d + ': eski sürüm yok');
   }
 });

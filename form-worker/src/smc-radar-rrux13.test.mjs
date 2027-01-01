@@ -81,7 +81,7 @@ const ilk = (k, s) => hepsi(k, s)[0] || null;
 /* ---------- ortam: üst düzey (tembel dahil) + kart çizimi + kartDegis/cizKoru/odakIz/silSorAc/kartYenile gerçek; liste çizimi (ciz) sade ---------- */
 const UST = JS.slice(JS.indexOf("'use strict';") + "'use strict';".length, JS.indexOf('window.smcRadarBasla=function(a){'));
 const IC = ['baslikId', 'rBaslikId', 'sec', 'takipBul', 'rakipBul', 'rakipTakip', 'kartBul', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'zamanMetin', 'taraUygun', 'taraNeden',
-  'ikonB', 'takipCiz', 'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'icerikCiz', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin',
+  'ikonB', 'takipCiz', 'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'bulgular', 'bulguMetin', 'listeEl', 'sahneBaslik', 'sahneCiz', 'ckBaslat', 'sahneYenile', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin',
   'araGor', 'odakIz', 'cizKoru', 'kartDegis', 'kartYenile', 'silSorAc', 'silSorKapat', 'rakipGit'];
 function ortam({ takipler = [], en = false } = {}) {
   const govde = new El('div'), body = new El('body'), araK = new El('div'), araI = new El('input'), dis = new El('button');
@@ -94,19 +94,22 @@ function ortam({ takipler = [], en = false } = {}) {
   const c = { document, window: {}, URL, Date, Math, JSON, String, Array, Object, isFinite, Promise, Error, HEPSI: hepsi, El, govde, body, araK, araI, dis, cizSay: 0, benzerAcildi: [], benzerKapandi: 0, odaklar: [], araSay: 0 };
   vm.createContext(c);
   vm.runInContext(UST, c);
-  vm.runInContext([`var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,silSorEsc=null,acikMap={},eskiMap={},devamMap={},kanalMap={},acik=null,sorgu='';`,
+  vm.runInContext([`var durum={limits:{max:5,used:1,plan:"pro"},takipler:[],oto:{li:true}},taraniyor={},sonuclar={},silSor=null,silSorEsc=null,acikMap={},eskiMap={},devamMap={},kanalMap={},acik=null,sorgu='',secFirma='',kok={classList:{toggle:function(){}}};`,
     'function $(s,k){return HEPSI(k||body,s)[0]||null} function $$(s,k){return HEPSI(k||body,s)}',
     'function esc(x){return String(x)} function araUygula(){araSay++} function silSorKayit(id){silSor=id}',
     'function odak(l){for(var i=0;i<l.length;i++){var x=typeof l[i]==="string"?$(l[i]):l[i];if(x&&x.isConnected){x.focus();odaklar.push(x);return x}}return null}',
     'function benzerKapat(){benzerKapandi++;acik=null} function benzerAc(b,odaksiz){benzerAcildi.push([b,odaksiz]);acik={b:b,m:new El("div")}}',
-    'function ciz(){cizSay++;govde.textContent="";araGor();var l=el("div","rr-liste");durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
-    satir('  var LI_NEDEN='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
+    'function ciz(){cizSay++;govde.textContent="";araGor();govde.appendChild(sahneCiz());var l=el("div","rr-liste");durum.takipler.forEach(function(t){l.appendChild(takipCiz(t))});govde.appendChild(l)}',
+    satir('  var LI_NEDEN='), satir('  var SAHNE_ILK='), ...IC.map((a) => kes(JS, '  function ' + a + '('))].join('\n'), c);
   c.durum.takipler = takipler;
   if (takipler.length) c.ciz();
   c.kart = (id) => ilk(govde, `.rr-takip[data-takip="${id}"]`);
   return c;
 }
 const N = Date.now(), G = 864e5, H = 36e5;
+/* tas2-radar: içerik satırları firma kartında değil tek sahnede. kartSahne: kart + sahne; kartSatir: kart + bütün içerik küçük satır olarak (satır kuralları için) */
+const kartSahne = (c, t) => { c.durum.takipler = [t]; const d = new El('div'); d.appendChild(c.takipCiz(t)); d.appendChild(c.sahneCiz()); return d; };
+const kartSatir = (c, t) => { const d = new El('div'); d.appendChild(c.takipCiz(t)); t.rakipler.forEach((r) => d.appendChild(c.listeEl(c.ogeler(r).map((o) => ({ r, o }))))); return d; };
 const UZUN = 'Uzun gönderi metni. '.repeat(14);
 const RAK = (id, tid, o = {}) => ({ id, takip_id: tid, ad: 'Rakip ' + id, web: 'https://r' + id + '.example', feed: '', ig: '', li: '', otomatik: true, yeni7: 0, icerik: [], kayitlar: [], ...o,
   durum: { son_tarama: N - 3 * G, sonraki: N + 4 * G, son_hata: '', kaynak: 'rss', tara_ne_zaman: 0, li_oto: false, li_son: 0, li_hata: '', li_bul: '', ...(o.durum || {}) } });
@@ -133,7 +136,8 @@ test('rrux13 üst bölge (UX-5, OZ-11.4): sayaç + Firma ekle tek satır, zemins
   assert.doesNotMatch(u, /background|padding|border-radius/, 'zemin / dolgu yok');
   assert.equal(kural('.rr-sayac'), 'font:var(--t-13);color:var(--ink2);font-variant-numeric:tabular-nums');
   assert.ok(!/\.rr-ust>\.btn/.test(CSS), 'C:130 kuralı (Firma ekle tam genişlik) kalktı');
-  assert.match(DAR, /\.rr-ust>\.rr-sinir\{flex:1 1 100%\}/, 'yalnız sınır notu tam satır');
+  /* tas2-radar: .rr-ust panelin eylem bandı; sınır notu her genişlikte tam satır (artık yalnız dar ekranda değil) */
+  assert.match(CSS, /\n\.rr-ust>\.rr-sinir\{[^}]*flex:1 1 100%/, 'yalnız sınır notu tam satır');
   assert.ok(!/\.rr-ust\{[^}]*padding/.test(DAR));
   /* gri zemin (--yuzey-2) yalnız tarama bekleme kutusunda kalır (iskelet = ikincil yüzey; rrux11/12 notu kararı) */
   const gri = CSS.split('\n').filter((x) => x.includes('var(--yuzey-2)')).map((x) => x.slice(0, x.indexOf('{')));
@@ -197,7 +201,7 @@ test('rrux13 kartta tek tarih biçimi (yalnız gün; saat title içinde) ve roze
     const c = ortam({ en });
     const r1 = DOLU(1, 1); r1.li = LIC('a'); Object.assign(r1.durum, { son_tarama: N - 2 * H, li_oto: true, li_son: N - 3 * H, li_hata: 'http_999' });
     const r2 = RAK(2, 1, { durum: { son_hata: 'zaman', son_tarama: N - 5 * H, kaynak: '' } });
-    const k = c.takipCiz(TAK(1, [r1, r2], { yeni7: 3 }));
+    const k = kartSatir(c, TAK(1, [r1, r2], { yeni7: 3 }));
     const times = hepsi(k, 'time');
     assert.ok(times.length >= 5, 'zaman satırı, kaynak, LinkedIn, satırlar: ' + times.length);
     for (const t of times) {
@@ -215,8 +219,9 @@ test('rrux13 kartta tek tarih biçimi (yalnız gün; saat title içinde) ve roze
 });
 
 /* ---------- 3) yeni varken içerik önce ---------- */
-test('rrux13 yeni varken (OZ-11.3): rakip adı + kaynak tek ikincil satır, içerik önce, Kanal durumu ve Gönderi ekle sonda; yeni yoksa kaynak ayrı satır', () => {
-  const c = ortam();
+/* tas2-radar: içerik sahnede olduğundan rakip satırında liste yok; ad başlık ağırlığında, kaynak yine aynı satırda */
+test('rrux13 yeni varken (OZ-11.3): rakip adı + kaynak tek satır, içerik firma kartında yinelenmez, Kanal durumu ve Gönderi ekle sonda; yeni yoksa kaynak ayrı satır', () => {
+  const c = ortam(); c.acikMap['1'] = true;
   const r = DOLU(1, 1); r.ig = '@a'; r.li = 'https://www.linkedin.com/in/x/';
   const k = c.takipCiz(TAK(1, [r, RAK(2, 1, { icerik: [BLOG(201, 20)] })], { yeni7: 3 }));
   const [w1, w2] = hepsi(k, 'div.rr-rakip');
@@ -224,14 +229,14 @@ test('rrux13 yeni varken (OZ-11.3): rakip adı + kaynak tek ikincil satır, içe
   const bas1 = ilk(w1, 'div.rr-rakip__bas');
   assert.ok(ilk(bas1, 'p.rr-kaynak'), 'kaynak satırı başlık satırının içinde');
   const sira = w1.children.map((x) => x.className.split(' ').pop());
-  assert.equal(sira[0], 'rr-rakip__bas'); assert.equal(sira[1], 'rr-icerik', 'içerik başlıktan hemen sonra'); assert.equal(sira.at(-1), 'rr-sosyal');
+  assert.equal(sira[0], 'rr-rakip__bas'); assert.equal(hepsi(k, 'li.rr-satir').length, 0, 'içerik yalnız sahnede'); assert.equal(sira.at(-1), 'rr-sosyal');
   assert.equal(w2.children[1].className, 'rr-kaynak', 'yeni yoksa kaynak ayrı satır');
-  assert.match(CSS, /\.rr-rakip--yeni \.rr-rakip__ad\{font:var\(--t-13-k\);color:var\(--ink2\)\}/);
+  assert.equal(kural('.rr-rakip__ad'), 'min-width:0;font:var(--t-14-k);color:var(--ink);overflow-wrap:anywhere');
 });
 
 test('rrux13 Kanal durumu: sosyal açıklama + kanal bağlantıları details içinde (kapalı gelir, seçim kanalMap), Gönderi ekle dışarıda ve açıklamaya bağlı', () => {
   for (const en of [false, true]) {
-    const c = ortam({ en });
+    const c = ortam({ en }); c.acikMap['1'] = c.acikMap['2'] = true;
     const t = TAK(1, [RAK(1, 1, { ig: '@a', li: LIC('a'), durum: { li_oto: true, li_son: N - H, li_hata: 'http_999' }, icerik: [BLOG(5, 1, true)] })], { yeni7: 1 });
     let k = c.takipCiz(t);
     const sz = ilk(k, 'div.rr-sosyal'), dt = ilk(sz, 'details.rr-kanal-durum'), kb = ilk(sz, '[data-rr="kayit-ekle"]');
@@ -249,14 +254,15 @@ test('rrux13 Kanal durumu: sosyal açıklama + kanal bağlantıları details iç
   }
   assert.match(kural('.rr-sosyal__metin'), /border-inline-start:2px solid var\(--edge\)/);
   assert.match(CSS, /\.rr-kanal-durum>summary,\.rr-ara__girdi/, 'dokunmatikte özet 44 px');
-  assert.match(DAR, /\.rr-rakip\{padding:var\(--s3\) 0 0;border:0;border-top:1px solid var\(--line\);border-radius:0\}/, 'dar ekranda kartta iç içe çerçeve yok');
+  /* tas2-radar: kutusuz düzen artık her genişlikte */
+  assert.equal(kural('.rr-rakip'), 'display:grid;gap:var(--s1);min-width:0;padding:var(--s3) 0;border-top:1px solid var(--line)', 'kartta iç içe çerçeve yok');
 });
 
 /* ---------- 4) satır ailesi ---------- */
-test('rrux13 satır ailesi (UX-2): ul.rows > li.rw; başlık satırın kendisi ve dış bağlantı (sonda ↗); meta "Kanal · Yeni · gün"', () => {
+test('rrux13 satır ailesi (UX-2): ul.rows > li.rw; başlık satırın kendisi ve dış bağlantı (sonda ↗); meta "Rakip · Kanal · Yeni · gün"', () => {
   for (const en of [false, true]) {
     const c = ortam({ en }), b = BLOG(5, 1, true);
-    const k = c.takipCiz(TAK(1, [RAK(1, 1, { icerik: [b] })], { yeni7: 1 }));
+    const k = kartSatir(c, TAK(1, [RAK(1, 1, { icerik: [b] })], { yeni7: 1 }));
     const ul = ilk(k, 'ul.rr-icerik'); assert.equal(ul.className, 'rows rr-icerik');
     const li = ilk(ul, 'li.rr-satir');
     assert.equal(li.className, 'rw rr-satir rr-satir--yeni'); assert.equal(li.getAttribute('data-kanal'), 'blog');
@@ -266,14 +272,15 @@ test('rrux13 satır ailesi (UX-2): ul.rows > li.rw; başlık satırın kendisi v
     assert.equal(ilk(a, 'span.rr-baslik__metin').textContent, 'Yazı 5'); assert.equal(a.children.at(-1).tagName, 'SVG', '↗ sonda');
     const m = ilk(li, 'p.rr-satir__meta');
     assert.equal(m.className, 'rw-m rr-satir__meta');
-    assert.equal(m.textContent, 'Blog · ' + (en ? 'New' : 'Yeni') + ' · ' + gun(c, b.tarih));
+    /* tas2-radar: satırlar rakibe göre kümelenmediği için meta rakip adıyla başlar */
+    assert.equal(m.textContent, 'Rakip 1 · Blog · ' + (en ? 'New' : 'Yeni') + ' · ' + gun(c, b.tarih));
     assert.equal(ilk(m, 'span.rr-yeni').textContent, en ? 'New' : 'Yeni'); assert.equal(ilk(m, 'time').className, 'rr-tarih');
     assert.equal(hepsi(li, 'button.rr-devam').length, 0, 'blog başlığı kesilmez');
     const ey = ilk(li, 'div.rw-a'), bz = hepsi(ey, '[data-rr="benzer"]');
     assert.equal(bz.length, 1, 'tek Benzerini oluştur'); assert.equal(hepsi(ey, '.rr-diger').length, 0, 'otomatik içerikte Diğer yok (Beğen/Sil yalnız elle kayıtta)');
     assert.ok(!/btn-ana/.test(bz[0].className), 'satırda amber aday yok');
     /* metinsiz elle kayıt: başlık "Gönderiyi aç", bağlantı adı rakip · kanal · gün (listede ayırt edilir) */
-    const k2 = c.takipCiz(TAK(2, [RAK(2, 2, { ig: '@a', kayitlar: [KAY(31, 1, { yeni: true, metin: '' })] })], { yeni7: 1 }));
+    const k2 = kartSatir(c, TAK(2, [RAK(2, 2, { ig: '@a', kayitlar: [KAY(31, 1, { yeni: true, metin: '' })] })], { yeni7: 1 }));
     const a2 = ilk(k2, 'a.rr-baslik');
     assert.equal(ilk(a2, 'span.rr-baslik__metin').textContent, en ? 'Open post' : 'Gönderiyi aç');
     assert.match(a2.getAttribute('aria-label'), en ? /^Open post: Rakip 2 · Instagram · / : /^Gönderiyi aç: Rakip 2 · Instagram · /);
@@ -283,7 +290,7 @@ test('rrux13 satır ailesi (UX-2): ul.rows > li.rw; başlık satırın kendisi v
 
 test('rrux13 LinkedIn/Instagram metni 2 satırda kesilir; Devamı açılır alan (aria-expanded + aria-controls), tam metin açılınca yerinde', () => {
   const c = ortam();
-  const k = c.takipCiz(TAK(1, [RAK(1, 1, { li: LIC('a'), durum: { li_oto: true, li_son: N - H }, icerik: [{ id: 7, kanal: 'linkedin', baslik: UZUN, link: 'https://www.linkedin.com/posts/a_1', tarih: new Date(N - G).toISOString().slice(0, 10), ilk_gorulme: N - H, yeni: true }] })], { yeni7: 1 }));
+  const k = kartSatir(c, TAK(1, [RAK(1, 1, { li: LIC('a'), durum: { li_oto: true, li_son: N - H }, icerik: [{ id: 7, kanal: 'linkedin', baslik: UZUN, link: 'https://www.linkedin.com/posts/a_1', tarih: new Date(N - G).toISOString().slice(0, 10), ilk_gorulme: N - H, yeni: true }] })], { yeni7: 1 }));
   const li = ilk(k, 'li.rr-satir'), a = ilk(li, 'a.rr-baslik'), d = ilk(li, 'button.rr-devam');
   assert.equal(a.className, 'rw-t rr-baslik rr-baslik--metin rr-baslik--kes');
   const kisa = ilk(a, 'span.rr-baslik__metin').textContent;
@@ -303,8 +310,11 @@ test('rrux13 Diğer menüsü (kit ck-acilir): Beğen ve Sil menüde; tetik etike
   for (const en of [false, true]) {
     const c = ortam({ en }), bag = [];
     c.window.ck = { baslat: (x) => bag.push(x) };
-    const k = c.takipCiz(TAK(1, [RAK(1, 1, { ig: '@a', kayitlar: [KAY(21, 1, { yeni: true, metin: 'Kısa metin.', begeni: false })] })], { yeni7: 1 }));
-    assert.ok(bag.length >= 1 && bag.every((x) => x.tagName === 'DETAILS'), 'doldurulan details kitle bağlanır');
+    const k = kartSatir(c, TAK(1, [RAK(1, 1, { ig: '@a', kayitlar: [KAY(21, 1, { yeni: true, metin: 'Kısa metin.', begeni: false })] })], { yeni7: 1 }));
+    /* tas2-radar: satırlar sahnede; kit, tembel doldurulan "Daha eski içerikler"e ve yenilenen sahneye bağlanır */
+    const ck = ortam({ en, takipler: [TAK(1, [DOLU(1, 1)])] }); ck.window.ck = { baslat: (x) => bag.push(x) };
+    ilk(ck.govde, 'details.rr-eski').firstChild.tikla(); assert.ok(bag.length === 1 && bag[0].tagName === 'DETAILS', 'doldurulan details kitle bağlanır');
+    ck.sahneYenile(); assert.ok(bag.includes(ilk(ck.govde, '.tr-sahne')), 'yenilenen sahne kitle bağlanır');
     const li = ilk(k, 'li.rr-satir'), ey = ilk(li, 'div.rw-a');
     assert.equal(hepsi(ey, '[data-rr="benzer"]').length, 1);
     const dg = ilk(ey, 'div.ck-acilir.rr-diger'), tg = dg.children[0], pn = dg.children[1];
@@ -355,7 +365,7 @@ test('rrux13 inceleme 2: bekleme notunda gün bugün ya da yarınsa saat de gör
 
 test('rrux13 inceleme 4: Devamı açık/kapalı ok ikonuyla ayırt edilir (metin aynı); LinkedIn/Instagram metni açıkken de normal ağırlık', () => {
   const c = ortam();
-  const k = c.takipCiz(TAK(1, [RAK(1, 1, { ig: '@a', kayitlar: [KAY(40, 1, { yeni: true })] })], { yeni7: 1 }));
+  const k = kartSatir(c, TAK(1, [RAK(1, 1, { ig: '@a', kayitlar: [KAY(40, 1, { yeni: true })] })], { yeni7: 1 }));
   const d = ilk(k, 'button.rr-devam'), a = ilk(d.closest('li.rr-satir'), 'a.rr-baslik');
   assert.equal(d.children.length, 1); assert.equal(d.children[0].tagName, 'SVG');
   d.tikla(); assert.equal(d.getAttribute('aria-expanded'), 'true'); assert.equal(d.textContent, 'Devamı'); assert.equal(a.className, 'rw-t rr-baslik rr-baslik--metin');
@@ -367,7 +377,7 @@ test('rrux13 inceleme 4: Devamı açık/kapalı ok ikonuyla ayırt edilir (metin
 test('rrux13 inceleme 5: başlık kimliğinde içerik tipi var — aynı sayıdaki blog ve elle kayıt çakışmaz', () => {
   const c = ortam();
   const r = RAK(1, 1, { ig: '@a', icerik: [{ id: 9, kanal: 'linkedin', baslik: UZUN, link: 'https://www.linkedin.com/posts/a_9', tarih: new Date(N - G).toISOString().slice(0, 10), ilk_gorulme: N - H, yeni: true }], kayitlar: [KAY(9, 1, { yeni: true })] });
-  const k = c.takipCiz(TAK(1, [r], { yeni7: 2 }));
+  const k = kartSatir(c, TAK(1, [r], { yeni7: 2 }));
   const ids = hepsi(k, '.rr-baslik').map((x) => x.id);
   assert.equal(ids.length, 2); assert.equal(new Set(ids).size, 2, ids.join());
   assert.deepEqual(ids.slice().sort(), ['rr-r-1-k-icerik-9-t', 'rr-r-1-k-kayit-9-t']);
@@ -377,18 +387,18 @@ test('rrux13 inceleme 5: başlık kimliğinde içerik tipi var — aynı sayıda
 test('rrux13 inceleme 3/6/7/8: geniş ekranda eylem sütunu hizalı, ↗ metnin ardında; dar ekranda blog düğmesi iki satıra kırılabilir, site satırı 20 px; forced-colors dar ekranda yalnız üst çizgi', () => {
   const GENIS = () => { const l = []; let i = -1; while ((i = CSS.indexOf('@media (min-width:561px){\n', i + 1)) >= 0) l.push(blok(CSS.slice(i), '@media')); return l.join('\n'); };
   const G = GENIS();
-  assert.match(G, /#rr-kok \.rr-diger>\.btn\{inline-size:var\(--rr-diger-g\)\}/);
-  assert.match(G, /#rr-kok \.rr-takip:has\(\.rr-diger\) \.rr-satir>\.rw-a:not\(:has\(\.rr-diger\)\)\{padding-inline-end:calc\(var\(--rr-diger-g\) \+ var\(--s2\)\)\}/);
+  /* tas2-radar: satırlar firma kartında değil tek sahnede; kart başına eylem sütunu değişkeni kalktı (ölü kural kalmadı) */
+  assert.doesNotMatch(CSS, /--rr-diger-g/);
   assert.match(kural('.rr-eylem'), /gap:var\(--s2\)/, 'boşluk .rr-eylem aralığıyla aynı');
   assert.match(G, /\.rr-baslik--kes\{display:block;text-wrap:pretty\}/);
   assert.match(CSS, /\.rr-baslik:not\(\.rr-baslik--kes\)\{display:block;text-wrap:pretty\}/, '↗ tek başına alt satıra düşmez');
   assert.match(DAR, /\.rr-satir:not\(:has\(\.rr-devam,\.rr-diger\)\)>\.rw-a>\[data-rr="benzer"\]\{max-inline-size:9rem;white-space:normal;text-align:center\}/);
   assert.match(CSS, /\.rr-site\{display:inline-block;min-height:0;padding-block:var\(--ck-s12\);margin-block:calc\(0px - var\(--ck-s12\)\)\}/);
-  const FD = blok(CSS, '@media (forced-colors:active) and (max-width:560px){');
-  assert.match(FD, /\.rr-rakip\{border:0;border-top:1px solid CanvasText\}/); assert.match(FD, /\.rr-rakip:first-child\{border-top:0\}/);
+  /* tas2-radar: rakip satırı her genişlikte yalnız üst çizgi (border forced-colors'ta kendiliğinden görünür); ayrı dar ekran kuralı gerekmez */
+  assert.ok(!CSS.includes('@media (forced-colors:active) and (max-width:560px){'));
   /* kısa (kesilmeyen) LinkedIn/Instagram metni kesme sınıfı almaz (↗ metnin ardında kalır) */
   const c = ortam();
-  const k = c.takipCiz(TAK(1, [RAK(1, 1, { ig: '@a', kayitlar: [KAY(41, 1, { yeni: true, metin: 'Kısa metin.' })] })], { yeni7: 1 }));
+  const k = kartSatir(c, TAK(1, [RAK(1, 1, { ig: '@a', kayitlar: [KAY(41, 1, { yeni: true, metin: 'Kısa metin.' })] })], { yeni7: 1 }));
   assert.equal(ilk(k, 'a.rr-baslik').className, 'rw-t rr-baslik rr-baslik--metin');
 });
 
@@ -401,10 +411,10 @@ test('rrux13 #ornek ayrı modülde: window.smcRadarOrnek; ağ / HTML dizesi yok;
   const o = c.window.smcRadarOrnek();
   assert.ok(Array.isArray(o.takipler) && o.takipler.length >= 2 && o.oto.li === true);
   for (const [d, h] of Object.entries(SAYFA)) {
-    const a = h.indexOf('<script src="/assets/rakip-radar-ornek.js?v=f1" defer></script>'), b = h.indexOf('<script src="/assets/rakip-radar.js?v=f27" defer></script>');
+    const a = h.indexOf('<script src="/assets/rakip-radar-ornek.js?v=f2" defer></script>'), b = h.indexOf('<script src="/assets/rakip-radar.js?v=f28" defer></script>');
     assert.ok(a > 0 && b > a, d + ': örnek modülü J\'den önce');
-    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f15">'), d);
-    assert.ok(!h.includes('rakip-radar.js?v=f26"') && !h.includes('rakip-radar.css?v=f14"') && !h.includes('rakip-radar.js?v=f25"') && !h.includes('rakip-radar.css?v=f13"'), d + ': eski sürüm yok');
+    assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f16">'), d);
+    assert.ok(!h.includes('rakip-radar.js?v=f27"') && !h.includes('rakip-radar.css?v=f15"') && !h.includes('rakip-radar.js?v=f26"') && !h.includes('rakip-radar.css?v=f14"') && !h.includes('rakip-radar.js?v=f25"') && !h.includes('rakip-radar.css?v=f13"'), d + ': eski sürüm yok');
   }
 });
 
