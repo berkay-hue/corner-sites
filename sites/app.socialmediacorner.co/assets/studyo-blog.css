@@ -79,9 +79,9 @@
 /* --- yükleniyor: kâğıt iskeleti --- */
 .bl-sayfa .st-yuzey.st-yuk{min-height:0;padding:var(--s6) var(--s7) var(--s7)}
 @container kr (max-width:560px){.bl-sayfa .st-yuzey.st-yuk{padding:var(--s4)}}
-/* byux6 (A3-3/G2-3): Vazgeç ilerleme satırının sağında (.st-yuk-ust; Görsel gkux4 kalıbı), çizgili küçük düğme: masaüstünde ≥ 32 px, dokunmada 44 */
+/* byux6 (A3-3/G2-3): Vazgeç ilerleme satırının sağında (.st-yuk-ust; Görsel gkux4 kalıbı), çizgili düğme; tas2-blog: her genişlikte ≥ 44 px */
 .bl-sayfa #d-yuk .st-yuk-ust>p{flex:1 1 0;min-width:0}
-.bl-sayfa #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto;min-height:max(var(--ck-h-sm),var(--kontrol-k))}
+.bl-sayfa #d-yuk .st-yuk-ust>#yuk-vazgec{flex:none;margin-inline-start:auto;min-height:var(--dokunma)}
 /* byux2 (byux1 inceleme #6): iskelet kâğıdın kendisi, iç kart yok (kenar ve dolgu kalkar); düzeyler ayrışır:
    başlık 32 px + özet satırları ve altında çizgi (makaledeki özet çizgisi), ara başlık 20 px, gövde 12 px; bölümler arası makaledeki gibi geniş */
 .bl-sayfa .bl-isk.isk-kart{gap:var(--s6);margin-top:var(--s2);padding:0;border:0;border-radius:0}
