@@ -26,6 +26,7 @@
 .tr-one__l .rr-baslik--metin{font:400 1.1875rem/1.55 var(--govde);letter-spacing:-.005em} /* lint-izin: büyük kart gönderi metni */
 .tr-one__l>.rr-satir>.tr-one__e{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3);padding:0}
 .tr-one__e>.btn-ana{min-height:48px}
+.tr-one__e>.btn-ana:not([data-ck-birincil]){border-color:var(--edge)} /* form açıkken dolgu formun düğmesine geçer */
 .tr-one__e>.btn-cizgi,.tr-one__e>.rr-diger>.btn{min-height:48px;border-color:var(--edge)}
 .tr-one__n{font:var(--t-13);color:var(--ink2)}
 .tr-ornek-n{max-inline-size:none;margin:var(--s2) 0 0;padding-top:var(--s3);border-top:1px solid var(--line);font:var(--t-14);color:var(--ink2);text-wrap:pretty}
@@ -52,7 +53,7 @@
 .rr-ust>#rr-ekle{min-height:var(--dokunma);border:1px solid var(--edge);background:var(--surface);color:var(--ink);box-shadow:none} /* görünür dolgu düğme sahnedeki ilk eylemdir; burası çizgili */
 @media (hover:hover) and (pointer:fine){.rr-ust>#rr-ekle:hover{background:var(--sunken)}}
 .rr-bos{padding:var(--s5);border:0;border-radius:0;background:var(--surface);box-shadow:none}
-.rr-bos .ck-durum{justify-items:start;padding:0;text-align:start} /* panel içinde: başlık sahne başlığıyla aynı üst çizgiden */
+.rr-bos .ck-durum{align-items:flex-start;padding:0;text-align:start} /* panel içinde: başlık sahne başlığıyla aynı üst çizgiden */
 .rr-bos .ck-durum__ikon{display:none}
 .rr-bos .ck-durum__eylem{justify-content:flex-start}
 
@@ -108,7 +109,7 @@
   .rr-takip-form{padding:var(--s5) var(--tm-pay) 0;border-top:1px solid var(--line)}
   .rr-form-alt{position:static;margin-inline:calc(0px - var(--tm-pay));padding-inline:var(--tm-pay)}
   .tr-suz{min-height:var(--dokunma);font-size:var(--ck-fs-16)}
-  .tr-tek{min-height:calc(100svh - 12rem);padding-block:var(--s7)}
+  .tr-tek{min-height:calc(100svh - 16rem);padding-block:var(--s7)}
 }
 @media (max-width:860px){body[data-masa="radar"] section[data-ekran="ana"] .ekran-bas{margin-top:calc(0px - var(--g2))}}
 @media (max-width:560px){
@@ -117,7 +118,7 @@
   .tr-one__l .rr-baslik,.tr-ornek-m{font-size:var(--ck-fs-20)}
   .tr-one__l .rr-baslik--metin{font-size:var(--ck-fs-16)}
   .tr-one__l>.rr-satir>.tr-one__e{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tr-one__e>.btn-ana{grid-column:1/-1}
+  .tr-one__e>.btn-ana,.tr-one__e>.btn:last-child:nth-child(even){grid-column:1/-1}
   .tr-one__e>.btn{white-space:normal}
   .tr-suz-k{max-width:100%}
   .tr-sahne--ornek :is(.tr-alt-b,.rr-icerik){display:none} /* telefonda form hemen ardından gelsin */

@@ -220,7 +220,7 @@ window.smcRadarBasla=function(a){
   satirEkleB.insertBefore(ikon('arti'),satirEkleB.firstChild);
   ekle(fsR,el('legend',null,L('Rakipler','Competitors')),
     ipucuP,satirlar,el('p','alan-hata',null,{id:'rr-t-rakipler-hata'}),satirEkleB);
-  var kaydetB=el('button','btn btn-ana',L('Takibe al','Start tracking'),{type:'submit'}),
+  var kaydetB=el('button','btn btn-ana',L('Takibe al','Start tracking'),{type:'submit','data-birincil':''}),
     vazB=el('button','btn btn-cizgi',L('Vazgeç','Cancel'),{type:'button','data-rr':'form-kapat'}),fAlt=el('div','rr-form-alt');
   var planP=el('p','ince tr-plan');ekle(fAlt,planP,kaydetB,vazB);
   ekle(fT,fOzet,alanK('rr-t-firma',L('Firma adı (kendi firman ya da müşterin)','Company name (your own or your client’s)'),'input',{type:'text',maxlength:'80',autocomplete:'organization',required:''}),fsR,fAlt);
