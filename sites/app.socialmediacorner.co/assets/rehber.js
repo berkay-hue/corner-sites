@@ -9,15 +9,15 @@ var VIDEO={
   kurulum:{tr:'bfa41671 23d40d91 09a46cd2 1:25',en:'ecf3c8aa 761b3ddd eb62983e 1:35'},
   baglama:{tr:'f28a0ec7 307a0a2a 2dfcd5db 1:06',en:'71efaa3b 34e46d76 60d35da6 1:02'},
   linkedin:{tr:'5a511b36 1b5069f9 bea92c57 1:40',en:'bb3a41fe 5b3e72f2 485cdd31 1:51'},
-  yayinlama:{tr:'d3c2e328 35ca3110 c3dcd651 1:13'},
+  yayinlama:{tr:'d3c2e328 35ca3110 c3dcd651 1:13',en:'f44ce7cc 1c7bd3de 8d1cc724 1:19'},
   gorsel:{tr:'3fd9c4c9 2f2ffd3d f8b67b71 1:25'},
   'kisa-video':{tr:'c4193be2 a7f71c1d 9c91d06c 1:25',en:'c97d32f6 f3b5c2bb 3408fa34 1:34'},
   blog:{tr:'f15f2e7b 244f1385 60c55ac9 1:36',en:'5fd1be35 345c27ed 096f70a1 1:42'},
-  'ai-video':{tr:'ae273cf8 6e20b8bc 2d306db6 1:27'},
+  'ai-video':{tr:'ae273cf8 6e20b8bc 2d306db6 1:27',en:'16aff8dc 5337d784 46892a34 1:40'},
   kutuphane:{tr:'7bd9ba73 2c627fd0 6b3bb284 1:17',en:'aac459cc 14def84c dc54c722 1:27'},
   editor:{tr:'117e25f4 aed9fcff 7a1ce5f4 1:32',en:'ab600613 e74b9229 57f9e970 1:42'},
   radar:{tr:'bfe269e9 d0466216 2a48cda7 1:13',en:'ef926124 84cf3405 7a264160 1:25'},
-  chatbot:{tr:'4927c0cd 3acef192 465a5348 1:29'},
+  chatbot:{tr:'4927c0cd 3acef192 465a5348 1:29',en:'a76b0c00 3dfbf0bd 8b12610d 1:35'},
   plan:{tr:'a4e86805 56e9e983 78f9740e 1:06',en:'74da8298 64b85774 cabb6fd8 1:10'},
 };
 var d=document,EN=d.documentElement.lang==='en',DIL=EN?'en':'tr',ANAHTAR='smc-rehber';

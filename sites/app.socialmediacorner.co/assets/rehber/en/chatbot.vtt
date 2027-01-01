@@ -1,0 +1,91 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.572
+In this lesson, you set
+up a chatbot that answers
+
+00:00:02.572 --> 00:00:05.110
+your website visitors’ questions for you.
+
+00:00:05.210 --> 00:00:10.032
+Setup takes three short steps.
+First, give your bot a name.
+
+00:00:10.032 --> 00:00:12.764
+Then choose how it
+should answer questions.
+
+00:00:12.864 --> 00:00:16.262
+With Quick replies, your bot
+only says what you’ve written.
+
+00:00:16.262 --> 00:00:20.384
+With Hybrid, AI steps in
+when it can’t find an answer.
+
+00:00:20.484 --> 00:00:25.295
+Click Next. To save time,
+select Start from a template.
+
+00:00:25.295 --> 00:00:27.374
+Then click Next again.
+
+00:00:27.474 --> 00:00:32.860
+Type your site’s domain and press Enter.
+The bot only works on sites in this list.
+
+00:00:32.860 --> 00:00:35.414
+Then click Create bot.
+
+00:00:35.514 --> 00:00:38.772
+Your bot is ready. On the card at the top,
+
+00:00:38.772 --> 00:00:43.527
+click Fill in the blanks to list
+the replies that need your details.
+
+00:00:43.627 --> 00:00:48.262
+Click Opening hours, then type
+your own hours into the reply.
+
+00:00:48.262 --> 00:00:51.472
+Fill in the other replies the same way.
+
+00:00:51.572 --> 00:00:57.729
+When you’re done, click Save. You’ll
+see the word Saved right next to it.
+
+00:00:57.829 --> 00:01:02.889
+Now test your bot. Ask a question the
+way a customer would, then send it.
+
+00:01:02.889 --> 00:01:05.991
+The answer shows up in the same window.
+
+00:01:06.091 --> 00:01:09.462
+To add the bot to your site,
+open the Channels tab.
+
+00:01:09.462 --> 00:01:12.656
+Then choose what your site
+is built on from the list.
+
+00:01:12.756 --> 00:01:16.603
+Click Copy code and
+follow the steps below it.
+
+00:01:16.603 --> 00:01:20.350
+If someone else runs your site,
+send the code to them.
+
+00:01:20.450 --> 00:01:23.714
+Read incoming conversations
+in the Inbox tab.
+
+00:01:23.714 --> 00:01:27.980
+Questions your bot couldn’t answer
+are listed in the Stats tab.
+
+00:01:28.080 --> 00:01:34.845
+Now you try: set up your bot, fill in the
+blanks, and ask it your first question.
