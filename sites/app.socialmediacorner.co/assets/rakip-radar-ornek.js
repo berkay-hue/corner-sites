@@ -30,5 +30,22 @@ function ornekVeri(){var n=Date.now(),g=864e5;function gun(k){return new Date(n-
       {id:4,takip_id:2,ad:'Deniz Yazılım',web:DY,feed:DY+'/rss',ig:'',li:'',otomatik:true,created_at:n-8*g,
         durum:{son_tarama:n-g,sonraki:n+6*g,son_hata:'',feed_url:DY+'/rss',kaynak:'rss',tara_ne_zaman:0},
         icerik:[{id:15,kanal:'blog',baslik:L('Ofis kiralamada 5 gizli maliyet','5 hidden costs of renting an office'),link:DY+'/blog/gizli-maliyet',tarih:gun(9),ilk_gorulme:n-8*g,yeni:false}],kayitlar:[],yeni7:0}]}]}}
-window.smcRadarOrnek=ornekVeri;
+/* Boşta sahne (firma yokken): radarın ne göstereceğini anlatan, "Örnek" yazılı, düğmesiz ve bağlantısız önizleme. rakip-radar.js ciz() çağırır. */
+function ornekSahne(){
+  function el(t,c,m){var x=document.createElement(t);if(c)x.className=c;if(m)x.textContent=m;return x}
+  function ekle(k){for(var i=1;i<arguments.length;i++)k.appendChild(arguments[i]);return k}
+  function satir(b,m){return ekle(el('li','rw rr-satir'),ekle(el('div','rw-b'),el('p','rw-t rr-baslik',b),el('p','rw-m rr-satir__meta',m)))}
+  var s=el('section','tr-sahne tr-sahne--ornek'),h=el('h2','tr-sahne__b tm-cevap',L('Rakiplerinin yeni yazdıkları burada toplanır','Your competitors’ new posts land here'));
+  s.setAttribute('aria-labelledby','tr-sahne-b');h.id='tr-sahne-b';
+  return ekle(s,ekle(el('div','tr-sahne__ic'),ekle(el('div','tr-sahne__bas'),h,el('p','ty-ornek-ad',L('Örnek','Sample'))),
+    ekle(el('div','tr-one'),el('h3','tr-one__b',L('Önce şuna bak','Start with this')),el('p','tr-ornek-m',L('Ofis kahvesinde maliyeti düşürmenin 5 yolu','5 ways to cut office coffee costs')),
+      el('p','rw-m rr-satir__meta',L('Örnek Kahve · Blog · Yeni · dün','Sample Coffee · Blog · New · yesterday')),
+      el('p','tr-ornek-n',L('Buradan yola çıkıp kendi blog yazını, LinkedIn gönderini, görselini ya da Instagram açıklamanı hazırlarsın.','Use it as a starting point for your own blog post, LinkedIn post, visual or Instagram caption.'))),
+    el('h3','tr-alt-b',L('Diğer yeniler','Also new')),
+    ekle(el('ul','rows rr-icerik'),
+      satir(L('Yeni kavurma tesisimiz bu hafta açıldı. Ekibimize teşekkürler!','Our new roastery opened this week. Thanks to our team!'),L('Örnek Marka · LinkedIn · Yeni · 2 gün önce','Sample Brand · LinkedIn · New · 2 days ago')),
+      satir(L('Toplantı ikramında en sık yapılan 3 hata','3 common meeting catering mistakes'),L('Örnek Kahve · Blog · Yeni · 4 gün önce','Sample Coffee · Blog · New · 4 days ago')),
+      satir(L('Yeni müşterimizle ilk ayımız: neyi değiştirdik, ne öğrendik?','Our first month with a new client: what we changed and what we learned'),L('Örnek Ajans · LinkedIn · Yeni · 5 gün önce','Sample Agency · LinkedIn · New · 5 days ago')),
+      satir(L('Çalışanlar ofiste nasıl bir mola alanı istiyor?','What kind of break room do employees want?'),L('Örnek Marka · Blog · Yeni · 6 gün önce','Sample Brand · Blog · New · 6 days ago')))))}
+window.smcRadarOrnek=ornekVeri;window.smcRadarSahne=ornekSahne;
 })();
