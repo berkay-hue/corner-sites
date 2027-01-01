@@ -68,6 +68,23 @@ test('2 az bekleyen varken sahneye son cevaplananlar gelir: salt okuma, geniş e
   assert.ok(!/'(?:POST|PUT|PATCH|DELETE)'/.test(g));
 });
 
+test('2 son cevaplananlar: yeniden yazan kişi iki listede durmaz; bekleyenler değişince bir kez tazelenir', async () => {
+  const son = CB.match(/son=sira\.length<3\?\(g\.gun\.son\|\|\[\]\)([^\n]+?):\[\],/);
+  assert.ok(son, 'son süzgeci');
+  const suz = new Function('liste', 'bek', 'return liste' + son[1]);
+  const A = { id: 29, bot_id: 1 }, B = { id: 30, bot_id: 1 }, C = { id: 31, bot_id: 1 };
+  assert.deepEqual(suz([A, B, C], [{ id: 29, bot_id: 1 }]), [B, C]); assert.deepEqual(suz([A, B, C], []), [A, B, C]);
+  assert.match(CB, /if\(!uzak&&sira\.length<3\)gunSonAl\(yer,bek\);/);
+  let istekSay = 0, cizim = 0; const S = { bot: { id: 1 }, gelen: { durum: 'bekleyen', gun: { yer: 'b1', son: [] } } };
+  const al = new Function('S', 'mqGenis', 'istek', 'tumMu', 'gunCiz', islev(CB, 'gunSonAl') + ';return gunSonAl')(S, { matches: true },
+    async () => { istekSay++; return { ok: true, konusmalar: [{ id: 29, bekleyen: true }, { id: 30, bekleyen: false }] }; }, () => false, () => { cizim++; });
+  const dur = () => new Promise((r) => setImmediate(r));
+  al('b1', [A]); al('b1', [A]); await dur(); al('b1', [A]);
+  assert.equal(istekSay, 1); assert.equal(cizim, 1); assert.deepEqual(S.gelen.gun.son.map((k) => k.id), [30]);
+  al('b1', []); await dur(); al('b1', []); assert.equal(istekSay, 2, 'cevaplanınca bir kez tazelenir');
+  S.gelen.durum = ''; al('b1', [B]); assert.equal(istekSay, 2, 'süzgeçsiz liste zaten yeterli');
+});
+
 test('2 yan menü 700–839 px yükseklikte kendi içinde kayar; dört sayfada aynı kural', () => {
   for (const [ad, sec] of [['blog', 'data-masa=blog'], ['chatbot', 'data-masa=chatbot'], ['kuyruk', 'data-masa=kuyruk'], ['otoblog', 'data-sayfa=blog-otomatik']]) {
     const o = ortam(css(ad), '@media (min-width:861px) and (max-width:1279px) and (min-height:700px) and (max-height:839px)');

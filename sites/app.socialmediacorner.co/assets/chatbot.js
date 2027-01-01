@@ -3295,14 +3295,16 @@ window.smcBotBasla=function(api){
       if(R.gunImza==='isk')return;R.gunImza='isk';
       bosalt(R.gunKap);R.gunKap.appendChild(h('div',{class:'cb-gun-isk','aria-hidden':'true'},iskelet('ck-iskelet--baslik','ck-iskelet--w60'),iskelet('ck-iskelet--metin','ck-iskelet--w40'),iskelet('cb-isk-gun')));
       return}
-    var o=oz()||{},bek=g.gun.l,var_=bek.length>0,n=Math.max(bek.length,o.bekleyen||0),sira=bek.slice(0,4),son=(g.gun.son||[]).slice(0,sira.length<3?3:0),
+    var o=oz()||{},bek=g.gun.l,var_=bek.length>0,n=Math.max(bek.length,o.bekleyen||0),sira=bek.slice(0,4),
+      /* yeniden yazan kişi bekleyenlere geçer: aynı konuşma iki listede (aynı id ile) durmaz */
+      son=sira.length<3?(g.gun.son||[]).filter(function(k){return !bek.some(function(b){return b.id===k.id&&b.bot_id===k.bot_id})}).slice(0,3):[],
       /* sayı sunucu özetinden, satırlar yüklü listeden: bekleyenler yüklü sayfada değilse süzgeç düğmesi onları getirir */
       uzak=!var_&&n>0,ok=o.okunmamis||0;
     var bas=n?f(T('{n} kişi cevap bekliyor',n===1?'{n} person is waiting for a reply':'{n} people are waiting for a reply'),{n:sayi(n)}):T('Cevap bekleyen kimse yok','Nobody is waiting for a reply'),
       alt=var_?T('Botun bunları sana bıraktı. En yenisi üstte.','Your bot left these to you. Newest first.'):uzak?T('Son konuşmaların arasında değiller, daha eskideler.','They\'re further back in your conversations.'):T('Son soruların hepsi cevaplandı.','The latest questions have all been answered.'),
       /* sekme ve "Okunmamış" süzgeci rozetiyle aynı sayı, aynı birim: okunmamış MESAJ */
       okun=ok?f(T('{n} okunmamış mesaj var',ok===1?'{n} unread message':'{n} unread messages'),{n:sayi(ok)}):'';
-    if(var_&&sira.length<3&&!son.length)gunSonAl(yer,n);
+    if(!uzak&&sira.length<3)gunSonAl(yer,bek);
     var ozu=function(k){return [k.id,k.bot_id,k.son_ziyaretci||k.son_mesaj,kisiAd(k),goreli(k.updated_at),k.kanal]};
     var imza=JSON.stringify([bas,alt,okun,sira.map(ozu),son.map(ozu)]);
     if(R.gunImza===imza)return;R.gunImza=imza;
@@ -3327,12 +3329,12 @@ window.smcBotBasla=function(api){
         R.gunKap.appendChild(h('ol',{class:'cb-gun-l'+(n?' cb-gun-son':'')},son.map(function(k){return satir(k,false,false)})))}
     });
   }
-  /* az bekleyen varken sahnenin altı boş kalmasın: son cevaplananlar süzgeçsiz ilk sayfadan (salt okuma). Görünüm ve bekleyen sayısı
-     başına bir kez, yalnız geniş ekranda; gelmezse sahne olduğu gibi kalır */
-  function gunSonAl(yer,n){
-    var g=S.gelen,an=yer+'/'+n;if(!mqGenis.matches||g.durum!=='bekleyen'||g.sonAn===an)return;g.sonAn=an;
+  /* az bekleyen varken sahnenin altı boş kalmasın: son cevaplananlar süzgeçsiz ilk sayfadan (salt okuma). Görünüm ve bekleyen kişiler
+     başına bir kez (biri cevaplanınca ya da yeniden yazınca tazelenir), yalnız geniş ekranda; gelmezse sahne olduğu gibi kalır */
+  function gunSonAl(yer,bek){
+    var g=S.gelen,an=yer+'/'+bek.map(function(k){return k.id}).join();if(!mqGenis.matches||g.durum!=='bekleyen'||g.sonAn===an)return;g.sonAn=an;
     istek(tumMu()?'/gen/bot/konusmalar':'/gen/bot/'+S.bot.id+'/konusmalar','GET').then(function(j){
-      if(!j||!j.ok||!g.gun||g.gun.yer!==yer)return;
+      if(!j||!j.ok||!g.gun||g.gun.yer!==yer||g.sonAn!==an)return;
       g.gun.son=(j.konusmalar||[]).filter(function(k){return !k.bekleyen});gunCiz()})
   }
   /* sahnedeki "Cevapla": konuşma açılır; cevap kutusu gelince odak oraya (yoksa geri düğmesi ya da listedeki satır) */

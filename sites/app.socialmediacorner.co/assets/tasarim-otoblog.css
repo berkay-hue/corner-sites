@@ -142,6 +142,9 @@
 #icerik .to-nk-o{display:inline-block}
 #icerik .to-nk-a{display:inline-block;width:14px;text-align:center} /* lint-izin: ayraç genişliği */
 #icerik .to-nk-o:first-child{padding-inline-start:14px} /* lint-izin: ayraç genişliği */
+/* ayraç noktası iki yanında eşit boşluk: "Bağlı siteler · 1 / 1" ve "Son kontrol … · Yenile" */
+#icerik .cms-h-sayi{margin-inline-start:calc(0px - var(--s2));white-space:pre}
+#icerik .cms-kontrol>.cms-pl-ayrac{margin-inline-start:var(--s1)}
 #icerik .to-bant-not{margin:var(--s2) 0 0;color:var(--ink2);font:var(--t-13)}
 
 /* --- 7) ≥1024: 57 px başlık şeridi, sahne + panel, sayfa kaymaz --- */
