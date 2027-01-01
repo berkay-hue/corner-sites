@@ -544,7 +544,7 @@ function rozetKutu(){
   pa.setAttribute('d',IK_UYARI);sv.appendChild(pa);r.appendChild(sv);
   r.appendChild(el('span','bl-isaret-sayi'));r.appendChild(el('span','sr',T(': ilk yere git',': go to the first one')));
   r.addEventListener('click',isaretGit);
-  bi.parentNode.insertBefore(r,bi.nextSibling);return r;
+  bi.parentNode.appendChild(r);return r; /* tas2-blog: satırın sonunda görünür, Tab sırası da öyle */
 }
 function rozetYaz(){
   var n=st.is,r=n?rozetKutu():$('#bl-isaret-rozet');if(!r)return;

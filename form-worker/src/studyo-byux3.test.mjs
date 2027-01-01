@@ -151,7 +151,8 @@ test("a2) rozet: #bl-bilgi'den ayrı düğme (ardında), 'N yer doğrulanmalı' 
     const b = kurB({ en }); b.cfg().goster(TASLAK(en), { topic: "x" }, { geri: true });
     const r = b.$("#bl-isaret-rozet"), bi = b.$("#bl-bilgi");
     assert.equal(r.tagName, "BUTTON"); assert.equal(r.type, "button"); assert.equal(r.hidden, false);
-    assert.equal(bi.nextSibling, r, "meta satırının ardında, ayrı öğe"); assert.ok(!bi.contains(r));
+    /* tas2-blog: <1024'te rozet satırın altına iner; Tab sırası görünene uysun diye başlık satırının DOM'da son öğesi */
+    assert.equal(r.parentNode, bi.parentNode, "meta ile aynı başlık satırında, ayrı öğe"); assert.equal(r.nextSibling || null, null, "satırın sonunda (bilgiden sonra)"); assert.ok(!bi.contains(r));
     assert.equal(r.className, "btn btn-kucuk ck-rozet ck-rozet--uyari bl-isaret-rozet");
     assert.equal(r.querySelector(".bl-isaret-sayi").textContent, en ? "3 places to verify" : "3 yer doğrulanmalı");
     assert.equal(r.querySelector("span.sr").textContent, en ? ": go to the first one" : ": ilk yere git");
