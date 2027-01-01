@@ -138,3 +138,44 @@ test('CSP: satır içi stil ve innerHTML yok; forced-colors seçili hali var', (
   assert.doesNotMatch(JS, /\.innerHTML\s*=/);
   assert.match(ortam(CSS, '@media (forced-colors:active)'), /Highlight/);
 });
+
+/* gunCiz gerçek kaynaktan, sahte DOM'la: sahne cümlesi yüklü listeye değil, sayıya ve yükleme durumuna bakar */
+const gun = (g, { bekleyen = 0, yukleniyor = false, tum = false } = {}) => {
+  const a = JS.indexOf('function gunCiz('), b = JS.indexOf('/* sahnedeki "Cevapla"', a); assert.ok(a > 0 && b > a);
+  const h = (t, o, ...c) => ({ t, ...o, c: c.flat(9).filter((x) => x && typeof x === 'object'), appendChild(x) { this.c.push(x); } });
+  const kap = h('div', { isConnected: true }), cagri = [];
+  const R = { gunKap: kap, konListe: { hasAttribute: () => yukleniyor }, listePane: null };
+  const S = { gelen: g, tum: { bot: null }, bot: { id: 1 }, tas: { ozet: { bekleyen } } };
+  const ad = { S, R, h, T: (x) => x, f: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), sayi: String, sayiEk: () => "'i", bosalt: (k) => { k.c = []; }, odakKoru: (k, fn) => fn(),
+    dugme: (sinif, metin, fn, o) => h('button', { class: sinif, text: metin, fn, ...o }), utc: () => null, goreli: () => '', kisiAd: (k) => k.ad, botEtiket: () => '', tumMu: () => tum,
+    araNorm: (x) => x || '', listeYol: () => '/l', oz: () => ({ bekleyen }), ozet: () => ({ bekleyen }), gunAc: (k) => cagri.push(k.id), listeBastan: () => cagri.push('liste ' + g.durum), isk: () => h('i', {}), iskelet: () => h('i', {}) };
+  new Function(...Object.keys(ad), JS.slice(a, b) + ';gunCiz()')(...Object.values(ad));
+  const duz = []; (function gez(x) { duz.push(x); x.c.forEach(gez); })(kap);
+  return { cevap: duz.filter((x) => /tm-cevap$/.test(x.class || '')).map((x) => x.text), dugme: duz.filter((x) => x.t === 'button'), sinif: duz.map((x) => x.class || ''), cagri };
+};
+const kon = (id, bekleyen) => ({ id, ad: 'Ada Örnek', bekleyen, okunmadi: 0, son_ziyaretci: 'Soru ' + id, kanal: 'web' });
+
+test('sahne: özet bekleyen sayarken "kimse yok" demez, bekleyenleri getiren düğme verir', () => {
+  const g = { durum: '', yol: '/l', liste: [kon(1, false), kon(2, false)] }, r = gun(g, { bekleyen: 2 });
+  assert.deepEqual(r.cevap, ['2 kişi cevap bekliyor']);
+  const b = r.dugme.find((x) => /cb-gun-bek/.test(x.class)); assert.ok(b);
+  b.fn(); assert.equal(g.durum, 'bekleyen'); assert.deepEqual(r.cagri, ['liste bekleyen']);
+});
+test('sahne: liste boşalınca (hepsi cevaplandı ya da silindi) eski soru da iskelet de kalmaz', () => {
+  const g = { durum: 'bekleyen', yol: '/l', liste: [], gun: { yer: null, l: [kon(1, true)] } };
+  assert.deepEqual(gun(g).cevap, ['Cevap bekleyen kimse yok']);
+});
+test('sahne: yükleme sürerken iskelet; süzgeçli ilk liste yüklenince cevap yazılır', () => {
+  assert.deepEqual(gun({ durum: '', yol: '/l', liste: [] }, { yukleniyor: true }).cevap, []);
+  assert.deepEqual(gun({ durum: 'cozuldu', yol: '/l', liste: [] }).cevap, ['Cevap bekleyen kimse yok']);
+});
+test('sahne: tek amber düğme ilk bekleyende; cevaplananlar ikincil', () => {
+  const r = gun({ durum: '', yol: '/l', liste: [kon(1, true), kon(2, false), kon(3, false), kon(4, false)] }, { bekleyen: 1 });
+  assert.equal(r.dugme.filter((x) => /btn-ana/.test(x.class)).length, 1);
+  assert.deepEqual(r.dugme.map((x) => x.text), ['Cevapla', 'Aç', 'Aç']);
+  assert.ok(r.sinif.includes('cb-gun-son-b'));
+});
+test('konuşmadan özete dönüş: "Özete dön" var, yalnız geniş ekranda görünür', () => {
+  assert.match(JS, /cb-ozete[^\n]*T\('Özete dön','Back to summary'\)[^\n]*listeyeDon/);
+  assert.match(CSS, /\.cb-ozete/);
+});

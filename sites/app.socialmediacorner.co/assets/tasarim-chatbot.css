@@ -16,6 +16,16 @@
 .cb-gun-s:first-child .cb-gun-soru{font-size:1.375rem;line-height:1.35} /* lint-izin: en önemli soru 22 px, onaylı maket */
 .cb-gun-s:nth-child(2){margin-top:var(--s4)}
 .cb-gun-isk{display:grid;gap:var(--s3)}
+.cb-gun-daha{margin:var(--s4) 0 0;color:var(--ink2);font:var(--t-13)}
+.cb-gun-daha-dar{display:none}
+.cb-gun-bek{justify-self:start;margin-top:var(--s5)}
+.cb-gun-son-b{margin:var(--s7) 0 0;color:var(--ink2);font:var(--w-600) var(--ck-fs-14)/1.4 var(--govde)}
+/* cevaplananlar düz satır: kâğıt kart yalnız cevap bekleyen ilk soruda */
+.cb-gun-son{margin-top:var(--s2)}
+.cb-gun-son .cb-gun-s,.cb-gun-son .cb-gun-s:first-child{align-items:center;margin:0;padding:var(--s3) 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;box-shadow:none}
+.cb-gun-son .cb-gun-s .cb-gun-g{gap:var(--s0)}
+.cb-gun-son .cb-gun-s .cb-gun-soru{-webkit-line-clamp:1;line-clamp:1;font-size:var(--ck-fs-14)}
+.cb-kok .cb-ozete{display:none}
 .cb-isk-gun{height:148px;margin-top:var(--s5);border-radius:var(--ck-r-lg)}
 @media (max-width:640px){
   .cb-gun-s{padding-inline:var(--s5)}
@@ -38,12 +48,30 @@
 @media (max-width:1023px){ /* telefonda yalnız ilk bekleyen soru; kalanlar hemen altındaki listede */
   .cb-gun-ozet{max-width:none}
   .cb-gun-l{margin-top:var(--s4)}
-  .cb-gun-ozet .cb-gun-s:not(:first-child){display:none}
+  .cb-gun-ozet .cb-gun-s:not(:first-child),.cb-gun-son-b,.cb-gun-son,.cb-gun-daha-genis{display:none}
+  .cb-gun-daha-dar{display:block;margin-top:var(--s3)}
   .cb-ilk-sahne{margin-bottom:var(--s5)}
   .cb-ornek{display:none} /* kurulum ilk ekranda başlar; örnek sohbet geniş ekranda */
 }
-@media (width<360px){ /* 320: kota rozeti anahtarın altına iner, görünüm seçimi tek satır kalır */
-  .cb-kok .cb-kota-rozet{grid-area:3/1/4/-1;justify-self:start}
+@media (max-width:768px){ /* telefon: bot seçimi, Bot açık ve ⋯ tek satır, kutusuz; iş hemen altında başlar */
+  .cb-kok .cb-ust{grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s2);padding:0;border:0;background:none;box-shadow:none}
+  .cb-kok .cb-bot-alan{grid-area:1/1}
+  .cb-kok .cb-ust .cb-anahtar:not(.cb-anahtar-kilit){grid-area:1/2}
+  .cb-kok .cb-diger{grid-area:1/3}
+  .cb-kok .cb-diger-b{min-width:var(--dokunma);padding-inline:var(--s2)}
+  .cb-kok .cb-ust :is(.cb-bot-alan .etiket,.cb-diger-ad){position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+  .cb-kok .cb-ust :is(.cb-rozetler,.cb-kota-rozet){display:none} /* kanal durumu Kanallar'da, kota Cevaplar'da */
+  .cb-kok .cb-panel :is(.cb-kart-bas,.cb-bolum-bas)>h2{font-size:1.25rem;line-height:1.3;letter-spacing:-.02em} /* lint-izin: telefonda bölüm başlığı 20 px */
+  .cb-kok .cb-durum-cip .segment{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none} /* çipler kesilmez */
+  /* İstatistik: kaydedilecek bir şey yokken alt çubuk görünmez (Gelen'deki gibi) */
+  .cb-kok .cb-duzen-ist .cb-alt-cubuk:has(.cb-durum[data-tur=ok]):not(:focus-within){display:none}
+  .cb-kok .cb-duzen-ist:has(.cb-alt-cubuk .cb-durum[data-tur=ok]) .cb-durum-test{display:inline-flex}
+}
+@media (width<360px){ /* 320: bot adı kesilmesin diye Bot açık ikinci satırda; sekmeler ve görünüm seçimi tek satır */
+  .cb-kok .cb-ust .cb-anahtar:not(.cb-anahtar-kilit){grid-area:2/1/3/-1}
+  .cb-kok .cb-bot-alan{grid-area:1/1/2/3}
+  .cb-kok .cb-sekmeler{gap:var(--s1)}
+  .cb-kok .cb-sekmeler .ck-sekme{padding-inline:var(--s0);font-size:var(--ck-fs-12)}
   .cb-kok .cb-gelen-ust .segment .secim label{padding-inline:var(--s1);font-size:var(--ck-fs-12)}
 }
 
@@ -112,6 +140,7 @@
   .cb-kok .cb-gelen-secili .cb-gelen-detay{padding-bottom:var(--s4);overflow:hidden}
   .cb-kok .cb-gelen-secili .cb-gelen-detay>*{flex:1 1 0;width:100%;max-width:820px;min-height:0;margin:0 auto}
   .cb-kok .cb-gelen-secili .cb-detay-ic{padding:0 0 var(--s3)}
+  .cb-kok .cb-ozete{display:inline-flex;flex:none;align-self:flex-start;min-height:var(--kontrol);margin:0 0 var(--s2);padding-inline:0 var(--s2);color:var(--ink2)}
   /* ilk kullanım: sahnede ne olacağı, panelde yapılacak iş */
   .cb-kok .cb-gelen-ilk .cb-gelen-ilk-kap{display:grid;grid-column:1/-1;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel);min-height:0}
   .cb-kok .cb-ilk-sahne{box-sizing:border-box;max-width:none;padding:max(var(--s7),8vh) var(--tm-pay) var(--s6);overflow:auto;background:var(--ts-zemin)} /* lint-izin: sahne ortalaması ekran boyuna bağlı */
