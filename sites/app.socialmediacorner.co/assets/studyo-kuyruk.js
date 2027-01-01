@@ -909,7 +909,13 @@
   function iskelet(tur, govde) {
     var ic;
     if (tur === 'liste') {
-      ic = [isk('ck-iskelet--baslik kq-isk-bolum'), h('div', { class: 'kq-tablo' }, [h('div', { class: 'kq-gun-baslik' }, isk('ck-iskelet--metin kq-isk-gun')), iskSatirlar(4)])];
+      // tas2-kuyruk: gelen görünümün kuruluşu (sahnede sıradaki kart + liste, panelde ilgi bekleyenler); HTML'deki açılış iskeletiyle aynı
+      ic = [
+        h('div', { class: 'tq-sahne' }, [isk('ck-iskelet--metin tq-isk-et'), isk('ck-iskelet--baslik tq-isk-tarih'),
+          h('div', { class: 'tq-kart tq-isk-kart' }, [isk('ck-iskelet--metin kq-isk-gun'), isk('ck-iskelet--metin'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin ck-iskelet--w60')]),
+          isk('ck-iskelet--metin tq-isk-et tq-isk-sonra'), iskSatirlar(3)]),
+        h('div', { class: 'tq-panel' }, [isk('ck-iskelet--baslik kq-isk-bolum'), iskSatirlar(2)])
+      ];
     } else if (tur === 'takvim') {
       var hafta = h('div', { class: 'kq-hafta kq-isk-hafta' });
       // ykux12: gün başlığı kabı ve tek satır hafta çubuğu (‹ aralık ›) gerçek görünümün ölçüsünde
@@ -919,7 +925,7 @@
       ic = [isk('ck-iskelet--metin kq-isk-geri'), isk('ck-iskelet--baslik ck-iskelet--w60'),
         h('div', { class: 'sheet kq-isk-kart' }, [isk('ck-iskelet--metin ck-iskelet--w40'), isk('ck-iskelet--satir'), isk('ck-iskelet--metin ck-iskelet--w80'), isk('ck-iskelet--metin ck-iskelet--w60')])];
     }
-    return h('div', { class: 'kq-yuk', 'data-kq-yuk': tur, tabindex: '-1', role: 'group', 'aria-label': L('Yükleniyor', 'Loading') }, h('div', { class: 'kq-yuk-ic', 'aria-hidden': 'true' }, ic));
+    return h('div', { class: 'kq-yuk', 'data-kq-yuk': tur, tabindex: '-1', role: 'group', 'aria-label': L('Yükleniyor', 'Loading') }, h('div', { class: 'kq-yuk-ic' + (tur === 'liste' ? ' tq-iki' : ''), 'aria-hidden': 'true' }, ic));
   }
   function yukleniyor(tur, hafta) {
     tur = tur === 'liste' || tur === 'takvim' ? tur : 'sayfa';
@@ -1168,7 +1174,7 @@
   /* ---- Liste ve takvim ---- */
   function listeYukle(takvim, hafta, my) {
     // Faz 5 C-5: liste/takvim yeniden yüklenirken "Yükleniyor…" kabı çökertmesin; eski yükseklik --gm-min ile tutulur
-    var tut = kok.querySelector('.kq-tablo, .kq-hafta') ? kok.offsetHeight : 0;
+    var tut = kok.querySelector('.tq-iki, .kq-hafta') ? kok.offsetHeight : 0;
     if (tut) { kok.setAttribute('data-gm-list', ''); kok.style.setProperty('--gm-min', tut + 'px'); }
     yukleniyor(takvim ? 'takvim' : 'liste', hafta);
     api('GET', '/publish/jobs').then(function (res) {
@@ -1183,6 +1189,7 @@
         if (!takvim && !jobs.length && planKilitli()) return kilitSayfa(my, 'liste');
         if (takvim) takvimGoster(jobs, hafta); else listeGoster(jobs);
         listeTazeleKur(jobs, takvim ? 'takvim' : 'liste', hafta);
+        hesapOku(); // tas2-kuyruk: bağlı hesabın adı (sayfa başına bir kez)
       }
       if (ilkGorunum) ciz(); else requestAnimationFrame(function () { setTimeout(ciz, 0); });
     });
@@ -1330,15 +1337,18 @@
     var not = null;
     if (sessiz) not = kok.querySelector('.kq-liste-not');
     else { bittiAc = false; not = listeNotu(); }
+    var sahne = h('div', { class: 'tq-sahne' }), panel = h('div', { class: 'tq-panel' });
     if (!jobs.length) {
-      if (not) fr.appendChild(not);
-      var bb = bosGoster(fr); bosalt(kok); kok.appendChild(fr);
+      // Boşta panel DOM'da önce: dar ekranda mesaj ve eylemler örneğin üstünde kalır (örnekte odaklanacak öğe yok, Tab sırası değişmez)
+      if (not) panel.appendChild(not);
+      var bb = bosGoster(panel);
+      sahne.appendChild(bosOrnek());
+      fr.appendChild(h('div', { class: 'tq-iki tq-bos' }, [panel, sahne])); bosalt(kok); kok.appendChild(fr);
       if (sessiz) return;
       return not ? notOdak(not) : bitti(bb);
     }
-    if (not) fr.appendChild(not);
-    if (planKilitli()) fr.appendChild(planKilitUyari());
-    fr.appendChild(saatIpucu(an)); // ykux5: liste başına tek saat ipucu
+    if (not) sahne.appendChild(not);
+    if (planKilitli()) sahne.appendChild(planKilitUyari());
     // ykux5 (Y-1): eski sunucu son LIST_LIMIT işi döner; sınıra gelince daha eskilerin burada görünmediği listenin başında söylenir.
     // ykux7: yeni sunucuda açık işler eksiksiz; yalnız bitmişler sınırlı — ipucu "Yayınlanan ve iptal edilenler" bölümünde (bölüm yoksa başta)
     var sinirIp = bittiSinir ? (jobs.filter(function (j) { return BITTI[j.state]; }).length >= bittiSinir
@@ -1355,43 +1365,161 @@
     var yakin = acik.filter(function (j) { return !uzakMi(j, an, sinir); }).concat(yeni).sort(siraFn);
     var uzak = acik.filter(function (j) { return uzakMi(j, an, sinir); }).sort(siraFn);
     var biten = jobs.filter(function (j) { return BITTI[j.state] && !yeniYayinMi(j, an); }).sort(function (a, c) { return siraFn(c, a); });
-    if (sinirIp && !(bittiSinir && biten.length)) { fr.appendChild(sinirIp); sinirIp = null; }
-    var b = null;
-    if (dikkat.length) {
-      b = bolumBaslik('kq-dikkat-b', L('İlgini bekleyenler', 'Needs your attention'), dikkat.length);
-      var ul = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
-      dikkat.forEach(function (j) { ul.appendChild(satir(j, true)); });
-      fr.appendChild(h('section', { class: 'kq-bolum kq-dikkat', 'aria-labelledby': 'kq-dikkat-b' }, [b, h('div', { class: 'kq-tablo' }, ul)]));
+    // tas2-kuyruk: sıradaki iş sahnenin başında; listelerden düşer (altta tekrar edilmez). Yayınlananlar (son 24 saat) panelde
+    var ilk = siraSec(jobs, an), ilkDegil = function (j) { return j !== ilk; };
+    yakin = yakin.filter(function (j) { return ilkDegil(j) && !BITTI[j.state]; }); uzak = uzak.filter(ilkDegil);
+    var kalan = yakin.concat(uzak), b = null;
+    if (ilk) {
+      var s = siradaki(ilk, an, dikkat.length);
+      b = s.b; sahne.appendChild(s.el);
+    } else {
+      b = h('h2', { class: 'tm-cevap', id: 'kq-sira-b', tabindex: '-1', text: L('Planlı gönderi yok', 'Nothing scheduled') });
+      sahne.appendChild(h('section', { class: 'tq-sira tq-sira-yok', 'aria-labelledby': 'kq-sira-b' }, [b,
+        h('p', { class: 'tm-cevap-alt kq-acik-yok', text: kalan.length ? L('Bekleyen taslağa gün ve saat ver, onayla.', 'Give a waiting draft a day and time, then approve it.')
+          : planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }),
+        dikkatGit(dikkat.length)]));
     }
-    // Planlananlar: ilgini bekleyen varken boşsa çizilmez; açık iş yoksa eski "Açık gönderi yok" notu bu başlığın altında (bugün
-    // yayınlananlar notun altında kalır). Adet açık işleri sayar (yayınlananlar sayılmaz). Yakında iş yoksa Sonraki haftalar açık çizilir
-    if (yakin.length || uzak.length || !dikkat.length) {
-      var pb = bolumBaslik('kq-plan-b', L('Planlananlar', 'Scheduled'), acik.length);
-      b = b || pb;
-      var plan = [pb];
-      if (!acik.length) plan.push(h('p', { class: 'kq-acik-yok', text: planKilitli() ? L('Açık gönderi yok.', 'No open posts.') : L('Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.', 'No open posts. You can add a new one.') }));
-      plan.push(gunTablosu(yakin));
+    if (kalan.length) {
+      // "Ardından" yalnız hepsi sıradakinden sonraysa; tarihi geçmiş ya da tarihsiz taslak varsa "Diğer gönderiler"
+      var sonra = ilk && kalan.every(function (j) { return isMs(j) >= isMs(ilk); });
+      var plan = [bolumBaslik('kq-plan-b', sonra ? L('Ardından', 'After that') : L('Diğer gönderiler', 'Other posts'), kalan.length), gunTablosu(yakin)];
       if (uzak.length) plan.push(acilir('uzak', 'kq-uzak', (erken ? L('Sonraki günler', 'Coming up later') : L('Sonraki haftalar', 'Later weeks')) + ' (' + uzak.length + ')', gunTablosu(uzak), sessiz && 'uzak' in acikDurum ? acikDurum.uzak : !yakin.length));
-      fr.appendChild(h('section', { class: 'kq-bolum', 'aria-labelledby': 'kq-plan-b' }, plan));
+      sahne.appendChild(h('section', { class: 'kq-bolum tq-sonra', 'aria-labelledby': 'kq-plan-b' }, plan));
+    }
+    if (dikkat.length) {
+      panel.appendChild(h('section', { class: 'kq-bolum kq-dikkat', 'aria-labelledby': 'kq-dikkat-b' }, [bolumBaslik('kq-dikkat-b', L('İlgini bekleyenler', 'Needs your attention'), dikkat.length), tarihliListe(dikkat)]));
+    } else {
+      panel.appendChild(h('p', { class: 'tq-temiz', text: L('Onay bekleyen ya da takılan gönderi yok.', 'Nothing is waiting for approval or stuck.') }));
+    }
+    if (yeni.length) {
+      panel.appendChild(h('section', { class: 'kq-bolum tq-yeni', 'aria-labelledby': 'kq-yeni-b' }, [bolumBaslik('kq-yeni-b', L('Yeni yayınlananlar', 'Just published'), yeni.length), tarihliListe(yeni.sort(function (a, c) { return siraFn(c, a); }))]));
     }
     if (biten.length) {
-      var ul2 = h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' });
-      biten.forEach(function (j) { ul2.appendChild(satir(j, true)); });
       // kaldırma notu bu bölümü gösterir: notla gelince açık çizilir
-      fr.appendChild(acilir('bitti', 'kq-bitti', L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')', ul2, sessiz && 'bitti' in acikDurum ? acikDurum.bitti : bittiAc));
-      // ykux7: sınır ipucu bölümün hemen altında (kapalıyken de görünür; kutunun içinde değil, kenara yapışmaz)
-      if (sinirIp) fr.appendChild(sinirIp);
+      panel.appendChild(acilir('bitti', 'kq-bitti', L('Yayınlanan ve iptal edilenler', 'Published and cancelled') + ' (' + biten.length + ')', tarihliListe(biten), sessiz && 'bitti' in acikDurum ? acikDurum.bitti : bittiAc));
     }
+    // ykux7: sınır ipucu bitenlerin altında (kapalıyken de görünür); ykux5: tek saat ipucu panelin sonunda
+    if (sinirIp) panel.appendChild(sinirIp);
+    panel.appendChild(saatIpucu(an));
+    fr.appendChild(h('div', { class: 'tq-iki' + (kalan.length < 3 ? ' tq-az' : '') }, [sahne, panel]));
     bosalt(kok);
     kok.appendChild(fr);
     if (sessiz) { if (window.ckKesik) window.ckKesik(kok); return; }
     if (not) return notOdak(not);
     bitti(b);
   }
+  // Panel listesi: satırda tarih + saat (gün başlığı yok)
+  function tarihliListe(l) {
+    return h('div', { class: 'kq-tablo' }, h('div', { class: 'kq-liste kq-liste-tarihli rows', role: 'list', 'data-gm-list': '' }, l.map(function (j) { return satir(j, true); })));
+  }
   // Listede açılır bölüm (Sonraki haftalar, Yayınlanan ve iptal edilenler): özet odak anahtarlı (yeniden çizimde odak döner)
   function acilir(ad, sinif, ozet, icerik, acik) {
     return h('details', { class: sinif, 'data-kq-bolum': ad, open: acik }, [h('summary', { 'data-odak-anahtar': 'ozet-' + ad, text: ozet }), icerik]);
   }
+  /* ---- tas2-kuyruk: "sahne önde" — sahnede sıradaki gönderi ve ardından gelenler, panelde ilgini bekleyenler ve bitenler ----
+     Sıradaki: en erken planlı iş (Sırada/Yayınlanıyor dahil); yoksa en erken ileri tarihli taslak ("Sıradaki taslak"); o da yoksa null —
+     tarih uydurulmaz. Seçilen iş "Ardından" listesinde tekrar edilmez. */
+  function siraSec(jobs, an) {
+    function ilk(l) { return l.sort(siraFn)[0] || null; }
+    return ilk(jobs.filter(function (j) { return j.state === 'planlandi' && isFinite(isMs(j)); })) ||
+      ilk(jobs.filter(function (j) { return j.state === 'taslak' && isMs(j) > an; }));
+  }
+  // "40 dakika sonra", "11 saat sonra", "3 gün sonra" (gün: takvim günü farkı); saati geçtiyse boş
+  function kalanSure(ms, an) {
+    var f = ms - an, n;
+    if (!(f > 0)) return '';
+    if (f < 60 * DK_MS) { n = Math.max(1, Math.round(f / DK_MS)); return n === 60 ? L('1 saat sonra', 'in 1 hour') : L(n + ' dakika sonra', 'in ' + n + (n === 1 ? ' minute' : ' minutes')); }
+    if (f < GUN_MS) { n = Math.floor(f / (60 * DK_MS)); return L(n + ' saat sonra', 'in ' + n + (n === 1 ? ' hour' : ' hours')); }
+    n = Math.round((gunBasi(ist(ms).gun) - gunBasi(ist(an).gun)) / GUN_MS);
+    return L(n + ' gün sonra', 'in ' + n + (n === 1 ? ' day' : ' days'));
+  }
+  // Başlık: "Bugün 23:30", "Yarın 09:00", "Cuma, 8 Ocak 10:00"
+  function siraBaslik(ms) { var t = ist(ms); return (gunEtiket(t.gun) || gunTarih(t)) + ' ' + t.saat; }
+  // Alt satır: kalan süre (dakikada bir yerinde yenilenir, duyurulmaz) + başlık Bugün/Yarın diyorsa açık tarih
+  function siraAlt(ms, an) {
+    var t = ist(ms);
+    return [kalanSure(ms, an), gunEtiket(t.gun) ? gunTarih(t) : ''].filter(Boolean).join(' · ');
+  }
+  function siraKartIci(j, ornek) {
+    var ad = ornek ? L('Örnek Kahve', 'Sample Coffee') : isHesapAd(j);
+    return [
+      h('span', { class: 'tq-kart-ust' }, [kanalIkon(j.platform), h('span', { class: 'tq-kart-kim' }, [hesapEl(j, ad, 'tq-kart-ad'), metaEl(metaParcalar(j))]), durumRozet(j)]),
+      h('span', { class: 'tq-kart-metin', text: isAdi(j) ? String(j.body || isAdi(j)) : L('(boş metin)', '(empty text)') }),
+      medyaVar(j) ? h('span', { class: 'tq-kart-medya', text: isTur(j) === 'video' ? L('Video ekli', 'Video attached') : L('Görsel ekli', 'Image attached') }) : null
+    ];
+  }
+  function medyaVar(j) { return !!(j && j.media_url); }
+  // data-kq-is kabı canlı tazelemede yerinde güncellenir (satirYenile), odak anahtarı satırla aynı
+  function siraKart(j) {
+    return h('div', { class: 'tq-kart-kap', 'data-kq-is': String(j.id) }, h('a', { class: 'tq-kart', href: lnk('is=' + j.id), 'data-odak-anahtar': 'is-' + j.id },
+      siraKartIci(j).concat(h('span', { class: 'tq-kart-git', text: j.state === 'taslak' ? L('Aç ve onayla', 'Open and approve') : L('Aç ya da düzenle', 'Open or edit') }))));
+  }
+  function siradaki(j, an, dikkatN) {
+    var ms = isMs(j), taslak = j.state === 'taslak';
+    var b = h('h2', { class: 'tm-cevap', id: 'kq-sira-b', tabindex: '-1' }, [h('span', { class: 'ck-gizli', text: (taslak ? L('Sıradaki taslak', 'Next draft') : L('Sıradaki gönderi', 'Next post')) + ': ' }), siraBaslik(ms)]);
+    return { b: b, el: h('section', { class: 'tq-sira', 'aria-labelledby': 'kq-sira-b' }, [
+      h('p', { class: 'tq-sira-et', 'aria-hidden': 'true', text: taslak ? L('Sıradaki taslak', 'Next draft') : L('Sıradaki gönderi', 'Next post') }),
+      b,
+      h('p', { class: 'tm-cevap-alt tq-sira-alt', 'data-kq-kalan': String(ms), text: siraAlt(ms, an) }),
+      taslak ? h('p', { class: 'ipucu tq-taslak-not', text: L('Onaylanana kadar yayınlanmaz.', 'It is not published until approved.') }) : null,
+      dikkatGit(dikkatN),
+      siraKart(j)
+    ]) };
+  }
+  // Dar ekranda panel aşağıda: sahnede ilgi bekleyenlerin sayısı ve oraya götüren düğme (≥1024'te panel zaten yanda, CSS gizler)
+  function dikkatGit(n) {
+    if (!n) return null;
+    var d = h('button', { type: 'button', class: 'btn btn-cizgi btn-kucuk tq-dikkat-git', 'data-odak-anahtar': 'dikkat-git', text: L(n + ' gönderi ilgini bekliyor', n === 1 ? '1 post needs you' : n + ' posts need you') });
+    d.addEventListener('click', function () {
+      var hb = kok.querySelector('#kq-dikkat-b');
+      if (!hb) return;
+      hb.scrollIntoView({ block: 'start' }); odakVer(hb);
+    });
+    return d;
+  }
+  // Boş kuyrukta sahne: gerçek boyda, "Örnek" etiketli sıradaki gönderi (bağlantı ve düğme taşımaz)
+  function bosOrnek() {
+    var gun = gunBasi(ist(simdi()).gun), yarin = gun + GUN_MS + 9 * 60 * DK_MS;
+    var ana = { platform: 'linkedin', state: 'planlandi', run_at: new Date(yarin).toISOString(), body: L('Ofise kahve köşesi kurarken önce fincan saydık.\n\nGünde 40 fincan çıktı, makineyi ona göre seçtik. Büyük makine değil, doğru makine işe yaradı.\n\nSizin ofiste günde kaç fincan içiliyor?', 'Before setting up the office coffee corner we counted cups.\n\nIt came to 40 a day, so we picked the machine for that. The right machine beat the big one.\n\nHow many cups does your office drink?') };
+    var sonra = [
+      [gun + 3 * GUN_MS, '10:00', L('Yeni sezon çekirdekleri raflarda. Hangisini deneyeceğini yaz.', 'New season beans are in. Tell us which one you will try.')],
+      [gun + 5 * GUN_MS, '17:00', L('Haftanın önerisi: soğuk demleme, 12 saat, oda sıcaklığı.', 'Tip of the week: cold brew, 12 hours, room temperature.')]
+    ];
+    return h('section', { class: 'tq-sira tq-ornek', 'aria-label': L('Örnek görünüm', 'Sample view') }, [
+      h('div', { class: 'tq-sira-ust' }, [h('span', { class: 'tm-etiket', text: L('Örnek', 'Example') }), h('p', { class: 'tq-sira-et', text: L('Sıradaki gönderin burada görünür', 'Your next post shows up here') })]),
+      h('p', { class: 'tm-cevap', text: siraBaslik(yarin) }),
+      h('div', { class: 'tq-kart' }, siraKartIci(ana, true)),
+      h('p', { class: 'tq-sonra-b', text: L('Ardından', 'After that') }),
+      h('ul', { class: 'tq-ornek-liste' }, sonra.map(function (x) {
+        return h('li', null, [h('span', { class: 'tq-ornek-gun', text: gunTarih(ist(x[0])) }), h('span', { class: 'kq-saat', text: x[1] }), h('span', { class: 'tq-ornek-metin', text: x[2] })]);
+      }))
+    ]);
+  }
+
+  /* Bağlı hesabın gerçek adı (GET /app/connections; salt okuma, sayfa başına bir kez, ilk çizimden sonra). Yalnız 'connected' satırın
+     handle ya da label alanı; okunamazsa ya da yoksa ad yazılmaz, yalnız kanal görünür. Bitmiş işte yazılmaz: o gün bağlı hesap başka olabilir. */
+  var HESAP = null, hesapSoz = null;
+  function isHesapAd(j) {
+    if (ORNEK) return L('Örnek Kahve', 'Sample Coffee');
+    return (!BITTI[j.state] && HESAP && HESAP[j.platform]) || '';
+  }
+  function hesapEl(j, ad, sinif) {
+    return h('strong', { class: sinif, 'data-kq-hesap': BITTI[j.state] ? '' : String(j.platform || ''), hidden: !ad, text: ad || '' });
+  }
+  function hesapOku() {
+    if (ORNEK || hesapSoz || planKilitli()) return;
+    hesapSoz = api('GET', '/app/connections').then(function (res) {
+      var l = res && res.data && res.data.connections;
+      if (!Array.isArray(l)) { hesapSoz = null; return; }
+      HESAP = {};
+      l.forEach(function (c) { var ad = c && c.status === 'connected' ? String(c.handle || c.label || '').trim() : ''; if (ad && !HESAP[c.platform]) HESAP[c.platform] = ad; });
+      Array.prototype.forEach.call(kok.querySelectorAll('[data-kq-hesap]'), function (el) {
+        var ad = HESAP[el.getAttribute('data-kq-hesap')];
+        if (ad) { el.textContent = ad; el.hidden = false; }
+      });
+    }, function () { hesapSoz = null; });
+  }
+
   // Liste notuyla bitiş: odak ve tek duyuru nota (boş kuyrukta da)
   function notOdak(not) {
     bootKaldir(); kok.removeAttribute('aria-busy'); if (window.ckKesik) window.ckKesik(kok); ilkGorunum = false; odakla(not); duyur(not.textContent);
@@ -1443,9 +1571,8 @@
     fr.appendChild(ustCubuk('takvim'));
     var an = simdi(), hb = haftaBilgi(hafta, an), bugun = hb.bugun, bas = hb.bas, aralik = hb.aralik;
     var b = haftaBaslik(aralik);
-    fr.appendChild(b);
     if (planKilitli()) fr.appendChild(planKilitUyari());
-    fr.appendChild(haftaBar(hafta, aralik));
+    fr.appendChild(h('div', { class: 'tq-takvim-bas' }, [b, haftaBar(hafta, aralik)]));
     var gunler = [];
     for (var i = 0; i < 7; i++) {
       var gms = bas + i * GUN_MS, t = ist(gms);
@@ -2823,6 +2950,7 @@
         bekleyenNot = { tur: 'uyari', metin: L('Bu durumdaki gönderi düzenlenemez.', 'A post in this status cannot be edited.') };
       }
       ayrintiGoster(j, Array.isArray(res.data.events) ? res.data.events : []);
+      hesapOku();
     });
   }
   function yenile(id) { git('is=' + id); }
@@ -3065,11 +3193,14 @@
   function bolumAl(j, an, kip, sinir) {
     var r = String(j.run_at || '');
     if (kip === 'takvim') return r;
-    return (DIKKAT[j.state] ? 'dikkat' : BITTI[j.state] && !yeniYayinMi(j, an) ? 'bitti' : uzakMi(j, an, sinir) ? 'uzak' : 'plan') + '|' + r;
+    return (DIKKAT[j.state] ? 'dikkat' : BITTI[j.state] ? (yeniYayinMi(j, an) ? 'yeni' : 'bitti') : uzakMi(j, an, sinir) ? 'uzak' : 'plan') + '|' + r;
   }
   function listeIz(jobs, an, kip) {
     var o = {}, sinir = kip === 'takvim' ? null : listeSinir(jobs, an);
     jobs.forEach(function (j) { o[j.id] = { k: listeAnahtar(j, an), b: bolumAl(j, an, kip, sinir), s: j.state }; });
+    // tas2-kuyruk: sıradaki iş kendi yerinde; iş, günü ya da etiketi (Bugün/Yarın) değişirse görünüm yeniden çizilir
+    var ilk = kip === 'takvim' ? null : siraSec(jobs, an);
+    if (ilk) o[ilk.id].b = 'sira|' + ilk.state + '|' + ilk.run_at + '|' + siraBaslik(isMs(ilk));
     return o;
   }
   function acikSay(jobs) { return jobs.filter(function (j) { return !BITTI[j.state] && !DIKKAT[j.state]; }).length; }
@@ -3087,17 +3218,38 @@
     return { ms: ms, sn: sn };
   }
   function listeTazeleDur() { listeUyut(); LTAZE = null; }
-  function listeUyut() { var t = LTAZE; if (t) { clearTimeout(t.zam); clearTimeout(t.saatZam); t.zam = t.saatZam = 0; } }
+  function listeUyut() { var t = LTAZE; if (t) { clearTimeout(t.zam); clearTimeout(t.saatZam); clearTimeout(t.kalanZam); t.zam = t.saatZam = t.kalanZam = 0; } }
+  /* tas2-kuyruk: sıradaki gönderinin "11 saat sonra" yazısı bayatlamaz: dakikada bir yerinde yenilenir (istek ve duyuru yok). Gün
+     dönünce (Yarın → Bugün) görünüm listeUygula ile yeniden çizilir. */
+  function kalanYaz(t) {
+    var el = t.kip === 'liste' ? kok.querySelector('[data-kq-kalan]') : null;
+    if (!el) return;
+    var an = simdi(), m = siraAlt(Number(el.getAttribute('data-kq-kalan')), an);
+    if (el.textContent !== m) el.textContent = m;
+  }
+  function kalanPlan(t) {
+    if (t.kip !== 'liste' || !kok.querySelector('[data-kq-kalan]')) return;
+    var an0 = simdi();
+    t.kalanZam = setTimeout(function () {
+      t.kalanZam = 0;
+      if (LTAZE !== t || t.my !== tur || !gorunurMu() || simdi() - an0 < DK_MS / 2) return;
+      var ilk = siraSec(t.jobs, simdi()), iz = ilk && t.iz[ilk.id];
+      if (iz && iz.b.split('|')[3] !== siraBaslik(isMs(ilk)) && !t.ucus) { listeUygula(t, t.jobs); return; }
+      kalanYaz(t); kalanPlan(t);
+    }, DK_MS);
+  }
   function listeTazeleKur(jobs, kip, hafta) {
     listeTazeleDur();
-    LTAZE = { my: tur, kip: kip, hafta: hafta, jobs: jobs, iz: listeIz(jobs, simdi(), kip), n: 0, bas: {}, zam: 0, saatZam: 0, ucus: false, son: simdi() };
+    LTAZE = { my: tur, kip: kip, hafta: hafta, jobs: jobs, iz: listeIz(jobs, simdi(), kip), n: 0, bas: {}, zam: 0, saatZam: 0, kalanZam: 0, ucus: false, son: simdi() };
     listeTazelePlan();
   }
   function listeTazelePlan() {
     var t = LTAZE;
     if (!t) return;
     listeUyut();
-    if (ORNEK || !gorunurMu() || t.n >= LISTE_N) return;
+    if (ORNEK || !gorunurMu()) return;
+    kalanYaz(t); kalanPlan(t);
+    if (t.n >= LISTE_N) return;
     // Zamanlayıcı süresinin yarısı geçmeden uyanırsa (eşzamanlı koşturan ortam) kendini yeniden kurmaz: kurulum döngüsü olmaz
     var an0 = simdi(), g = listeGecikme(t.jobs, an0, t.bas);
     if (g.sn >= 0) {
@@ -3150,7 +3302,7 @@
     else if (degisen.length) {
       degisen.forEach(function (j) { satirYenile(j, t.kip); });
       var say = t.kip === 'liste' ? kok.querySelector('#kq-plan-b .kq-bolum-say') : null;
-      if (say) say.textContent = String(acikSay(jobs));
+      if (say) say.textContent = String(acikSay(jobs) - (siraSec(jobs, an) ? 1 : 0));
     }
     if (biten.length) duyur(listeDuyurusu(biten));
     listeTazelePlan();
@@ -3168,7 +3320,7 @@
   function satirYenile(j, kip) {
     var eski = kok.querySelector('[data-kq-is="' + j.id + '"]');
     if (!eski || !eski.parentNode) return;
-    var yeni = kip === 'takvim' ? cip(j) : satir(j, !!eski.closest('.kq-liste-tarihli'));
+    var yeni = kip === 'takvim' ? cip(j) : /(^| )tq-kart-kap( |$)/.test(eski.className) ? siraKart(j) : satir(j, !!eski.closest('.kq-liste-tarihli'));
     var ea = eski.querySelector('a'), ya = yeni.querySelector('a');
     if (!ea || !ya || ea.getAttribute('href') !== ya.getAttribute('href')) {
       var a = document.activeElement, odak = !!(a && eski.contains(a));
@@ -3209,9 +3361,10 @@
   }
   function listeYerindeCiz(t, jobs) {
     var a = document.activeElement, kokte = !!(a && a !== kok && kok.contains(a)), iz = kokte ? odakIzi(a) : null;
-    var acik = {}, y = window.scrollY;
+    var acik = {}, y = window.scrollY, kay = ['.tq-sahne', '.tq-panel'].map(function (q) { var e = kok.querySelector(q); return [q, e ? e.scrollTop : 0]; });
     Array.prototype.forEach.call(kok.querySelectorAll('details[data-kq-bolum]'), function (d) { acik[d.getAttribute('data-kq-bolum')] = d.hasAttribute('open'); });
     if (t.kip === 'takvim') takvimGoster(jobs, t.hafta, true); else listeGoster(jobs, acik);
+    kay.forEach(function (k) { var e = k[1] ? kok.querySelector(k[0]) : null; if (e) e.scrollTop = k[1]; });
     if (kokte) {
       var hedef = odakBul(iz);
       // iş kapalı bölüme indiyse odak o bölümün özetine; öğe artık yoksa ilk başlığa
@@ -3312,8 +3465,8 @@
   function onizleme(j) {
     var lim = LIMITS[j.platform] || 3000, n = uzunluk(j.body);
     var ust = h('div', { class: 'kq-kimlik' }, [
-      h('span', { class: 'kq-avatar', 'aria-hidden': 'true' }),
-      h('span', { class: 'kq-kimlik-ad' }, [h('strong', { text: L('Hesabın', 'Your account') }), h('span', { class: 'kq-kimlik-alt', text: KANAL[j.platform] })])
+      h('span', { class: 'kq-avatar', 'aria-hidden': 'true' }, kanalIkon(j.platform)),
+      h('span', { class: 'kq-kimlik-ad' }, [hesapEl(j, isHesapAd(j), ''), h('span', { class: 'kq-kimlik-alt', text: KANAL[j.platform] })])
     ]);
     var govde = h('p', { class: 'kq-metin', text: j.body || '' });
     var kart;
