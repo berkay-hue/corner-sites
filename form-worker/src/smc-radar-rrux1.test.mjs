@@ -104,7 +104,7 @@ function ortam({ takipler = [], limits = { max: 5, used: takipler.length, plan: 
   const nt = { textContent: '', children: [], appendChild(x) { this.children.push(x); } };
   const c = {
     dz: (x) => (Array.isArray(x) ? x : []), str: (x) => (x == null ? "" : String(x)), sayi: (x, y) => (typeof x === 'number' && isFinite(x) ? x : y), Math, Promise, JSON, isFinite,
-    ORNEK: ornek, durum: { limits, takipler, oto: { li: false } }, bekleyen: null, silT: null, silinen: {}, silSor: null, govde: {}, ekleB: { ad: 'ekleB' },
+    ORNEK: ornek, durum: { limits, takipler, oto: { li: false } }, bekleyen: null, silT: null, silinen: {}, silSor: null, govde: {}, ekleB: { ad: 'ekleB' }, ekleU: { ad: 'ekleU' },
     log: [], bildirim: [], genel: [], cizSay: 0, yukleSay: 0, geriAlSay: 0,
     a: {
       istek(u, m, g, s) { c.log.push({ u, m, g, s, n: arguments.length }); return Promise.resolve(yanit ? yanit(u, m, g, s) : { _s: 200, ok: true }); },
@@ -112,6 +112,8 @@ function ortam({ takipler = [], limits = { max: 5, used: takipler.length, plan: 
       genelHata(j) { c.genel.push(j); },
       mesgul(b, m) { b.mesgul = (b.mesgul || 0) + 1; b.metin = m; return () => { b.bitti = (b.bitti || 0) + 1; }; },
     },
+    /* tas2-radar: son firma kesin silinince form açık gelir (smc-tas2-radar'da sınanır); buradaki akışlarda form zaten açık */
+    formK: { hidden: false },
     M: { silinemedi: 'Silinemedi, listeye geri eklendi.' },
     hataCoz: (j) => (j._s === 401 ? { genel: true } : { m: 'genel', kod: j._s }), kodlu: (m, k) => m + ' (' + k + ')',
     L: (tr) => tr, el: (tag, cls, txt) => ({ tag, cls, txt }), d: {}, H: null,
@@ -277,7 +279,7 @@ test('rrux1 VE-1: takipKaydet, tara, kayitKaydet ve begen yazmadan (cagri) önce
   ara(tk, 'onceSil(', 'cagri(');
   assert.match(tk, /if\(formK\.hidden\|\|a\.bosMu\(kaydetB\)\)return;/, 'form kapandıysa yeniden giriş yazmaz');
   assert.match(tk, /if\(!suz\(yt\)\)\{/, 'düzenleme yanıtı süzülür');
-  assert.match(tk, /if\(!suz\(yt\)\)\{[^}]*formKapat\(false\);ciz\(\);odak\(\[ekleB,'#h-radar'\]\);return\}/, 'inceleme 5: form kapanınca odak düşmez');
+  assert.match(tk, /if\(!suz\(yt\)\)\{[^}]*formKapat\(false\);ciz\(\);odak\(\[ekleB,ekleU,'#h-radar'\]\);return\}/, 'inceleme 5: form kapanınca odak düşmez');
   const tr = kes(JS, '  function tara(');
   ara(tr, "if(onceSil(b,function(){var nb=$(sec('tara',tid),govde);if(nb)tara(tid,nb)}))return;", 'cagri(');
   assert.match(tr, /rSuz\(y\);if\(i>=0\)t\.rakipler\[i\]=y;/, 'tarama yanıtı süzülür');

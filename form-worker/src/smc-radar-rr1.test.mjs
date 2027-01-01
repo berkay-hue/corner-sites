@@ -129,8 +129,8 @@ test('(2) Şimdi tara sonucu (rrux5: kartın içinde): başarı ve yarıda kalma
   const C = kes(JS, '  function sonucCiz(');
   assert.ok(C.includes("if(v.m2&&v.rid!=null){var e=el('div','ck-uyari__eylem'),b=el('button','btn btn-cizgi btn-kucuk',L('Gönderi ekle','Add post'),{type:'button','data-rr':'sonuc-kayit','data-id':str(v.rid),'aria-label':L('Gönderi ekle: ','Add post: ')+v.ad});"), 'düğme: birincil değil, hedef rakibin adıyla');
   assert.ok(!/btn-ana|data-birincil/.test(C));
-  /* düğme diyaloğu açar (tetik = düğme; kayıttan / Vazgeç'ten sonra odak geri gelir); bayat düğme (rakip silinmiş) sessiz kalmaz */
-  assert.ok(JS.includes("else if(rr==='kayit-ekle'||rr==='sonuc-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr==='sonuc-kayit')yukle().then(function(){toastVer(M.yok,'hata')})}"));
+  /* düğme diyaloğu açar (tetik = düğme; kayıttan / Vazgeç'ten sonra odak geri gelir); bayat düğme (rakip silinmiş) sessiz kalmaz; tas2-radar: sahnedeki kısa yol (sahne-kayit) da aynı kurala uyar */
+  assert.ok(JS.includes("else if(rr==='kayit-ekle'||rr==='sonuc-kayit'||rr==='sahne-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr!=='kayit-ekle')yukle().then(function(){toastVer(M.yok,'hata')})}"));
   /* hedef: Instagram'lı ya da bu taramada LinkedIn'i okunamayan ilk rakip */
   assert.ok(kes(JS, '  function elleSatir(').includes('r=t.rakipler.filter(function(x){return igAdres(x.ig)||liE(x)})[0];'));
 });

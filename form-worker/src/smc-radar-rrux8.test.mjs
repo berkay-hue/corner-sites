@@ -75,7 +75,7 @@ function ortam({ en = false, li = true, limits, takipler = [] } = {}) {
   vm.createContext(c);
   vm.runInContext(UST, c);
   vm.runInContext(['var durum={limits:' + JSON.stringify(limits || { max: 5, used: takipler.length, plan: 'pro' }) + ',takipler:' + JSON.stringify(takipler) + ',oto:{li:' + li + '}};',
-    'var formK=new (function(){this.hidden=true})();',
+    'var formK=new (function(){this.hidden=true})(),ekleU=el("button");', // tas2-radar: telefonda panel başlığındaki ikinci "Firma ekle"
     satir("  var ust=el('div','rr-ust')"), satir('  ekleB.insertBefore('), satir('  ust.hidden=true;sinir.hidden=true;'),
     kes(JS, '  function kullanilan('), kes(JS, '  function dolu('), kes(JS, '  function ustGuncelle('), kes(JS, '  function planCumle('), kes(JS, '  function bosCiz(')].join('\n'), c);
   return c;
@@ -213,7 +213,7 @@ test('rrux8 kapsam: J ≤ 900; HTML dizesi/ağ yok; plan metinleri aynen; ?v rak
   for (const m of ["L('Pro ile 5 firmaya kadar.','Up to 5 companies on Pro.')", "L('Planındaki firma sınırına ulaştın.',\"You've reached your plan's company limit.\")",
     "L('Planını yükselt','Upgrade your plan')", "L('Yönetici hesabı: firma sınırı yok.','Admin account: no company limit.')",
     "L('Planınla '+m+' firmayı takip edebilirsin.',m===1?'Your plan lets you track 1 company.':'Your plan lets you track '+m+' companies.')"]) assert.ok(JS.includes(m), m);
-  assert.ok(JS.includes("return [l[j]||l[j-1],ekleB,'#rr-ekle-bos','#h-radar'].filter(Boolean)}"), 'inceleme 5: son takip silinince odak boş karttaki Firma ekle');
+  assert.ok(JS.includes("return [l[j]||l[j-1],ekleB,ekleU,'#rr-ekle-bos','#h-radar'].filter(Boolean)}"), 'inceleme 5: son takip silinince odak boş karttaki Firma ekle');
   for (const [d, h] of Object.entries(SAYFA)) {
     assert.ok(h.includes('<script src="/assets/rakip-radar.js?v=f28" defer></script>'), d);
     assert.ok(h.includes('<link rel="stylesheet" href="/assets/rakip-radar.css?v=f16">'), d);

@@ -81,7 +81,7 @@ const ilk = (k, s) => hepsi(k, s)[0] || null;
 /* ---------- ortam: üst düzey (tembel dahil) + kart çizimi + kartDegis/cizKoru/odakIz/silSorAc/kartYenile gerçek; liste çizimi (ciz) sade ---------- */
 const UST = JS.slice(JS.indexOf("'use strict';") + "'use strict';".length, JS.indexOf('window.smcRadarBasla=function(a){'));
 const IC = ['baslikId', 'rBaslikId', 'sec', 'takipBul', 'rakipBul', 'rakipTakip', 'kartBul', 'otoR', 'rHata', 'hicTaranmadi', 'ilkNot', 'cip', 'durumCip', 'zamanMetin', 'taraUygun', 'taraNeden',
-  'ikonB', 'takipCiz', 'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'bulgular', 'bulguMetin', 'listeEl', 'sahneBaslik', 'sahneCiz', 'ckBaslat', 'sahneYenile', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin',
+  'ikonB', 'takipCiz', 'rakipCiz', 'liNeden', 'sosyalSatirlar', 'sosyalCiz', 'ogeler', 'bulgular', 'bulguMetin', 'listeEl', 'sahneBaslik', 'doldurCiz', 'taraBekle', 'sahneCiz', 'ckBaslat', 'sahneYenile', 'satirAd', 'satirCiz', 'digerCiz', 'begeniYaz', 'taraMesgul', 'erkenMetin',
   'araGor', 'odakIz', 'cizKoru', 'kartDegis', 'kartYenile', 'silSorAc', 'silSorKapat', 'rakipGit'];
 function ortam({ takipler = [], en = false } = {}) {
   const govde = new El('div'), body = new El('body'), araK = new El('div'), araI = new El('input'), dis = new El('button');

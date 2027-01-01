@@ -111,13 +111,15 @@ const KAY = (id, rid) => ({ id, firma_id: rid, kanal: 'instagram', link: 'https:
 function ortam({ takipler = [], en = false, kitYok = false, moYok = false, yanit } = {}) {
   const belge = { aktif: null }; El.prototype.belge = belge;
   const body = new El('body'); body.kok = true;
-  const govde = new El('div'), bolge = new El('div'), not = new El('div'), hRadar = new El('h1'), ekleB = new El('button');
+  const govde = new El('div'), bolge = new El('div'), not = new El('div'), hRadar = new El('h1'), ekleB = new El('button'), ekleU = new El('button');
   hRadar.setAttribute('id', 'h-radar'); not.setAttribute('id', 'not');
   [not, hRadar, ekleB, govde, bolge].forEach((x) => body.appendChild(x));
   const d = { createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), createTextNode: metin, body, get activeElement() { return belge.aktif || body; } };
   const MOS = [];
   const c = {
-    EN: en, d, govde, body, not, ekleB, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout, URL, IG_KOK: 'https://www.instagram.com/',
+    /* tas2-radar: son firma silinince form açılır (smc-tas2-radar'da sınanır); burada form zaten açık */
+    formK: { hidden: false },
+    EN: en, d, govde, body, not, ekleB, ekleU, JSON, Array, Object, isFinite, Promise, Math, Date, encodeURIComponent, String, setTimeout, URL, IG_KOK: 'https://www.instagram.com/',
     SVG: 'svg', IKON: { arti: ['M'], sil: ['M'] }, ORNEK: false, H: null,
     durum: { limits: { max: 5, used: takipler.length, plan: 'pro' }, takipler, oto: { li: false } },
     bekleyen: null, silinen: {}, silSor: null, silSorEsc: null, silT: null, sonuclar: {}, acikMap: {}, taraniyor: {}, acik: null,

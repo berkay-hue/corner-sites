@@ -206,7 +206,8 @@ window.smcRadarBasla=function(a){
   var ust=el('div','rr-ust'),sayac=el('p','rr-sayac',null,{'aria-live':'polite'}),
     ekleB=el('button','btn btn-ana',L('Firma ekle','Add company'),{type:'button',id:'rr-ekle','data-rr':'ekle','aria-expanded':'false','aria-controls':'rr-form-k'}),
     sinir=el('div','rr-sinir',null,{id:'rr-sinir'}),govde=el('div','rr-govde');
-  ekleB.insertBefore(ikon('arti'),ekleB.firstChild);var ekleU=ekleB.cloneNode(true);ekleU.id='rr-ekle-ust';ekleU.className='btn btn-cizgi btn-kucuk'; /* telefonda aynı eylem panel başlığında (liste uzunken en alta inmesin); hangisi görünür: tasarim-radar.css */ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB,sinir);
+  ekleB.insertBefore(ikon('arti'),ekleB.firstChild);
+  ust.hidden=true;sinir.hidden=true;ekle(ust,sayac,ekleB,sinir);
   var formK=el('section','ck-kart rr-takip-form',null,{id:'rr-form-k','aria-labelledby':'rr-form-b'}),
     formB=el('h2','rr-form-b',L('Yeni firma takibi','New company tracking'),{id:'rr-form-b',tabindex:'-1'}),
     fT=el('form','rr-form',null,{'data-sk-noform':'',id:'rr-takip-form',novalidate:''}),
@@ -242,14 +243,13 @@ window.smcRadarBasla=function(a){
   /* ---- Çizim ---- */
   function araGor(){araK.hidden=durum.takipler.length<4; /* rrux13 (UX-5, OZ-11.5): arama 4+ takipte */if(araK.hidden&&sorgu){sorgu='';araI.value=''}}
   function ciz(){benzerKapat(false);var f=d.createDocumentFragment(),l=durum.takipler;araGor();kok.className=l.length?'':'tr-bos';
-    f.appendChild(l.length?sahneCiz():ornekSahne());
-    if(!l.length){if(formK.hidden)f.appendChild(bosCiz())}
+    f.appendChild(l.length?sahneCiz():ornekSahne());if(!l.length){if(formK.hidden)f.appendChild(bosCiz())}
     else{var yan=el('div','tr-firma'),liste=el('div','rr-liste');l.forEach(function(t){liste.appendChild(takipCiz(t))});yan.appendChild(ekle(el('div','tr-firma__bas'),el('h2','tr-firma__b',L('Takip ettiğin firmalar','Companies you track')),ekleU));yan.appendChild(liste);
       yan.appendChild(el('p','ince rr-alt-not',L('Her firma haftada bir otomatik taranır. İstersen “Şimdi tara” ile elle de başlatabilirsin (rakip başına 20 saatte bir).',
         'Each company is scanned automatically once a week. You can also start a scan with “Scan now” (once every 20 hours per competitor).')));f.appendChild(yan)}
     govde.textContent='';govde.appendChild(f);araUygula(false)}
   /* ---- Sahne: bütün firmaların bulguları tek sırada (yeni ve tarihli önce). İlki büyük ve doğrudan eylemli, kalanı satır ---- */
-  var secFirma='';
+  var secFirma='',ekleU=ekleB.cloneNode(true);ekleU.id='rr-ekle-ust';ekleU.className='btn btn-cizgi btn-kucuk'; /* telefonda aynı eylem panel başlığında (liste uzunken en alta inmesin); hangisi görünür: tasarim-radar.css */
   function bulgular(){var l=[];durum.takipler.forEach(function(t){if(secFirma&&str(t.id)!==secFirma)return;t.rakipler.forEach(function(r){ogeler(r).forEach(function(o){l.push({r:r,o:o})})})});
     return l.sort(function(a1,b1){var p=a1.o,q=b1.o;if(p.yeni!==q.yeni)return p.yeni?-1:1;if(p.tarih!==q.tarih){if(!p.tarih)return 1;if(!q.tarih)return -1;return p.tarih<q.tarih?1:-1}return q.ms-p.ms})}
   function bulguMetin(x){return str(x.o.tip==='kayit'?x.o.x.metin:x.o.x.baslik).trim()}
@@ -260,21 +260,20 @@ window.smcRadarBasla=function(a){
   /* Hiç ya da üçten az içerikte sıra nasıl dolar: taranabilen ilk firma için Şimdi tara (paneldeki düğmeyi çalıştırır), yoksa Gönderi ekle. Dolgu yalnız sahne boşken */
   function doldurCiz(ana){var l=durum.takipler.filter(function(t){return (!secFirma||str(t.id)===secFirma)&&!t.kapsam_disi}),t=l.filter(function(x){return taraniyor[x.id]||taraUygun(x).length})[0],r=t?null:l[0]&&l[0].rakipler[0],ad=kes(t?t.firma:r?r.ad:'',80),
       k=ekle(el('div','tr-doldur'),el('h3','tr-doldur__b',L('Sırayı doldur','Fill your feed')),el('p','tr-doldur__m',L('Rakiplerin yazdıkça burada göreceksin. Gördüğün bir gönderiyi rakibin yanındaki “Gönderi ekle” ile sen de ekleyebilirsin.','You’ll see competitors’ posts here as they publish. You can also add a post you’ve seen with “Add post” next to the competitor.'))),e=t?L('Şimdi tara','Scan now'):L('Gönderi ekle','Add post'),tek=durum.takipler.length===1||!!secFirma;
-    if(t||r){var b=el('button','btn '+(ana?'btn-ana':'btn-cizgi'),t&&!tek?e+': '+ad:e,{type:'button','data-rr':t?'sahne-tara':'sahne-kayit','data-id':str((t||r).id),'aria-label':e+': '+ad});if(t&&taraniyor[t.id])taraBekle(b,ad);k.appendChild(b)}return k}function taraBekle(b,ad){b.textContent=L('Taranıyor…','Scanning…');taraMesgul(b,ad)}
+    if(t||r){var b=el('button','btn '+(ana?'btn-ana':'btn-cizgi'),t&&!tek?e+': '+ad:e,{type:'button','data-rr':t?'sahne-tara':'sahne-kayit','data-id':str((t||r).id),'aria-label':e+': '+ad});if(t&&taraniyor[t.id])taraBekle(b,ad);k.appendChild(b)}return k}
+  function taraBekle(b,ad){b.textContent=L('Taranıyor…','Scanning…');taraMesgul(b,ad)}
   function sahneCiz(){if(secFirma&&!takipBul(secFirma))secFirma='';
     var s=el('section','tr-sahne',null,{'aria-labelledby':'tr-sahne-b'}),ic=el('div','tr-sahne__ic'),bas=el('div','tr-sahne__bas'),l=bulgular(),yn=l.filter(function(x){return x.o.yeni}),n=yn.length,hv=n?yn:l.slice(0,3),on=hv.filter(bulguMetin)[0]||hv[0];
     bas.appendChild(el('h2','tr-sahne__b tm-cevap',sahneBaslik(l.length,n,n>1&&on===hv[0]),{id:'tr-sahne-b'}));
     if(durum.takipler.length>1){var se=el('select','tr-suz',null,{id:'tr-suz','aria-label':L('Firmaya göre göster','Show by company')});se.appendChild(el('option',null,L('Tüm firmalar','All companies'),{value:''}));
       durum.takipler.forEach(function(t){se.appendChild(el('option',null,kes(t.firma,80),{value:str(t.id)}))});se.value=secFirma;se.addEventListener('change',function(){sahneSuz(se)});bas.appendChild(ekle(el('span','tr-suz-k'),se,ikon('ok')))}
-    ic.appendChild(bas);s.appendChild(ic);
-    if(!l.length){ic.appendChild(doldurCiz(true));return s}
+    ic.appendChild(bas);s.appendChild(ic);if(!l.length){ic.appendChild(doldurCiz(true));return s}
     if(!n)ic.appendChild(el('p','tr-son3 tm-cevap-alt',hv.length===1?L('En son içeriği görüyorsun.','Showing the latest post.'):L('En son '+hv.length+' içeriği görüyorsun.','Showing the latest '+hv.length+' posts.')));
     var k=hv.filter(function(x){return x!==on}),eski=l.filter(function(x){return hv.indexOf(x)<0});
     var one=el('div','tr-one');one.appendChild(el('h3','tr-one__b',n?L('Önce şuna bak','Start with this'):L('En son içerik','Latest post')));one.appendChild(ekle(el('ul','tr-one__l'),satirCiz(on.r,on.o,true)));ic.appendChild(one);
     if(k.length){ic.appendChild(el('h3','tr-alt-b',n?L('Diğer yeniler','Also new'):L('Daha önce','Earlier')));ic.appendChild(listeEl(k))}
     if(eski.length){var dt=el('details','rr-eski');dt.appendChild(el('summary',null,L('Daha eski içerikler ('+eski.length+')',eski.length===1?'1 older post':eski.length+' older posts')));dt.addEventListener('toggle',function(){eskiMap.sahne=dt.open});
-      ic.appendChild(tembel(dt,!!eskiMap.sahne,function(){dt.appendChild(listeEl(eski))}))}
-    if(l.length<3)ic.appendChild(doldurCiz(false));return s}
+      ic.appendChild(tembel(dt,!!eskiMap.sahne,function(){dt.appendChild(listeEl(eski))}))}if(l.length<3)ic.appendChild(doldurCiz(false));return s}
   /* Firma süzgeci: seçim kutusu yerinde kalır (klavyeyle gezerken odak ve açık liste bozulmaz), yalnız altı yenilenir; sonuç bir kez duyurulur */
   function sahneSuz(se){secFirma=se.value;eskiMap.sahne=false;benzerKapat(false);var e=se.closest('.tr-sahne'),ic=e.firstChild,x=sahneCiz().firstChild,b=$('#tr-sahne-b',ic),y=$('.tr-son3',x);b.textContent=$('#tr-sahne-b',x).textContent;
     while(ic.children.length>1)ic.removeChild(ic.lastChild);while(x.children.length>1)ic.appendChild(x.children[1]);e.scrollTop=0;ckBaslat(e);duyur(b.textContent+(y?'. '+y.textContent:''))}
@@ -871,7 +870,7 @@ window.smcRadarBasla=function(a){
     if(b.disabled||(b.getAttribute('aria-disabled')==='true'&&rr!=='begen'))return;
     if(rr==='ekle')formAc(null,b);
     else if(rr==='tara')tara(id,b);else if(rr==='sahne-tara'){var pb=$('.rr-liste '+sec('tara',id),govde),pt=takipBul(id);if(pb&&pt){tara(id,pb);if(pb.getAttribute('aria-busy')==='true')taraBekle(b,kes(pt.firma,80))}}
-    else if(rr==='kayit-ekle'||rr==='sonuc-kayit'||rr==='sahne-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr==='sonuc-kayit')yukle().then(function(){toastVer(M.yok,'hata')})}
+    else if(rr==='kayit-ekle'||rr==='sonuc-kayit'||rr==='sahne-kayit'){var r=rakipBul(id);if(r){benzerKapat(false);kayitAc(b,r)}else if(rr!=='kayit-ekle')yukle().then(function(){toastVer(M.yok,'hata')})}
     else if(rr==='sonuc-git'){e.preventDefault();rakipGit(id)}
     else if(rr==='duzenle'){var t=takipBul(id);if(t)formAc(t,b)}
     else if(rr==='takip-sil')silSorAc(id);
