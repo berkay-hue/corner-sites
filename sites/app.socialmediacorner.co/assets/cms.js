@@ -544,7 +544,7 @@ function ciz(){
   kontrolSatir();
   bolme(g,L('Sıradaki yazı','Next post'));
   ekle(K.sahne,K.sahneB=el('header','to-serit'),K.yuva=el('div','to-yuva'),K.kagit=el('article','to-kagit'),K.alt=el('div','to-alt'));
-  ekle(K.panel,K.ozet,K.not,K.siraB,K.sira,K.kontrol,K.kontrolNot,K.sitelerB,K.siteler,K.dolu,K.ekleB,K.plSecili,K.platform,K.plYok,K.tam,K.form,K.yazilarB,K.yazilar,K.bant=el('div','to-bant',null,{hidden:''}));
+  ekle(K.panel,K.ozet,K.siteOz=el('dl','to-site-oz',null,{hidden:''}),K.not,K.siraB,K.sira,K.kontrol,K.kontrolNot,K.sitelerB,K.siteler,K.dolu,K.ekleB,K.plSecili,K.platform,K.plYok,K.tam,K.form,K.yazilarB,K.yazilar,K.bant=el('div','to-bant',null,{hidden:''}));
   ozetCiz();sitelerCiz();platformCiz();doluCiz();siraCiz();yazilarCiz();yerlestir();
 }
 /* obux7 A1.1: boş durum (kit ck-durum, ilk kullanım): ne olacağını üç adımda söyler; eylem altındaki platform ızgarası (ayrı birincil düğme yok) */
@@ -626,7 +626,7 @@ function kagitCiz(p){
   var no=K.sahneNo=(K.sahneNo||0)+1;
   metinAl(p).then(function(j){
     if(K.sahneNo!==no||K.kagit!==k)return;
-    k.removeAttribute('aria-busy');isk.remove();
+    k.removeAttribute('aria-busy');if(isk.parentNode)isk.parentNode.removeChild(isk);
     if(j._s!==200){
       var yd=el('button','btn btn-cizgi btn-kucuk',L('Yeniden dene','Try again'),{type:'button'});
       yd.addEventListener('click',function(){K.kagitIm=null;K.sahne.setAttribute('tabindex','-1');K.sahne.focus({preventScroll:true});sahneCiz()});
@@ -636,7 +636,7 @@ function kagitCiz(p){
     var kap=guvenliUrl(j.cover_url);
     if(kap&&/^https:\/\/images\.pexels\.com\//.test(kap)){var f=el('figure','cms-yakin-kapak');f.appendChild(el('img',null,null,{src:kap,alt:'',referrerpolicy:'no-referrer'}));if(j.cover_credit)f.appendChild(el('figcaption','ince',str(j.cover_credit)));k.appendChild(f)}
     /* metin sahneyle birlikte kayar; kendi içinde ikinci kaydırma alanı ve odak durağı açmaz */
-    var m=mdOnizle(str(j.markdown));m.classList.remove('cms-yakin-metin');m.classList.add('to-metin');['tabindex','role','aria-label'].forEach(function(x){m.removeAttribute(x)});
+    var m=mdOnizle(str(j.markdown));m.className=m.className.replace('cms-yakin-metin','to-metin');['tabindex','role','aria-label'].forEach(function(x){m.removeAttribute(x)});
     k.appendChild(m);
     /* dar ekranda yazı kısa görünür, sıra ve site ilk kaydırmada kalır; düğme geniş ekranda css ile gizli */
     if(str(j.markdown).length>480){
@@ -775,6 +775,15 @@ function ozetCiz0(){
   }
   if(duzen()!=='site')return;
   ekle(o,kpiSiradaki(),kpiSon(),kpiDurum());
+  siteOzCiz();
+}
+/* bağlı site(ler) panelin başında tek satır: ad ve platform; "Ayarlarına git" sıranın altındaki karta götürür */
+function siteOzCiz(){
+  var o=K.siteOz,l=veri.sites.filter(function(s){return s.state!=='kaldirildi'});if(!o)return;
+  o.textContent='';o.hidden=!l.length;if(!l.length)return;
+  var s=l[0],ad=str(s.label||sitePlat(s)),pl=sitePlat(s),b=el('button','bag cms-kpi-eylem',l.length>1?L('Siteleri gör','View sites'):L('Ayarlarına git','Go to settings'),{type:'button'});
+  b.addEventListener('click',function(){var k=kartBul(String(s.id)),h=k&&k.querySelector('.bag-ad');if(!h)return;kaydir(k);h.focus({preventScroll:true})});
+  o.appendChild(kpiHucre(L('Site','Site'),l.length>1?(EN?l.length+' connected sites':l.length+' bağlı site'):ad,[l.length>1?l.map(function(x){return str(x.label||sitePlat(x))}).join(', ')+' · ':pl&&pl!==ad?pl+' · ':'',b]));
 }
 /* hücre: dt etiket, dd değer, dd alt satır (metin ve düğüm parçaları). ton 'hata': değer --danger (metin durumu zaten söyler) */
 function kpiHucre(et,deger,alt,ton){

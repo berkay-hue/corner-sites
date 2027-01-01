@@ -144,8 +144,9 @@ const mdBaslikSay = (md) => { let n = 0, kod = false; for (const l of md.split("
 test("1 G8.1 önizleme işlenmiş metin: pre yok, başlık sayısı eşit, düzey h4'ten ve atlamasız; liste, alıntı, kod, ayraç; ham HTML düz metin", async () => {
   for (const en of [false, true]) {
     const c = yukle({ en });
-    hazirla(c);
+    /* tas2-otoblog: sahne aynı yazının metnini ilk çizimde ister, satır önizlemesi aynı yanıtı kullanır → yanıt çizimden önce */
     c.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "Nakit akışı rehberi", markdown: MD } : cms());
+    hazirla(c);
     const li = satir(c, 30), pn = li.sinifli("cms-yakin-panel")[0];
     li.dugme(/^(Önizle|Preview)$/).tikla(); await bosalt();
     assert.equal(pn.hidden, false);
@@ -356,7 +357,7 @@ test("4 E2.5 yoklama: 30 → 60 → 120 sn, en çok 15 GET (30 dakikada ≤ 15),
   assert.equal(GETler(y), 1);
   /* yazı bitince (yoklama yanıtında süren yazı yok) yoklama durur */
   const b = yukle(); let n = 0;
-  b.yanit = () => (++n < 3 ? cms() : cms({ posts: [yazi({ id: 31, state: "gonderildi", title: "Bitti" })] }));
+  b.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "T", markdown: "x" } : ++n < 3 ? cms() : cms({ posts: [yazi({ id: 31, state: "gonderildi", title: "Bitti" })] }));
   await b.yukle(false); await ilerle(b, T0 + 30 * DK);
   assert.equal(GETler(b), 3);
   assert.equal(b.Kal().kontrolNot.hidden, true);
@@ -404,11 +405,11 @@ test("4b E2.5 gizli sekmede 0 GET; görünür olunca aralığın kalanı (son ko
   assert.equal(GETler(v), 5);
   /* yoklama ağ / sunucu hatası: sıradaki aralıkla sürer; oturum hatasında durur */
   const h = yukle(); let n = 0;
-  h.yanit = () => (++n === 2 ? { _s: 0 } : cms());
+  h.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "T", markdown: "x" } : ++n === 2 ? { _s: 0 } : cms());
   await h.yukle(false); await ilerle(h, T0 + 30 * DK);
   assert.equal(GETler(h), 16, "düşen istek de bütçeden sayılır, yoklama sürer");
   const o = yukle(); let m = 0;
-  o.yanit = () => (++m === 2 ? { _s: 401, error: "auth" } : cms());
+  o.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "T", markdown: "x" } : ++m === 2 ? { _s: 401, error: "auth" } : cms());
   await o.yukle(false); await ilerle(o, T0 + 30 * DK);
   assert.equal(GETler(o), 2);
 });
@@ -417,9 +418,9 @@ test("5 E2.5 'Son kontrol HH:MM · Yenile' Sıradaki yazılar'ın altında; Yeni
   const c = yukle();
   c.yanit = () => cms();
   await c.yukle(false);
-  const K = c.Kal(), g = c.GV.childNodes;
+  const K = c.Kal(), g = K.panel.childNodes;
   const i = g.indexOf(K.sira);
-  assert.deepEqual([g[i + 1], g[i + 2]], [K.kontrol, K.kontrolNot], "liste kabının hemen altında (liste yeniden çizilse de yerinde)");
+  assert.ok(i >= 0 && g[i + 1] === K.kontrol && g[i + 2] === K.kontrolNot, "liste kabının hemen altında (liste yeniden çizilse de yerinde)");
   assert.deepEqual([K.kontrol.tagName, K.kontrol.className, K.kontrol.hidden], ["P", "cms-kontrol", false]);
   assert.equal(K.kontrol.textContent, "Son kontrol 14:00·Yenile");
   const b = K.kontrol.dugme(/^Yenile$/);
@@ -497,14 +498,14 @@ test("7 değişmeyenler + ?v: cms.js f36 (Otomatik blog TR + EN), studyo-blog.cs
   let js = 0, sb = 0, cc = 0;
   for (const p of html) {
     const h = oku(p);
-    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f46")/, p);
-    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f57")/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
+    assert.doesNotMatch(h, /\/assets\/cms\.js\?v=(?!f47")/, p);
+    assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=(?!f58")/, p);
+    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length;
   }
   assert.deepEqual([js, sb, cc], [2, 4, 2]);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f46"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f57"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f47"[\s\S]*"cms\.css": "f24"[\s\S]*"studyo-blog\.css": "f58"/);
 });
 
 /* inceleme #2–#6 */
@@ -548,7 +549,7 @@ test("8 inceleme #2 Yenile: 401 / köken genel akışa, 403 izin metni (ikisinde
   /* yoklama isteği 429: sürer; 403: durur */
   for (const [h, beklenen] of [[{ _s: 429, error: "rate" }, 16], [{ _s: 403, error: "forbidden" }, 2]]) {
     const y = yukle(); let m = 0;
-    y.yanit = () => (++m === 2 ? h : cms());
+    y.yanit = (yol) => (yol.endsWith("/view") ? { _s: 200, ok: true, title: "T", markdown: "x" } : ++m === 2 ? h : cms());
     await y.yukle(false); await ilerle(y, T0 + 30 * DK);
     assert.equal(GETler(y), beklenen, "yoklama " + h._s);
   }

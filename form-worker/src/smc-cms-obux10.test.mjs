@@ -98,7 +98,8 @@ function hazirla(ctx, { providers = [WP, GHOST, CF, IDEA, WPCOM], unsupported = 
 }
 const kart = (K, id) => K.platform.tumu((e) => e.getAttribute("data-pl") === id)[0] || null;
 const kural = (sec) => { const i = SB.indexOf(sec + "{"); assert.ok(i >= 0, sec); return SB.slice(i + sec.length + 1, SB.indexOf("}", i)); };
-const KAPI = (c) => c.GV.childNodes[0];
+/* tas2-otoblog: site/boş/kilit düzeninde kartın kabı solda .to-sahne, liste ve siteler sağda .to-panel; yüklenemedi kartı kabın doğrudan çocuğu */
+const KAPI = (c) => { const k = c.GV.childNodes[0]; return k && k.className === "to-sahne" ? k.childNodes[0] : k; };
 const dugmeler = (k) => k.tumu((e) => e.tagName === "BUTTON" || e.tagName === "A");
 const metinOf = (k, sinif) => (k.sinifli(sinif)[0] || { textContent: null }).textContent;
 const PRO_TR = "Pro’ya geç · 3.299 TL/ay, KDV dahil", PRO_EN = "Upgrade to Pro · $79/mo, VAT included";
@@ -321,7 +322,7 @@ test("7 G9.6 + EK: Planlar bağlantısı en az --ck-hit; kurulum formu açıkken
   /* sayfa baştan çizilirken açık form taşınır: kart yine gizli */
   c.formAc(WP); c.ciz();
   assert.equal(c.Kal().bos.hidden, true);
-  assert.equal(c.Kal().bos.parentNode, c.GV);
+  assert.ok(c.Kal().bos.parentNode === c.Kal().sahne);
   /* site / kilit düzeninde boş kart yok */
   const c2 = yukle(); hazirla(c2, { lim: { kilit: true, sites: 0 } }); assert.equal(c2.Kal().bos, null);
 });
@@ -366,11 +367,11 @@ test("10 ?v: cms.js f35, cms.css f21 (Otomatik blog TR + EN), studyo-blog.css f4
   for (const u of html) {
     const h = readFileSync(u, "utf8");
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(2\d|3[0-3])"|\/assets\/cms\.css\?v=f(1\d|20)"|\/assets\/studyo-blog\.css\?v=f(3\d|4[0-7])"/, String(u));
-    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length; cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length; sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f46" defer></script>'), p);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f47" defer></script>'), p);
   const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
-  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
-  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f46"[\s\S]*"cms\.css": "f23"[\s\S]*"studyo-blog\.css": "f57"/);
+  assert.match(read("./hak-yonetici-istemci.test.mjs"), /"cms\.js": \["f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
+  assert.match(read("./studyo-deneme-kilit.test.mjs"), /"cms\.js": "f47"[\s\S]*"cms\.css": "f24"[\s\S]*"studyo-blog\.css": "f58"/);
 });

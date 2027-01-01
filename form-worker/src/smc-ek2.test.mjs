@@ -30,7 +30,8 @@ test("1 SEO kaynak: form düğmesi ikincilken btn-ink de alır (panel.js aday sa
 
 /* ---------- 2) Otomatik blog eylem satırı ---------- */
 test("2 CSS: ≤768'de eylem satırı sığmazsa kırılır, düğme metninden dar küçülmez (min-width:0 yok); 44 px ve --s2b aynen; masaüstü tek satır; ≤360 kopyası kalktı", () => {
-  const i = SB.indexOf("@media (max-width:768px){\n  .bo-sayfa .ekran-bas{"), j = SB.indexOf("\n}\n", i);
+  /* tas2-otoblog: bloğun ilk satırı (.ekran-bas boşluğu) kalktı; blok kuralın kendisinden bulunur */
+  const i = SB.lastIndexOf("@media (max-width:768px){\n", SB.indexOf("  .bo-sayfa .cms-site>.eylemler .btn{min-height:44px")), j = SB.indexOf("\n}\n", i);
   const b768 = SB.slice(i, j);
   assert.ok(b768.includes("  .bo-sayfa .cms-site>.eylemler .btn{min-height:44px;flex:1 1 auto;justify-content:center}"));
   assert.ok(b768.includes("  .bo-sayfa .cms-site>.eylemler>.btn{padding-inline:var(--s2b)}"));
@@ -153,7 +154,7 @@ test("4 dizeler bayt bayt aynı: bu turda değişen seo-analiz.js / palet.js / u
   assert.deepEqual(h(UH), [18, "4d08c3f585b0d338"]);
 });
 test("4 ?v: seo-analiz.js f27 (2), studyo-blog.css f56 (4), ust-hesap.js f58 (43); palet.js f29 ust-hesap.js'te (import + MOD_V + başlık notları); eski sürüm yok", () => {
-  const V = { "seo-analiz.js": ["f27", "f26", 2], "studyo-blog.css": ["f57", "f56", 4], "ust-hesap.js": ["f59", "f58", 45] }, say = {};
+  const V = { "seo-analiz.js": ["f27", "f26", 2], "studyo-blog.css": ["f58", "f57", 4], "ust-hesap.js": ["f59", "f58", 45] }, say = {};
   for (const p of HTML) {
     const h = oku(p);
     for (const [f, [yeni, eski]] of Object.entries(V)) {
@@ -170,6 +171,6 @@ test("4 ?v: seo-analiz.js f27 (2), studyo-blog.css f56 (4), ust-hesap.js f58 (43
   assert.ok(UH.includes("ckModulAl('palet.js','f30')") && PL.includes("ckModulAl('palet.js','f30')") && PL.includes("Y('palet-veri.js','f12')"));
   assert.doesNotMatch(UH + PL, /'palet\.js','f2[78]'|palet\.js\?v=f2[78]|MOD_V\['palet\.js'\]='f2[78]'/);
   const PIN = readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8");
-  assert.match(PIN, /"ust-hesap\.js": "f59"/); assert.match(PIN, /"seo-analiz\.js": "f27"/); assert.match(PIN, /"studyo-blog\.css": "f57"/);
+  assert.match(PIN, /"ust-hesap\.js": "f59"/); assert.match(PIN, /"seo-analiz\.js": "f27"/); assert.match(PIN, /"studyo-blog\.css": "f58"/);
   assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"ust-hesap\.js": \["f59", "f58", "f57", "f56", "f55", "f54", "f53", "f52", /);
 });

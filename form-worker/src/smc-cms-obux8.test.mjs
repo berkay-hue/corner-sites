@@ -97,6 +97,9 @@ function hazirla(ctx, { providers = [WP, GHOST, CF, IDEA, WPCOM], unsupported = 
 const kart = (K, id) => K.platform.tumu((e) => e.getAttribute("data-pl") === id)[0] || null;
 const ad = (x) => x.tagName.toLowerCase() + (x.className ? "." + x.className.split(" ").join(".") : "");
 /* kural gövdesi: seçici satırının { } içi */
+/* tas2-otoblog: platform seçimi kutu ızgarasından kutusuz satırlara indi, kuralları tasarim-otoblog.css'te */
+const TO = oku("assets/tasarim-otoblog.css");
+const kuralTo = (sec) => { const i = TO.indexOf(sec + "{"); assert.ok(i >= 0, sec); return TO.slice(i + sec.length + 1, TO.indexOf("}", i)); };
 const kural = (sec) => { const i = SB.indexOf(sec + "{"); assert.ok(i >= 0, sec); return SB.slice(i + sec.length + 1, SB.indexOf("}", i)); };
 
 const doldur = (a, v = { url: "https://blog.kuzey.com", text: "deniz", secret: "abcd efgh ijkl mnop" }) => a.alanlar.forEach((x) => { x.g.value = v[x.f.type] || "x"; });
@@ -131,11 +134,11 @@ test("1 A1.3 / G1.2 / E4.4: ızgarada desteklenmeyen yok; 'Platformun listede yo
   assert.equal(K.plYok.hidden, true); assert.equal(K.plYok.childNodes.length, 0);
   const c2 = yukle(), K2 = hazirla(c2, { providers: [WP, { ...WPCOM, reason: "" }] });
   assert.equal(K2.platform.sinifli("cms-pl-kapali")[0].etiketli("p").length, 0, "boş neden de yazılmaz");
-  /* CSS: kart ≥ 64 px, 16 px dolgu, ad 14/600 (13 px ezmesi ve dar ekran 44 px kuralı kalktı) */
-  assert.equal(kural(".bo-sayfa .cms-pl"), "gap:var(--s1);min-height:var(--ck-s64);padding:var(--s4);border-radius:var(--ck-r-md)");
+  /* CSS: tas2-otoblog satırı ≥ 56 px, tam genişlik (kutu değil); ad 14/600 (13 px ezmesi ve dar ekran 44 px kuralı kalktı) */
+  assert.match(kuralTo("#icerik .cms-pl"), /width:100%;min-height:56px;padding:var\(--s2\) 0;/);
+  assert.ok(!SB.includes(".bo-sayfa .cms-pl{"), "eski kutu kuralı kalktı");
   assert.equal(kural(".bo-sayfa .cms-pl-ad"), "font:var(--w-600) var(--ck-fs-14)/var(--ck-lh-14) var(--govde)");
   assert.ok(!SB.includes(".bo-sayfa .cms-pl{min-height:44px}") && !SB.includes(".bo-sayfa .cms-pl-ad{font:var(--w-600) var(--ck-fs-13)"));
-  assert.match(oku("kit/tokens.css"), /--ck-s64: 64px/);
   assert.match(kural(".bo-sayfa .cms .ince"), /font-size:var\(--ck-fs-13\).*color:var\(--ck-mute\)/, "alt satır 13 px --ck-mute");
 });
 
@@ -180,8 +183,8 @@ test("3 A2.3 / G2.1 (O3): kurulum notu ck-uyari; 'Nereden bulurum?' etiketin yan
   const ce = yukle({ en: true }); hazirla(ce); ce.formAc(WP);
   assert.equal(ce.Kal().form.sinifli("cms-yardim-ac")[0].textContent, "Where do I find this?");
   /* CSS: nötr; amber belirteci yok */
-  assert.equal(kural('.bo-sayfa button.cms-pl-sec[aria-pressed="true"]'), "border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink)");
-  assert.ok(SB.indexOf('.bo-sayfa button.cms-pl-sec[aria-pressed="true"]') > SB.indexOf(".bo-sayfa button.cms-pl-sec:hover"), "fare üstü kuralından sonra");
+  assert.equal(kuralTo('#icerik .cms-pl-sec[aria-pressed="true"]'), "box-shadow:inset 3px 0 0 var(--ink);padding-inline-start:var(--s3)");
+  assert.doesNotMatch(TO + SB.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((x) => x.includes("cms-pl")).join("\n"), /--accent/, "platform satırında amber yok");
   assert.equal(kural(".bo-sayfa .cms-ayar .secim-sira .secim input:checked+label"), "border-color:var(--ink);background:var(--ck-surface-3);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)");
   /* btn-metin + btn-kucuk görünümü bu sayfada ezilir (0,4,0 > .bo-sayfa .btn.btn-kucuk ve .btn.btn-metin:hover): bağlantı gibi, zeminsiz */
   const ya = kural(".bo-sayfa .btn.btn-metin.cms-yardim-ac");
@@ -392,15 +395,15 @@ test("12 ?v: cms.js f35 (2 sayfa), studyo-blog.css f49 (4 sayfa), cms.css f21; e
     const h = oku(p);
     assert.doesNotMatch(h, /\/assets\/cms\.js\?v=f(19|2[0-9])"/, p);
     assert.doesNotMatch(h, /\/assets\/studyo-blog\.css\?v=f(1[0-9]|2[0-9]|3[0-9]|4[0-3])"/, p);
-    js += (h.match(/\/assets\/cms\.js\?v=f46"/g) || []).length;
-    cc += (h.match(/\/assets\/cms\.css\?v=f23"/g) || []).length;
-    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f57"/g) || []).length;
+    js += (h.match(/\/assets\/cms\.js\?v=f47"/g) || []).length;
+    cc += (h.match(/\/assets\/cms\.css\?v=f24"/g) || []).length;
+    sb += (h.match(/\/assets\/studyo-blog\.css\?v=f58"/g) || []).length;
   }
   assert.deepEqual([js, cc, sb], [2, 2, 4]);
-  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f46" defer></script>'), p);
-  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f57">'), p);
-  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
-  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f46"[\s\S]*"studyo-blog\.css": "f57"/);
+  for (const p of ["blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<script src="/assets/cms.js?v=f47" defer></script>'), p);
+  for (const p of ["blog.html", "en/blog.html", "blog-otomatik.html", "en/blog-autopilot.html"]) assert.ok(oku(p).includes('<link rel="stylesheet" href="/assets/studyo-blog.css?v=f58">'), p);
+  assert.match(readFileSync(new URL("./hak-yonetici-istemci.test.mjs", import.meta.url), "utf8"), /"cms\.js": \["f47", "f46", "f45", "f44", "f43", "f42", "f41", "f40", "f39", "f38", "f37", "f36", "f35", "f34", "f33", "f32", /);
+  assert.match(readFileSync(new URL("./studyo-deneme-kilit.test.mjs", import.meta.url), "utf8"), /"cms\.js": "f47"[\s\S]*"studyo-blog\.css": "f58"/);
 });
 
 test("13 inceleme: form açıkken sayfa baştan çizilince (düzen değişti) form girilenlerle yerinde kalır; aynı kart formu açar; kilitte ve sınır doluyken kapanır", () => {
