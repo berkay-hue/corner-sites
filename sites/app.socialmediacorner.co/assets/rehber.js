@@ -12,11 +12,11 @@ var VIDEO={
   yayinlama:{tr:'d3c2e328 35ca3110 c3dcd651 1:13'},
   gorsel:{tr:'3fd9c4c9 2f2ffd3d f8b67b71 1:25'},
   'kisa-video':{tr:'c4193be2 a7f71c1d 9c91d06c 1:25'},
-  blog:{tr:'6443ab0b 4f7bfc54 7e0edd64 1:36'},
+  blog:{tr:'f15f2e7b 244f1385 60c55ac9 1:36'},
   'ai-video':{tr:'ae273cf8 6e20b8bc 2d306db6 1:27'},
   kutuphane:{tr:'7bd9ba73 2c627fd0 6b3bb284 1:17'},
   editor:{tr:'117e25f4 aed9fcff 7a1ce5f4 1:32'},
-  radar:{tr:'64f67152 a875fd5c 8e04b8d2 1:14'},
+  radar:{tr:'bfe269e9 d0466216 2a48cda7 1:13'},
   chatbot:{tr:'4927c0cd 3acef192 465a5348 1:29'},
   plan:{tr:'a4e86805 56e9e983 78f9740e 1:06'},
 };
