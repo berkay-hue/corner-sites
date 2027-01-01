@@ -128,8 +128,9 @@ test("4) hak/ödeme/yasal dizelerin özeti tabanla aynı (13 dosya)", () => {
   // kv2ux6: studyo-kurgu.js özeti yalnız iki yeni Vurgula duyurusu ('No room left for the highlight…' ve '… vurgusu kaldırıldı.') eklendiği için yenilendi; tabandaki 36 dize aynen duruyor
   // dalga1d: aivideo-pro-arayuz.js (1 cümle) ve studyo-linkedin-yayin.js ("Medyayı kaldırıp ekle, sonra yeniden dene" iki cümle; süzgeç "kald" yakalar) özetleri yalnız "Yeniden dene" sözü için yenilendi; hak/ödeme/yasal dize değişmedi
   // dalga3f: özet yalnız düğme sözü "Tekrar dene · 1 hak" → "Yeniden dene · 1 hak" (ve aria adı) için yenilendi; hak sayısı ve öteki hak, ödeme, yasal cümleler bayt bayt aynı
+  // tas2-chatbot: chatbot.js özeti yalnız dört yeni yerleşim cümlesi (boş Gelen başlığı, "Son soruların hepsi cevaplandı.", "Your bot left these to you…", "…preview on the left."; süzgeç "left" ve "plan" parçalarını yakalar) eklendiği için yenilendi; tabandaki dizelerin hepsi aynen duruyor
   const BEK = { "aivideo-brif.js": "63e652ae6ef5b396", "aivideo-pro-arayuz.js": "f5af071fff9fb456", "aivideo-pro-surucu.js": "76ca2f3c4af894b2", "aivideo-vp-kapi.js": "79c7e3f4523174e9",
-    "chatbot.js": "f753b0b619b2a355", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "14eec2b6391afbc2", "studyo-blog-yayin.js": "dbffcde2e2996062",
+    "chatbot.js": "51dbb7541b57ba12", "cms.js": "0dd84c6a1b574bed", "seo-analiz.js": "bedc6d59ca4c6076", "smc-app.js": "14eec2b6391afbc2", "studyo-blog-yayin.js": "dbffcde2e2996062",
     "studyo-kurgu-ses.js": "cb416001b20cedc1", "studyo-kurgu-yayin.js": "1e3b4e9a56382a8b", "studyo-kurgu.js": "febf26829710c600", "studyo-linkedin-yayin.js": "95f14261dca08908" };
   for (const f of DOSYALAR) assert.equal(metinOzet(A(f)), BEK[f], f);
 });

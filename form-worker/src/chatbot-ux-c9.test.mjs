@@ -59,7 +59,7 @@ function kur({ en = false, botlar = [], igAcik = false } = {}) {
   const R = {};
   const govde = [
     "function f(s,p){return String(s).replace(/\\{(\\w+)\\}/g,function(m,k){return p&&p[k]!=null?String(p[k]):m})}",
-    fonk("h"), fonk("ekle"), fonk("dugme"), fonk("sihirbaz"),
+    fonk("h"), fonk("ekle"), fonk("dugme"), fonk("ornekSohbet"), fonk("sihirbaz"),
     "return sihirbaz;"].join("\n");
   const ikon = (ad) => { const s = new El("svg"); s.className = "cb-ikon"; s.setAttribute("data-ikon", ad); return s; };
   const bosalt = (e) => { e.children = []; e._text = ""; return e; };
@@ -73,10 +73,11 @@ function kur({ en = false, botlar = [], igAcik = false } = {}) {
   const istek = (yol, yontem, g) => { kayit.istek.push({ yol, yontem, g }); return { then() {} }; };
   const api = { bosMu: () => false, mesgul: () => () => {} };
   const fn = new Function("d", "T", "EN", "ikon", "bosalt", "api", "S", "R", "kok", "SN", "alanKutu", "modSecici", "radyoKart", "paketVar", "PK", "paketForm",
-    "cipAlan", "anahtar", "istek", "alanHata", "nedenMetni", "botYukle", "geriBildir", "eylemHata", "listeGuncelle", "botYukleHazir", govde);
+    "cipAlan", "anahtar", "istek", "alanHata", "nedenMetni", "botYukle", "geriBildir", "eylemHata", "listeGuncelle", "botYukleHazir", "sr", govde);
   const sihirbaz = fn(DOC, T, en, ikon, bosalt, api, S, R, kok, { AD: 60, BILGI: 20000, ALAN: 10 }, alanKutu, modSecici, radyoKart, () => true, PK, paketForm,
-    cipAlan, anahtar, istek, () => { kayit.alanHata = true; }, (n, a) => n + ":" + a, () => {}, () => {}, () => {}, () => {}, () => {});
-  const kutu = () => kok.children[0];
+    cipAlan, anahtar, istek, () => { kayit.alanHata = true; }, (n, a) => n + ":" + a, () => {}, () => {}, () => {}, () => {}, () => {}, (m) => { const e = new El("span"); e.className = "sr"; e.textContent = m; return e; });
+  // tas2-chatbot: kökte tek sarmalayıcı (.cb-sih-duzen); önce "Örnek" sohbet sahnesi, sonra sihirbaz kartı
+  const kutu = () => kok.children[0].children[1];
   const ileri = () => kutu().sinif("cb-sih-alt")[0].children.find((b) => b.hasAttribute("data-birincil")).yay("click");
   const geri = () => kutu().sinif("cb-sih-alt")[0].children[0].yay("click");
   const adAyarla = (v) => kayit.kutu.find((o) => o.etiket === T("Bot adı", "Bot name")).giris(v);
@@ -88,7 +89,10 @@ const cocukSinif = (e) => e.children.filter((c) => c instanceof El).map((c) => c
 test("A-03/1: ilk botta ayrı tanıtım kartı (.cb-bos) yok; tek satır 1. adım başlığının altında, kartın içinde (TR/EN)", () => {
   for (const en of [false, true]) {
     const s = kur({ en }); s.sihirbaz(false);
-    assert.equal(s.kok.children.length, 1, "kökte yalnız sihirbaz kartı");
+    assert.equal(s.kok.children.length, 1, "kökte yalnız sihirbaz düzeni");
+    assert.equal(s.kok.children[0].className, "cb-sih-duzen");
+    assert.equal(s.kok.children[0].children.length, 2, "örnek sohbet sahnesi + sihirbaz kartı");
+    assert.equal(s.kok.sinif("cb-tel-log").length, 0, "örnek, test günlüğü sınıfını kullanmaz");
     assert.equal(s.kutu().className, "cb-sihirbaz sheet");
     assert.equal(s.kok.sinif("cb-bos").length, 0);
     const bas = s.kutu().sinif("cb-sih-bas")[0];
@@ -156,7 +160,7 @@ test("A-03/2: toast yapışkan sihirbaz çubuğunu sayar (İleri'yi örtmez); ed
   const doc = { querySelector: (q) => (q === ".ck-toast-bolge .ck-toast" ? {} : null), documentElement: { clientWidth: 390, style: { setProperty: (k, v) => { st[k] = v; }, removeProperty: (k) => { delete st[k]; } } } };
   const el = (r) => ({ isConnected: true, getClientRects: () => [r], getBoundingClientRect: () => r });
   const R = { altCubuk: null, cevapKap: null, sihAlt: el({ top: 719, bottom: 788 }), testYan: null };
-  const yaz = new Function("d", "R", "window", "getComputedStyle", "altRaf", "altSon", `${fonk("altOzellik")}${fonk("altPayYaz")}; return altPayYaz;`)(doc, R, { innerHeight: 844 }, () => ({ position: "sticky" }), 0, "");
+  const yaz = new Function("d", "R", "window", "getComputedStyle", "altRaf", "altSon", "mqGenis", `${fonk("altOzellik")}${fonk("altPayYaz")}; return altPayYaz;`)(doc, R, { innerHeight: 844 }, () => ({ position: "sticky" }), 0, "", { matches: false });
   yaz();
   assert.equal(st["--cb-alt-ust"], "125px", "844 - 719: toast bölgesi çubuğun 8 px üstünde");
 });

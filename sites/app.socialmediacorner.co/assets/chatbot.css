@@ -4,7 +4,7 @@
    Test önizlemesi ≥1024px'te solda sahne (.cb-test-yan, tasarim-chatbot.css), altında alt çekmece (dialog).
    Dinamik değerler yalnız özel özelliklerle (--oran, --cb-renk, --cb-renk-yazi) gelir; satır içi stil yok.
    Vurgu rolleri (kit STANDART §1.9, cbux YOL §2.1): amber (--accent*) yalnız iki yerde — ekrandaki tek birincil eylem
-   (data-ck-birincil dolgusu) ve seçili konuşma şeridi; seçili sekme 2 px mürekkep çizgi. Odak halkası nötr --focus.
+   (data-ck-birincil dolgusu) ve seçili gezinme işareti (seçili konuşma şeridi; seçili sekme 2 px mürekkep çizgi). Odak halkası nötr --focus.
    Seçili durum nötrdür: kart, hap ve çip --ck-surface-3 zemin + --ink çerçeve (kartta 2 px ve ✓, hap/çipte 1,5 px);
    açık anahtar izi --ink; kaydırıcı accent-color:--ink. Bağlantı, rozet, ikon ve etiket amber almaz; durum renkleri
    (--ok/--warn/--danger) yalnız sonuç ve durum içindir. Grafik serisi eşlemesi C18'de (§2.9).

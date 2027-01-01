@@ -155,13 +155,14 @@ test("B-0/4: sekmeler kit ck-sekmeler__liste / ck-sekme; APG klavye ve tek panel
   assert.doesNotMatch(JS, /class:'ck-sekmeler[ ']/);
   assert.doesNotMatch(JS, /class:'cb-sekme'/);
   assert.doesNotMatch(KURAL, /\.cb-sekme\b/);
-  // renk ve yazı yerelde (kabuk button{color:inherit} katmanlı kiti ezer); seçili çizgi kitten (--ck-brand-mark)
+  // renk ve yazı yerelde (kabuk button{color:inherit} katmanlı kiti ezer)
+  // tas2-chatbot: yeni dilde seçili sekme 600 ağırlık + 2 px mürekkep çizgi; amber (kit --ck-brand-mark) yalnız tek birincil eyleme kalır
   assert.match(KURAL, /\.cb-kok \.cb-sekmeler \.ck-sekme\{[^}]*color:var\(--ink3\);font:var\(--cb-fe\)\}/);
-  assert.match(KURAL, /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{color:var\(--ink\)\}/);
-  assert.doesNotMatch(KURAL.replace(/@media \(forced-colors:active\)\{[\s\S]*?\n\}/g, ""), /\.ck-sekme[^{]*\{[^}]*border-bottom-color/, "seçili çizgi rengi kitte kalır (fc dışında)");
+  assert.match(KURAL, /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:var\(--ink\);color:var\(--ink\);font-weight:var\(--w-600\)\}/);
+  assert.doesNotMatch(KURAL.replace(/@media \(forced-colors:active\)\{[\s\S]*?\n\}/g, ""), /\.ck-sekme[^{]*\{[^}]*border-bottom-color:var\(--(?!ink\))/, "seçili çizgi yalnız mürekkep: amber ya da başka renk yok (fc dışında)");
   assert.match(medya("(max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\{min-height:var\(--dokunma\)\}/);
   // fc: seçili sekme Highlight alt çizgiyle ayrılır, metin CanvasText kalır (Highlight metin 1,5:1 olurdu)
-  assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:Highlight\}/);
+  assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\[aria-selected=true\]\{border-bottom-color:Highlight;border-bottom-width:3px\}/);
   // inceleme 1: kitin saydam alt çizgisi fc'de CanvasText olur — seçili olmayan sekmede Canvas, yalnız seçili çizgi görünür
   assert.match(medya("(forced-colors:active)"), /\.cb-kok \.cb-sekmeler \.ck-sekme\{border-bottom-color:Canvas\}/);
   assert.doesNotMatch(medya("(forced-colors:active)"), /\.ck-sekme[^{]*\{color:Highlight/);

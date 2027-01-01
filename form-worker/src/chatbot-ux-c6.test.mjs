@@ -389,15 +389,15 @@ test("C1 notu: konuşma ve lead silme onayında 'Sil' yerine nesneli ad; çıpla
 });
 
 /* ---------- toast yeri: yapışkan alt çubuk ve test önizlemesi örtülmez ---------- */
-test("toast yeri: ≤1099 alt çubuğun / cevap kutusunun üstünde, ≥1100 test sütunu varken ana sütuna hizalı; değişkenler yalnız setProperty", () => {
+test("toast yeri: ≤1023 alt çubuğun / cevap kutusunun üstünde, ≥1024 sağdaki panelin içinde ve çubuğunun üstünde; değişkenler yalnız setProperty", () => {
   assert.match(KURAL, /@media \(max-width:560px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:max\(calc\(var\(--ck-alt-bar\) \+ var\(--ck-s8\) \+ env\(safe-area-inset-bottom,0px\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
-  assert.match(KURAL, /@media \(min-width:561px\) and \(max-width:1099px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:max\(calc\(var\(--ck-s16\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
-  assert.match(KURAL, /@media \(min-width:1100px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:var\(--ck-s16\)\}body:has\(#cb-kok\) \.ck-toast-bolge\{inset-inline-end:var\(--cb-yan-sag,var\(--ck-s16\)\);width:min\(420px,var\(--cb-yan-gen,420px\)\)\}\}/);
+  assert.match(KURAL, /@media \(min-width:561px\) and \(max-width:1023px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:max\(calc\(var\(--ck-s16\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}\}/);
+  assert.match(KURAL, /@media \(min-width:1024px\)\{html:has\(#cb-kok\)\{--cb-toast-alt:max\(calc\(var\(--ck-s16\) \+ var\(--cerez-h,0px\)\),calc\(var\(--cb-alt-ust,0px\) \+ var\(--ck-s8\)\)\)\}body:has\(#cb-kok\) \.ck-toast-bolge\{inset-inline-end:max\(var\(--ck-s16\),calc\(var\(--cb-yan-sag,0px\) \+ var\(--ck-s16\)\)\);width:min\(420px,calc\(var\(--cb-yan-gen,452px\) - 2\*var\(--ck-s16\)\)\)\}\}/);
   assert.match(KURAL, /\nbody:has\(#cb-kok\) \.ck-toast-bolge\{bottom:var\(--cb-toast-alt,var\(--ck-s16\)\)\}/);
   const ap = fonk("altPayYaz");
   assert.match(ap, /if\(d\.querySelector\('\.ck-toast-bolge \.ck-toast'\)\)/, "toast yokken ölçüm yok, özellikler silinir");
   assert.match(ap, /\[R\.altCubuk,R\.cevapKap,R\.sihAlt\]/); // C9: yapışkan sihirbaz çubuğu da sayılır
-  assert.match(ap, /getComputedStyle\(e\)\.position!=='sticky'/);
+  assert.match(ap, /!mqGenis\.matches&&getComputedStyle\(e\)\.position!=='sticky'/);
   assert.match(ap, /altOzellik\('--cb-alt-ust',[^;]*\);altOzellik\('--cb-yan-sag',sag\);altOzellik\('--cb-yan-gen',gen\)/);
   assert.match(fonk("altOzellik"), /st\.setProperty\(ad,v\);else st\.removeProperty\(ad\)/);
   assert.match(JS, /window\.addEventListener\('scroll',altPayIste,\{passive:true\}\);window\.addEventListener\('resize',altPayIste\);/);
@@ -409,9 +409,9 @@ test("inceleme 1 (WCAG 2.4.11): kalıcı toast açıkken odak payı toastın yer
   const kosul = "html:has(#cb-kok):has(.ck-toast-bolge .ck-toast:not([data-cikis]))";
   assert.ok(KURAL.includes(`\n${kosul}{scroll-padding-bottom:max(calc(var(--cerez-h,0px) + var(--s2)),${pay})}`), "geniş: studyo.css:12 kabuk değeri");
   assert.ok(KURAL.includes(`@media (max-width:860px){${kosul}{scroll-padding-bottom:max(calc(var(--alt-bar) + env(safe-area-inset-bottom,0px) + var(--cerez-h,0px) + var(--s4)),${pay})}}`), "≤860: studyo.css alt çubuk değeri");
-  // sayfa sonu: son öğeler için toast boyu kadar kaydırma payı (≤1099 yapışkan öğenin üstünde boşluk, ≥1100 kökün altında)
-  assert.ok(KURAL.includes(`\n${kosul} :is(.cb-alt-cubuk,.cb-cevap-kap){margin-top:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}`));
-  assert.ok(KURAL.includes(`@media (min-width:1100px){${kosul} #cb-kok{padding-bottom:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}}`));
+  // sayfa sonu: son öğeler için toast boyu kadar kaydırma payı (≤1023 yapışkan öğenin üstünde boşluk, ≥1024 kayan panelin altında; tas2-chatbot: belge kaymaz)
+  assert.ok(KURAL.includes(`@media (max-width:1023px){${kosul} :is(.cb-alt-cubuk,.cb-cevap-kap){margin-top:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}}`));
+  assert.ok(KURAL.includes(`@media (min-width:1024px){${kosul} .cb-panel{padding-bottom:calc(var(--ck-toast-pay,0px) + var(--ck-s8));scroll-padding-bottom:calc(var(--ck-toast-pay,0px) + var(--ck-s8))}}`));
   // kabuk kuralı html'de tek seçici (0,0,1); bu kural :has ile daha özgül → kitin --ck-toast-pay ekini ezen kabuk kuralını geçer
   const kabuk = readFileSync(new URL("../../sites/app.socialmediacorner.co/assets/studyo.css", import.meta.url), "utf8");
   assert.match(kabuk, /html\{[^}]*scroll-padding-bottom:calc\(var\(--cerez-h,0px\) \+ var\(--s2\)\)\}/);
@@ -426,26 +426,31 @@ test("toast yeri: altPayYaz davranışı — çubuk ekranda yapışkansa uzaklı
     documentElement: { clientWidth: 1280, style: { setProperty: (k, v) => { st[k] = v; }, removeProperty: (k) => { delete st[k]; } } },
   };
   const el = (r, poz = "sticky") => ({ isConnected: true, getClientRects: () => [r], getBoundingClientRect: () => r, poz });
+  const DAR = { matches: false }, GENIS = { matches: true }; // tas2-chatbot: ≥1024'te belge kaymaz, çubuk panelin altında durağan
   const R = { altCubuk: el({ top: 690, bottom: 755, left: 16, right: 374, width: 358 }), cevapKap: null, testYan: null };
   const kaynak = fonk("altOzellik") + fonk("altPayYaz");
-  const calis = new Function("d", "R", "window", "getComputedStyle", "altRaf", "altSon", `${kaynak}; return altPayYaz;`);
-  let yaz = calis(doc, R, { innerHeight: 844 }, (e) => ({ position: e.poz }), 0, "");
+  const calis = new Function("d", "R", "window", "getComputedStyle", "altRaf", "altSon", "mqGenis", `${kaynak}; return altPayYaz;`);
+  let yaz = calis(doc, R, { innerHeight: 844 }, (e) => ({ position: e.poz }), 0, "", DAR);
   yaz();
   assert.equal(st["--cb-alt-ust"], "154px", "844 - 690");
   assert.equal(st["--cb-yan-sag"], undefined);
   doc.toast = false;
-  yaz = calis(doc, R, { innerHeight: 844 }, (e) => ({ position: e.poz }), 0, "");
+  yaz = calis(doc, R, { innerHeight: 844 }, (e) => ({ position: e.poz }), 0, "", DAR);
   yaz();
   assert.deepEqual(st, {}, "toast yok → özellik yok");
-  // ≥1100: test sütunu görünür, ana sütun 280–872
+  // tas2-chatbot: ≥1024'te toast sağdaki panelin içine hizalanır ve panelin altındaki durağan çubuğu da sayar
   doc.toast = true;
-  const ana = { getBoundingClientRect: () => ({ right: 872, width: 592 }) };
-  const R2 = { altCubuk: el({ top: 0, bottom: 0 }, "static"), cevapKap: null, testYan: { isConnected: true, getClientRects: () => [1], previousElementSibling: ana } };
-  yaz = calis(doc, R2, { innerHeight: 800 }, (e) => ({ position: e.poz }), 0, "");
+  const panel = { getBoundingClientRect: () => ({ right: 872, width: 592 }) };
+  const R2 = { altCubuk: el({ top: 727, bottom: 800 }, "static"), cevapKap: null, panel, testYan: { isConnected: true, getClientRects: () => [1] } };
+  yaz = calis(doc, R2, { innerHeight: 800 }, (e) => ({ position: e.poz }), 0, "", GENIS);
   yaz();
   assert.equal(st["--cb-yan-sag"], "408px");
   assert.equal(st["--cb-yan-gen"], "592px");
-  assert.equal(st["--cb-alt-ust"], undefined, "≥1100'de yapışkan çubuk yok");
+  assert.equal(st["--cb-alt-ust"], "73px", "panelin altındaki çubuk örtülmez");
+  // dar ekranda durağan (yapışkan olmayan) çubuk sayılmaz
+  yaz = calis(doc, { ...R2, testYan: null }, { innerHeight: 800 }, (e) => ({ position: e.poz }), 0, "", DAR);
+  yaz();
+  assert.equal(st["--cb-alt-ust"], undefined);
 });
 
 test("?v: chatbot.js f45 ve chatbot.css f42 (C14 ile arttı), TR + EN aynı; eski sürüm kalmadı", () => {

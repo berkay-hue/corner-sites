@@ -29,10 +29,12 @@ const blok = (bas) => {
   }
   return out.join("\n");
 };
-const DAR = blok("@media (max-width:768px)");
-const DAR_YUKSEK = blok("@media (max-width:768px) and (min-height:600px)");
-const KAP_DAR = blok("@container (max-width:759px)");
-const KAP_GENIS = blok("@container (min-width:760px)");
+// tas2-chatbot: konuşma görünümünün eşiği 768'den 1023'e çıktı (≥1024'te liste panelde, konuşma sahnede yan yana);
+// kap sorguları da aynı eşiğe bağlandı. Kuralların kendisi aynen korunur.
+const DAR = blok("@media (max-width:768px)") + "\n" + blok("@media (max-width:1023px)");
+const DAR_YUKSEK = blok("@media (max-width:1023px) and (min-height:600px)");
+const KAP_DAR = blok("@media (max-width:1023px)");
+const KAP_GENIS = blok("@media (min-width:1024px)");
 
 /* ---------- küçük sahte DOM ---------- */
 class El {
@@ -90,11 +92,11 @@ test("C2-1: Gelen'de konuşma seçiliyken R.duzen.cb-duzen-detay (C11 ustBaglam 
   assert.match(fonk("detayPaneCiz"), /R\.iki\.classList\.toggle\('cb-gelen-secili',S\.gelen\.secili!=null\);\s*ustBaglam\(\);/);
 });
 
-test("C2-1: ≤768'de üst kart, kilit uyarısı, şerit, sekmeler ve görünüm segmenti gizli; sayfa başlığı yalnız ekran okuyucuda; yükseklik ekrana sığar", () => {
+test("C2-1: ≤1023'te üst kart, kilit uyarısı, şerit, sekmeler ve görünüm segmenti gizli; sayfa başlığı yalnız ekran okuyucuda; yükseklik ekrana sığar", () => {
   assert.match(DAR, /\.cb-duzen-detay :is\(\.cb-ust,\.cb-kilit:not\(\.cb-kilit-sert\),\.cb-serit-d,\.cb-sekmeler,\.cb-gelen-ust\)\{display:none\}/);
   assert.match(DAR, /\.cb-sayfa:has\(\.cb-duzen-detay\) \.cb-bas\{position:absolute;width:1px;height:1px;[^}]*clip-path:inset\(50%\)/);
   // tam ekran: ekran − üst çubuk − s4 − alt çubuk − g4 − çerez bandı − güvenli alan; akış esner, cevap kutusu altta
-  assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-gelen-iki\{grid-template-rows:minmax\(0,1fr\);height:calc\(100dvh - var\(--st-ust\) - var\(--s4\) - var\(--alt-bar\) - var\(--g4\) - var\(--cerez-h,0px\) - env\(safe-area-inset-bottom,0px\) - var\(--cb-kilit-y,0px\)\)\}/);
+  assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-gelen-iki\{grid-template-rows:minmax\(0,1fr\);height:calc\(100dvh - var\(--st-ust\) - var\(--s4\) - var\(--cb-alt-bar\) - var\(--g4\) - var\(--cerez-h,0px\) - env\(safe-area-inset-bottom,0px\) - var\(--cb-kilit-y,0px\)\)\}/);
   assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-thread-kap\{flex:1 1 auto;min-height:160px\}/);
   assert.match(DAR_YUKSEK, /\.cb-duzen-detay \.cb-thread\{flex:1 1 auto;min-height:0;max-height:none\}/);
   // kısa ekranda (yatay telefon) sabit yükseklik yok: sayfa kayar, kutu yine yapışkan
@@ -118,10 +120,10 @@ test("C2-1: dar kapta üst çubuk [‹] [ad + meta] [⋯], altında eylem şerid
 
 test("C2-1: liste yeri saklanır — dar ekranda seçince sayfa başına, ‹ ile dönünce eski yere; odak ‹'e, dönüşte satıra", () => {
   const sec = fonk("konusmaSec"), don = fonk("listeyeDon");
-  assert.match(sec, /var dar=mqDar\.matches&&S\.gelen\.secili==null;if\(dar\)R\.listeY=window\.scrollY;/);
+  assert.match(sec, /var dar=!mqGenis\.matches&&S\.gelen\.secili==null;if\(dar\)R\.listeY=window\.scrollY;/);
   assert.match(sec, /if\(dar&&window\.scrollY\)window\.scrollTo\(0,0\);/);
   assert.match(sec, /var g=R\.detay&&R\.detay\.querySelector\('\.cb-geri'\);if\(gorunur\(g\)\)g\.focus\(\);/);
-  assert.match(don, /if\(mqDar\.matches&&R\.listeY!=null\)\{window\.scrollTo\(0,R\.listeY\);R\.listeY=null\}/);
+  assert.match(don, /if\(!mqGenis\.matches&&R\.listeY!=null\)\{window\.scrollTo\(0,R\.listeY\);R\.listeY=null\}/);
   assert.match(don, /x\.focus\(\)/);
 });
 
@@ -339,8 +341,8 @@ test("?v: chatbot.css f42, chatbot.js f45 (C14 ile arttı), paket p3; TR + EN ay
     assert.ok(h.includes('src="/assets/chatbot.js?v=f67" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
-    assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
-    assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.css\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.js\?v=/g) || []).length, 1);
   }
 });
 
@@ -352,7 +354,7 @@ test("İnceleme B1: Gönder'e basış kutu odaktayken odağı almaz (Safari/Fire
   assert.match(c, /form\.addEventListener\('submit',function\(e\)\{e\.preventDefault\(\);if\(!api\.bosMu\(R\.cevapB\)\)cevapGonder\(sy\)\}\);/);
 });
 
-test("İnceleme B2: gönderimi engelleyen kilit (deneme, sınır dışı) ≤768 tam ekranda görünür, yüksekliği bölmeden düşülür", () => {
+test("İnceleme B2: gönderimi engelleyen kilit (deneme, sınır dışı) ≤1023 tam ekranda görünür, yüksekliği bölmeden düşülür", () => {
   const k = fonk("kilitCiz");
   assert.match(k, /R\.kilit\.classList\.toggle\('cb-kilit-sert',!!\(x&&x\.kilit\)\);/);
   // kilit:true yalnız deneme ve sınır dışında
@@ -379,9 +381,9 @@ test("İnceleme B4: IG penceresi kapalıyken yönlendirme cümlesi görünür, E
   assert.match(fonk("cevapDurum"), /else if\(kapali\)ip=T\('Ziyaretçi yeniden yazarsa buradan cevap verebilirsin\.','If they message again, you can reply here\.'\);/);
 });
 
-test("İnceleme B5: kısa ekranda (≤768, <600 yükseklik) cevap kutusu yapışkan değil, akışı örtmez", () => {
-  assert.match(blok("@media (max-width:768px) and (max-height:599px)"), /\.cb-gelen-secili \.cb-cevap-kap\{position:static;box-shadow:none\}/);
-  assert.ok(KURAL.indexOf("@media (max-width:768px) and (max-height:599px)") > KURAL.indexOf(".cb-gelen-secili .cb-cevap-kap{position:sticky"), "yapışkan kuraldan sonra (aynı özgüllük)");
+test("İnceleme B5: kısa ekranda (≤1023, <600 yükseklik) cevap kutusu yapışkan değil, akışı örtmez", () => {
+  assert.match(blok("@media (max-width:1023px) and (max-height:599px)"), /\.cb-gelen-secili \.cb-cevap-kap\{position:static;box-shadow:none\}/);
+  assert.ok(KURAL.indexOf("@media (max-width:1023px) and (max-height:599px)") > KURAL.indexOf(".cb-gelen-secili .cb-cevap-kap{position:sticky"), "yapışkan kuraldan sonra (aynı özgüllük)");
 });
 
 test("İnceleme B8: lead'de yalnız not varsa özet notun ilk satırı", () => {
@@ -400,7 +402,7 @@ test("İnceleme B6: geniş kapta meta satırı adın altında tam genişlikte (E
   assert.match(KAP_GENIS, /\.cb-detay-kim,\.cb-detay-kim-m\{display:contents\}/);
   assert.match(KAP_GENIS, /\.cb-detay-meta\{grid-row:2;grid-column:2\/-1\}/);
   assert.match(KAP_GENIS, /\.cb-detay-d\{grid-row:1;grid-column:3\}/);
-  const Y = blok("@media (max-width:768px) and (max-height:599px) and (min-width:600px)");
+  const Y = blok("@media (max-width:1023px) and (max-height:599px) and (min-width:600px)");
   assert.match(Y, /\.cb-detay-bas\{grid-template-columns:var\(--dokunma\) minmax\(0,1fr\) auto auto\}/);
   assert.match(Y, /\.cb-detay-e\{grid-row:1;grid-column:3\}/);
   assert.match(Y, /\.cb-detay-diger\{grid-column:4\}/);

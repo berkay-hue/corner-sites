@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 
 const oku = p => readFileSync(new URL("../../sites/app.socialmediacorner.co/" + p, import.meta.url), "utf8");
 const CSS = oku("assets/chatbot.css");
+// tas2-chatbot: ≥1024 sahne/panel yerleşimi bu dosyada
+const TAS = oku("assets/tasarim-chatbot.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const JS = oku("assets/chatbot.js");
 // @media bloğunun gövdesi (tek düzey iç içe süslü parantez)
 const medya = (kosul) => {
@@ -99,7 +101,9 @@ test("C2-2: cevap kutusu tek satırdan başlar — studyo-hesap textarea.kutu (0
 
 test("C4-5: İstatistik'te Test sütunu gizli, ≥1100 tek sütun; sınıfı sekmeCiz ve ilk çizim verir; KPI en çok 4 sütun", () => {
   assert.match(CSS, /\.cb-duzen-gelen \.cb-test-yan,\.cb-duzen-ist \.cb-test-yan\{display:none\}/);
-  assert.match(medya("(min-width:1100px)"), /\.cb-duzen\.cb-duzen-gelen,\.cb-duzen\.cb-duzen-ist\{grid-template-columns:minmax\(0,1fr\)\}/);
+  // tas2-chatbot: eşik 1100 → 1024; tek sütunu artık paneli sahne + panel sütunlarına yayan kural verir
+  assert.ok(TAS.includes(".cb-kok :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-test-yan{display:none}"));
+  assert.ok(TAS.includes(".cb-kok :is(.cb-duzen-gelen,.cb-duzen-ist) .cb-panel{grid-area:3/1/6/3;border-left:0}"));
   assert.match(JS, /R\.duzen\.classList\.toggle\('cb-duzen-ist',S\.sekme==='istatistik'\)/);
   assert.match(JS, /\(S\.sekme==='istatistik'\?' cb-duzen-ist':''\)/);
   // C18: KPI'lar kit ck-kpi-grup — en çok 4 sütun (≤700'de 2×2; 3 KPI'da 3 sütun)

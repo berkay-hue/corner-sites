@@ -163,9 +163,9 @@ test("C1-1: Kanal ve Bot/site seçicileri 'Süz' açılır panelinde (kit ck-aci
   assert.match(p, /var K=window\.ck;if\(K&&typeof K\.baslat==='function'\)K\.baslat\(R\.listePane\);/);
   assert.doesNotMatch(KOD, /cb-gelen-sec(?!ili)/);
   assert.doesNotMatch(KURAL, /\.cb-gelen-sec(?!ili)/);
-  // panel kesilmez: tam genişlik seçici, açıkken iki bölmeli kutu taşmaya izin verir
+  // panel kesilmez: tam genişlik seçici, açıkken taşmaya izin verilir (tas2-chatbot: kesen kutu artık iki bölme değil, liste kartı)
   assert.match(KURAL, /\.cb-kok \.cb-suz-panel \.ck-secim>\.ck-girdi\{width:100%;/);
-  assert.match(KURAL, /\.cb-gelen-iki:has\(\.cb-suz-panel:not\(\[hidden\]\)\)\{overflow:visible\}/);
+  assert.match(KURAL, /\.cb-gelen-liste:has\(\.cb-suz-panel:not\(\[hidden\]\)\)\{overflow:visible\}/);
   assert.match(blok("@media (max-width:768px),(pointer:coarse)"), /\.cb-kok \.cb-suz-b\{min-height:var\(--dokunma\)\}/);
 });
 
@@ -550,7 +550,7 @@ test("?v: chatbot.css f42, chatbot.js f45 (C14 ile arttı), paket p3; TR + EN ay
     assert.ok(h.includes('src="/assets/chatbot.js?v=f67" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[01])"|chatbot\.js\?v=f(2\d|3\d|4[0-4])"/.test(h));
-    assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
-    assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.css\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.js\?v=/g) || []).length, 1);
   }
 });

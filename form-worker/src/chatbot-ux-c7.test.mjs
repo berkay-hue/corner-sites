@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 
 const oku = p => readFileSync(new URL("../../sites/app.socialmediacorner.co/" + p, import.meta.url), "utf8");
 const CSS = oku("assets/chatbot.css");
+// tas2-chatbot: ≥1024 sahne/panel yerleşimi bu dosyada
+const TAS = oku("assets/tasarim-chatbot.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const JS = oku("assets/chatbot.js");
 const TR = oku("chatbot.html");
 const EN = oku("en/chatbot.html");
@@ -139,10 +141,12 @@ test("§2.2: kod yalnız ck-durum__kod'da, fiil her yerde 'Yeniden dene'; eski b
 });
 
 /* ---------- dört bölüm hatası yerinde, çift duyuru yok ---------- */
-test("C0-4 liste: yerinde kodlu hata, sağ bölmedeki 'Bir konuşma seç' gizli; 401/origin/doğrulama genel yolda; yeniden denemede iskelet", () => {
+test("C0-4 liste: yerinde kodlu hata, gösterilecek liste yokken hata sahnede tek kart (gün özeti gizli); 401/origin/doğrulama genel yolda; yeniden denemede iskelet", () => {
   const l = fonk("listeHataCiz");
   assert.match(l, /yuklemeHatasi\(R\.konHata,T\('Konuşmalar yüklenemedi','Couldn\\'t load conversations'\),j,function\(\)\{/);
-  assert.match(l, /R\.iki\.classList\.toggle\('cb-gelen-hatali',!S\.gelen\.liste\.length\)/);
+  // tas2-chatbot: "Bir konuşma seç" kutusunun yerini gün özeti aldı; liste boşken hata onun yerine sahneye geçer, doluyken listenin başında kalır
+  assert.match(l, /var bosL=!S\.gelen\.liste\.length,yer=bosL&&S\.gelen\.secili==null&&R\.detayPane\?R\.detayPane:R\.konKaydir;/);
+  assert.match(l, /R\.iki\.classList\.toggle\('cb-gelen-hatali',bosL\)/);
   assert.match(l, /if\(!S\.gelen\.liste\.length\)iskeletCiz\(\);konusmaListeYukle\(devam\)/);
   assert.match(l, /yuklemeHatasi\(R\.konHata,[^\n]*function\(\)\{tekrarOdak='liste';/, "yeniden deneme odak bayrağı");
   assert.doesNotMatch(l, /hataBildir|bildir\(/);
@@ -151,7 +155,7 @@ test("C0-4 liste: yerinde kodlu hata, sağ bölmedeki 'Bir konuşma seç' gizli;
   assert.match(y, /if\(genelYol\(j\)\)\{R\.konListe\.removeAttribute\('aria-busy'\);hataBildir\(j\);return\}\n[^\n]*(\n[^\n]*)*?\n\s*if\(!devam&&S\.gelen\.araYol&&S\.gelen\.araYol!==anah\)\{S\.gelen\.liste=\[\];S\.gelen\.devam=false;S\.gelen\.araYol=null;S\.gelen\.yol=null\}\n[^\n]*\n\s*else if\(!devam&&araNorm\(S\.gelen\.ara\)&&S\.gelen\.liste\.length\)\{[^\n]*konusmaListeCiz\(\);return\}\n\s*listeHataCiz\(j,devam\);return\}/);
   assert.match(y, /R\.konHata\.hidden=true;bosalt\(R\.konHata\);if\(R\.iki\)R\.iki\.classList\.remove\('cb-gelen-hatali'\);/, "başarıda hata ve gizleme kalkar");
   assert.match(fonk("listeBastan"), /R\.iki\.classList\.remove\('cb-gelen-hatali','cb-gelen-ilk'\);if\(R\.ilk\)bosalt\(R\.ilk\);/);
-  assert.match(KURAL, /\.cb-gelen-hatali \.cb-detay-bos\{visibility:hidden\}/);
+  assert.match(KURAL, /\.cb-gelen-hatali \.cb-gun-ozet\{display:none\}/);
 });
 
 test("C0-4 ayrıntı: yerinde kodlu hata (düğme içerik genişliğinde), yeniden denemede baş + 3 balon iskeleti", () => {
@@ -218,13 +222,15 @@ test("§2.3 iskeletKap: meşgul kap iskeletin kendi kabı (aria-busy kendiliğin
   assert.deepEqual(w.children[1].children.map((c) => c.className), ["ck-iskelet ck-iskelet--metin", "ck-iskelet ck-iskelet--metin ck-iskelet--w40"]);
 });
 
-test("A-01/1 bot: üst kart + 2 satır (şerit, sekmeler), ≥1100 sağ sütun; HTML ilk çizimi JS iskeletiyle birebir (TR + EN)", () => {
+test("A-01/1 bot: üst kart + sekmeler + test sahnesi + şerit; HTML ilk çizimi JS iskeletiyle birebir (TR + EN)", () => {
   const { botIskelet, iskeletKap } = kur();
   const ana = botIskelet();
   assert.equal(ana.className, "cb-duzen cb-isk-bot");
-  const [sol, yan] = ana.children;
-  assert.deepEqual(sol.children.map((c) => c.className), ["cb-ust sheet cb-isk-ust", "cb-isk-serit", "cb-isk-sekme"]);
-  assert.equal(yan.className, "cb-test-yan", "≥1100'de görünen test sütunu (css .cb-test-yan)");
+  // tas2-chatbot: sahne .cb-ana içinde, sekmelerden sonra (odak sırası = görsel sıra); ≥1024 solda sahne, sağda panel
+  const [sol] = ana.children;
+  assert.equal(ana.children.length, 1);
+  assert.deepEqual(sol.children.map((c) => c.className), ["cb-ust sheet cb-isk-ust", "cb-isk-sekme", "cb-test-yan", "cb-isk-serit"]);
+  const yan = sol.children[2];
   assert.equal(yan.children[0].className, "cb-test cb-isk-test");
   assert.match(fonk("yukleniyor"), /iskeletKap\(kok,m\|\|T\('Yükleniyor…','Loading…'\),botIskelet\(\)\)/);
   for (const [h, m] of [[TR, "Chatbot paneli yükleniyor…"], [EN, "Loading the chatbot panel…"]]) {
@@ -311,13 +317,14 @@ test("C1-6 Gelen ilk kullanım: tek ck-durum + 'Kodu sitene ekle' (Kanallar) + i
   assert.match(c, /var odakGider=ilk&&!!R\.iki&&!!a&&a!==d\.body&&R\.iki\.contains\(a\)&&!\(R\.ilk&&R\.ilk\.contains\(a\)\);/);
   assert.match(c, /if\(odakGider\)\{var ib=durumDugmesi\(R\.ilk\);if\(ib\)ib\.focus\(\)\}/);
   assert.ok(c.indexOf("var odakGider=") < c.indexOf("classList.toggle('cb-gelen-ilk'"), "odak, bölme gizlenmeden önce okunur");
-  assert.match(c, /if\(R\.ilk\)\{if\(!ilk\)bosalt\(R\.ilk\);else if\(!R\.ilk\.firstChild\)R\.ilk\.appendChild\(ilkDurum\(tum\)\)\}/, "yoklamada durum yeniden kurulmaz (odak korunur)");
-  assert.match(fonk("gelenIcCiz"), /R\.ilk=h\('div',\{class:'cb-gelen-ilk-kap'\}\);\n\s*R\.iki=h\('div',\{class:'cb-gelen-iki'\},R\.listePane,R\.detayPane,R\.ilk\);/);
+  assert.match(c, /if\(R\.ilk\)\{if\(!ilk\)bosalt\(R\.ilk\);else if\(!R\.ilk\.firstChild\)\{R\.ilk\.appendChild\(ilkSahne\(\)\);R\.ilk\.appendChild\(ilkDurum\(tum\)\)\}\}/, "yoklamada durum yeniden kurulmaz (odak korunur)");
+  assert.match(fonk("gelenIcCiz"), /R\.ilk=h\('div',\{class:'cb-gelen-ilk-kap'\}\);\n\s*(?:\/\*[^\n]*\*\/\n\s*)?R\.iki=h\('div',\{class:'cb-gelen-iki'\},R\.detayPane,R\.listePane,R\.ilk\);/); // tas2-chatbot: sahne önde
   // bölmeler kaydırılmaz, gizlenir: var olan liste yer değiştirmez (ölçüm: C11-1280 CLS)
   assert.match(KURAL, /\.cb-gelen-ilk-kap\{display:none\}/);
   assert.match(KURAL, /\.cb-gelen-iki\.cb-gelen-ilk \.cb-gelen-ilk-kap\{display:block\}/);
   assert.match(KURAL, /\.cb-gelen \.cb-gelen-iki\.cb-gelen-ilk \.cb-gelen-liste,\.cb-gelen \.cb-gelen-iki\.cb-gelen-ilk \.cb-gelen-detay\{display:none\}/);
-  assert.match(KURAL, /\.cb-gelen-iki\.cb-gelen-ilk\{grid-template-columns:minmax\(0,1fr\);height:auto\}/);
+  // tas2-chatbot: iki bölme zaten tek sütun akar; ≥1024'te ilk kullanım kutusu örnek sahne + panel olarak iki sütunu kaplar
+  assert.ok(TAS.includes(".cb-kok .cb-gelen-ilk .cb-gelen-ilk-kap{display:grid;grid-column:1/-1;grid-template:minmax(0,1fr)/minmax(0,1fr) var(--tm-panel);min-height:0}"));
   assert.doesNotMatch(KURAL, /\.cb-gelen-ilk \.cb-gelen-liste-ust/);
 });
 
@@ -336,9 +343,11 @@ test("C4-2 istatistik: konusma===0 ise KPI ve grafik yerine tek ck-durum (aralı
   assert.match(c, /eylem:\{ad:T\('Kodu sitene ekle','Add the code to your site'\),ik:'web',fn:function\(\)\{sekmeSec\('kanallar',true\)\}\},\n\s*ikincil:S\.ist\.gun<90\?\{ad:T\('Son 90 güne bak','Look at the last 90 days'\),fn:istDoksan\}:\{ad:T\('Test et','Test'\),ek:'cb-durum-test',fn:function\(b\)\{testCekmeceAc\(b\)\}\}\}\);return\}/);
   // inceleme 7: kısa aralıkta ikincil "Son 90 güne bak" — aralık seçimi 90'a geçer, odak oraya, iskelet + yükleme
   assert.match(fonk("istDoksan"), /S\.ist\.gun=90;var x=R\.panel&&R\.panel\.querySelector\('input\[name="cb-ist-gun"\]\[value="90"\]'\);if\(x\)\{x\.checked=true;x\.focus\(\)\}istIskelet\(\);istYukle\(\)/);
-  // inceleme 5: alt çubuktaki "Test et" görünürken (<1100) kutudaki ikincil gizli — ekranda iki "Test et" yok
-  assert.match(KURAL, /@media \(max-width:1099px\)\{\.cb-durum-test\{display:none\}\}/);
-  assert.match(KURAL, /@media \(min-width:1100px\)\{\.cb-alt-cubuk\{display:none\}\}/);
+  // inceleme 5: alt çubuktaki "Test et" görünürken (<1024) kutudaki ikincil gizli — ekranda iki "Test et" yok
+  assert.match(KURAL, /@media \(max-width:1023px\)\{\.cb-durum-test\{display:none\}\}/);
+  // tas2-chatbot: çubuk ≥1024'te panelin altında kalır (Kaydet); içindeki "Test et" ve Gelen/İstatistik'teki çubuk gizli
+  assert.match(TAS, /\.cb-kok \.cb-alt-d>\.cb-test-ac,[^{]*\{display:none\}/);
+  assert.match(TAS, /\.cb-kok :is\(\.cb-duzen-gelen,\.cb-duzen-ist\) \.cb-alt-cubuk,[^{]*\{display:none\}/);
   assert.ok(c.indexOf("Number(t.konusma)===0") < c.indexOf("var kpi="), "KPI'lar çizilmeden önce");
   assert.ok(Number(undefined) !== 0 && Number("0") === 0 && Number(0) === 0, "toplam alanı yoksa durum çıkmaz");
 });

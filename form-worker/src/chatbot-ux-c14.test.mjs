@@ -609,7 +609,7 @@ test("?v: chatbot.css f44, chatbot.js f47 (C15), paket p5; TR + EN aynı; eski s
     assert.ok(h.includes('src="/assets/chatbot.js?v=f67" defer'));
     assert.ok(h.includes('src="/assets/chatbot-paket.js?v=p7" defer'));
     assert.ok(!/chatbot\.css\?v=f(2\d|3\d|4[0-2])"|chatbot\.js\?v=f(2\d|3\d|4[0-5])"/.test(h));
-    assert.equal((h.match(/chatbot\.css\?v=/g) || []).length, 1);
-    assert.equal((h.match(/chatbot\.js\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.css\?v=/g) || []).length, 1);
+    assert.equal((h.match(/\/chatbot\.js\?v=/g) || []).length, 1);
   }
 });

@@ -2522,7 +2522,7 @@ window.smcBotBasla=function(api){
     R.kanalOn=h('div',{class:'cb-site-onizle','aria-hidden':'true'});
     /* C17 B-6/1: ≥1024'te mini pencere gizli, yalnız konum/renk şeridi; not o genişlikte görünür (CSS .cb-onizle-genis) */
     k.appendChild(h('div',{class:'cb-onizle-kap'},h('p',{class:'ust-etiket',text:T('Sitende böyle görünür','How it looks on your site')}),R.kanalOn,
-      h('p',{class:'ipucu cb-onizle-genis',text:T('Sohbet penceresinin tamamı sağdaki Test et önizlemesinde.','The full chat window is in the Test preview on the right.')})));
+      h('p',{class:'ipucu cb-onizle-genis',text:T('Sohbet penceresinin tamamı soldaki Test et önizlemesinde.','The full chat window is in the Test preview on the left.')})));
     onIzleKanal();
     p.appendChild(k);
 
