@@ -357,7 +357,7 @@ test("3i motor: uçuştaki otomatik okumaya bağlanan Yenile meşgul görünür,
 });
 
 test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinler, CSS, ?v", () => {
-  assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 3, "liste, takvim, başlık");
+  assert.equal((K.match(/durumRozet\(j\)/g) || []).length, 4, "liste, sıradaki kart (tas2-kuyruk), takvim, başlık");
   assert.equal((K.match(/durumRozet\(j, true\)/g) || []).length, 0, "ykux9: Bilgiler'de Durum satırı yok (durum eylem kartının başında)");
   assert.doesNotMatch(K, /\brozet\(j\.state\)|DURUM_ROZET/);
   assert.match(K, /document\.addEventListener\('visibilitychange', function \(\) \{ if \(gorunurMu\(\)\) tazeleDonus\(\); else tazeleUyut\(\); \}\);/);
@@ -403,8 +403,8 @@ test("4 bağlantılar: tek rozet kaynağı, Yenile, görünürlük, rota, metinl
   assert.doesNotMatch(KC.slice(KC.indexOf("16 · ykux1"), KC.indexOf("E5 · boş kuyruk")), /(^|\})\s*\.rozet-bilgi/, "SC genel .rozet-bilgi kuralına dokunulmaz");
   // ?v: TR + EN tek ve güncel
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f2[678]"|studyo-kuyruk\.css\?v=f2[345]"/, d);
   }
 });

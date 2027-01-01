@@ -374,7 +374,7 @@ test("3b tarihsiz taslakta Onaya gönder: zaman yoksa alan altında hata, istek 
   assert.deepEqual(k.govde[0][1], { run_at: "2026-12-26T10:00:00+03:00" });
   const e = eylem(k), not = e.querySelector(".ck-uyari");
   assert.ok(not, "not eylem kartında");
-  assert.match(not.textContent, /Onaya gönderildi\. Aşağıdan onaylayabilirsin\./);
+  assert.match(not.textContent, /Onaya gönderildi\. Şimdi onaylayabilirsin\./);
   assert.equal(not.nextSibling, e.querySelector(".kq-onay"), "onay bloğunun hemen üstünde");
   assert.equal(BELGE.aktif, not);
   assert.equal(k.kok.children.filter((c) => c.classList.contains("ck-uyari")).length, 0, "kartın dışında not yok");
@@ -402,7 +402,7 @@ test("4a formdan onaya gönder ve planlı düzenlemeyi kaydet: not eylem kartın
   yaz(k, "#kq-metin", "Yeni gönderi"); cip(form(k), "yarin").click(); await gonder(k);
   assert.equal(k.loc.hash, "#is=99");
   const not = eylem(k).querySelector(".ck-uyari");
-  assert.match(not.textContent, /Onaya gönderildi\. Şimdi aşağıdan onaylarsan/);
+  assert.match(not.textContent, /Onaya gönderildi\. Şimdi onaylarsan/);
   assert.equal(not.nextSibling, eylem(k).querySelector(".kq-onay"));
   assert.equal(BELGE.aktif, not);
   // planlı işi kaydetmek onayı kaldırır (sunucu onay_bekliyor'a düşürür; saplamada PUT'tan sonra durum okunur)
@@ -601,8 +601,8 @@ test("6b CSS: basılı çip nötr (mürekkep + surface-3, vurgu rengi yok) + for
 
 test("6c ?v: studyo-kuyruk.js f48 / .css f45 TR + EN'de bir kez; eski sürüm yok", () => {
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f47"|studyo-kuyruk\.css\?v=f44"/, d);
   }
 });

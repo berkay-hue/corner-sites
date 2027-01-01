@@ -19,6 +19,7 @@ import vm from "node:vm";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
+const TK = oku("assets/tasarim-kuyruk.css"); // tas2-kuyruk: yerleşim kuralları sayfanın kendi dosyasında
 const K = oku("assets/studyo-kuyruk.js"), KC = oku("assets/studyo-kuyruk.css"), SH = oku("assets/studyo-hesap.css");
 const SAYFA = { tr: oku("yayin-kuyrugu.html"), en: oku("en/publish-queue.html") };
 function kes(src, bas) {
@@ -351,7 +352,7 @@ test("3b planlı işi kaydedince PUT → onay bekliyor; ayrıntıdaki not ok ton
   await k.bekle();
   assert.deepEqual(k.istek.filter((x) => x.startsWith("PUT")), ["PUT /publish/jobs/41"]);
   assert.equal(k.loc.hash, "#is=41");
-  assert.equal(k.kok.querySelector(".ck-uyari--ok").textContent, "Kaydedildi ve onaya gönderildi. Yayınlanması için aşağıdan yeniden onayla.");
+  assert.equal(k.kok.querySelector(".ck-uyari--ok").textContent, "Kaydedildi ve onaya gönderildi. Yayınlanması için yeniden onayla.");
   assert.equal(eylem(k).querySelector("#kq-eylem-b").textContent, "Sıradaki adım", "onay bekliyor: adım");
 });
 
@@ -366,16 +367,20 @@ test("4a liste: kaldırma notu ck-uyari--ok (odakta); 'Açık gönderi yok' dolg
   assert.equal(BELGE.aktif, not, "odak nota"); assert.equal(not.getAttribute("data-odak-anahtar"), "liste-not");
   assert.deepEqual(amberBildirim(k.kok), []);
   const l = kur({ isler: [is(43, "yayinlandi", { dk: -4000, upd: -3990 })] }); await l.bekle();
-  const bos = l.kok.querySelector("section.kq-bolum p.kq-acik-yok");
+  const bos = l.kok.querySelector("section.tq-sira-yok p.kq-acik-yok");
   assert.equal(bos.textContent, "Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.");
   assert.deepEqual(amberBildirim(l.kok), []);
 });
 
-test("4b iki grup kartında sütun hizası: tarihli grup sayfadaysa saatli satırlar aynı ilk sütunu alır (yalnız ≥ 769)", () => {
+test("4b sütun hizası: sahnedeki satırlar tek ızgarada, paneldeki satırlar (tarihli dahil) ikinci tek ızgarada", () => {
   // ykux11 (G-1.4): kanal sütunu 20 px ikon (--ikon-m)
-  assert.match(KC, /@media \(min-width:769px\)\{\.kq-kok:has\(\.kq-liste-tarihli\) \.kq-satir\{grid-template-columns:7\.25rem var\(--ikon-m\) minmax\(0,1fr\) auto\}\}/);
+  // tas2-kuyruk: tarihli grup ile saatli günler artık yan yana iki sütunda; :has() ile eşleme gereksiz, her kabın kendi tek ızgarası var
+  assert.doesNotMatch(KC, /\.kq-kok:has\(\.kq-liste-tarihli\)/);
+  assert.match(TK, /\.tq-sahne \.kq-satir,\.tq-sahne \.kq-isk-satir\{grid-template-columns:48px var\(--ikon-m\) minmax\(0,1fr\) auto;/, "sahne: saat, kanal, metin, rozet");
+  assert.match(TK, /\.tq-panel \.kq-satir,\.tq-panel \.kq-isk-satir\{grid-template-columns:var\(--ikon-m\) minmax\(0,1fr\) auto;/, "panel: kanal, tarih, rozet; metin altta");
+  assert.match(TK, /\.tq-panel :is\(\.kq-satir>\.rw-b,[^)]*\)\{grid-area:2 \/ 1 \/ auto \/ -1\}/);
   assert.match(KC, /\.kq-liste-tarihli \.kq-satir\{grid-template-columns:7\.25rem var\(--ikon-m\) minmax\(0,1fr\) auto\}/, "tarihli grubun ilk sütunu aynı genişlik");
-  assert.match(kes(K, "function listeGoster("), /kq-liste kq-liste-tarihli rows/);
+  assert.match(kes(K, "function tarihliListe("), /kq-liste kq-liste-tarihli rows/);
 });
 
 /* ---------- 5 · kaynak ---------- */
@@ -408,8 +413,8 @@ test("5 kaynak: seçili çip nötr (.kq-kok), SH aynen, kalan .bildirim yalnız 
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index|--accent|amber/i);
   assert.doesNotMatch(KC, /\.kq-iptal>\.bildirim|\.kq-tt-panel \.bildirim|\.kq-kok \.kq-blok/, "ölü kural yok (kabuk ve ykux10 kuralları dışında)");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-5]"|studyo-kuyruk\.css\?v=f(2\d|3[0-2])"/, d);
   }

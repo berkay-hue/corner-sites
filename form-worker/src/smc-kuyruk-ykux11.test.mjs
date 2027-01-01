@@ -186,7 +186,8 @@ function kur({ hash = "#liste", isler = [], en = false, cihaz = { bolge: "Europe
   const listeIstek = () => istek.filter((x) => x.yol === "GET /publish/jobs").length;
   return { kok: kokEl, main, istek, listeIstek, bekle, ilerle, git, gorunurluk, loc, db, duyuru, zam, simdi: () => saat };
 }
-const satirA = (k, id) => k.kok.querySelector(`a.kq-satir[href="#is=${id}"]`);
+// tas2-kuyruk: sıradaki gönderi satır değil, sahnedeki karttır (a.tq-kart); aynı bağlantı, aynı canlı tazeleme
+const satirA = (k, id) => k.kok.querySelector(`a.kq-satir[href="#is=${id}"]`) || k.kok.querySelector(`a.tq-kart[href="#is=${id}"]`);
 const rozet = (a) => a && a.querySelector(".rozet[data-durum]").textContent;
 const metinler = (kap, sec) => kap.querySelectorAll(sec).map((x) => x.textContent);
 const yayinla = (k, id, ek = {}) => Object.assign(k.db.find((x) => x.id === id), { state: "yayinlandi", updated_at: Z(k.simdi()), remote_id: "urn:li:share:1", ...ek });
@@ -198,6 +199,7 @@ const gunIs = (id, n, saat, ek = {}) => is(id, "planlandi", { run_at: Z(gun(n, s
 /* ---------- 1 · satır ailesi ---------- */
 test("1a satır: saat · .rw-i ikon · .rw-b (.rw-t + .rw-m) · .rw-x tek durum rozeti; meta tür/biçim/kaynak metni (TR + EN)", async () => {
   const isler = [
+    gunIs(99, 0, "12:30", { body: "Sıradaki" }), // tas2-kuyruk: kart bu iş; 1–7 satır
     gunIs(1, 0, "18:00", { body: "LinkedIn metni" }),
     gunIs(2, 0, "18:30", { platform: "instagram", media_url: "https://cdn.ornek.com/r.mp4", media_type: "video", body: "Reels" }),
     gunIs(3, 1, "10:00", { platform: "instagram", media_url: "https://cdn.ornek.com/a.jpg", platform_opts: { format: "carousel", items: [{ url: "https://cdn.ornek.com/a.jpg" }, { url: "https://cdn.ornek.com/b.jpg" }] }, body: "Karusel" }),
@@ -232,7 +234,7 @@ test("1a satır: saat · .rw-i ikon · .rw-b (.rw-t + .rw-m) · .rw-x tek durum 
 });
 
 test("1b kanal çizimleri: LinkedIn/Instagram raydaki, TikTok/YouTube Bağlı hesaplar'daki çizim; dördü birbirinden farklı", async () => {
-  const k = kur({ isler: ["linkedin", "instagram", "tiktok", "youtube"].map((p, i) => gunIs(i + 1, 1, "10:0" + i, { platform: p, media_url: p === "linkedin" ? null : "https://cdn.ornek.com/x.mp4", media_type: p === "linkedin" ? "image" : "video" })) });
+  const k = kur({ isler: [gunIs(99, 0, "12:30")].concat(["linkedin", "instagram", "tiktok", "youtube"].map((p, i) => gunIs(i + 1, 1, "10:0" + i, { platform: p, media_url: p === "linkedin" ? null : "https://cdn.ornek.com/x.mp4", media_type: p === "linkedin" ? "image" : "video" }))) });
   await k.bekle();
   const ciz = (id) => satirA(k, id).children[1].children.map((e) => e.tagName.toLowerCase() + JSON.stringify(Object.fromEntries(Object.entries(e.attr).filter(([a]) => a !== "class"))));
   const [li, ig, tt, yt] = [1, 2, 3, 4].map(ciz);
@@ -248,7 +250,7 @@ test("1b kanal çizimleri: LinkedIn/Instagram raydaki, TikTok/YouTube Bağlı he
   assert.deepEqual(tt, ['path{"d":"M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"}', 'path{"d":"M14 4c.5 2.5 2.5 4 5 4"}']);
   assert.deepEqual(yt, ['rect{"x":"2.5","y":"5.5","width":"19","height":"13","rx":"4"}', 'path{"d":"M10 9.5v5l4.5-2.5z"}']);
   // tanınmayan kanal: boş .rw-i yer tutucu (sütun hizası bozulmaz)
-  const k2 = kur({ isler: [gunIs(9, 1, "10:00", { platform: "x" })] }); await k2.bekle();
+  const k2 = kur({ isler: [gunIs(99, 0, "12:30"), gunIs(9, 1, "10:00", { platform: "x" })] }); await k2.bekle();
   assert.deepEqual(cocukSinif(satirA(k2, 9)), ["kq-saat", "rw-i kq-kanal-ikon", "rw-b kq-satir-b", "kq-satir-son rw-x"]);
 });
 
@@ -263,8 +265,9 @@ test("1c örnek kip ve kilit örneği: 'örnek' meta metninde, satırda tek roze
   assert.doesNotMatch(K, /function (aiRozet|videoRozet)\(/);
 });
 
-test("1d canlı tazeleme yeni satırda: yalnız imza değişince DOM'a dokunulmaz (ikon aynı öğe); yayınlanınca yerinde, tek rozet, ikon kalır", async () => {
-  const k = kur({ isler: [is(1, "planlandi", { dk: -1, body: "Öğlen" }), gunIs(2, 1, "10:00")] }); await k.bekle();
+test("1d canlı tazeleme yeni satırda: yalnız imza değişince DOM'a dokunulmaz (ikon aynı öğe); yayınlanınca odak bağlantısında kalır, tek rozet, ikon kalır", async () => {
+  const k = kur({ isler: [is(1, "planlandi", { dk: -1, body: "Öğlen" }), is(6, "planlandi", { dk: -2 }), gunIs(2, 1, "10:00")] }); await k.bekle();
+  assert.ok(satirA(k, 6).classList.contains("tq-kart"), "tas2-kuyruk: en erken iş kartta, 1 satırda");
   const a = satirA(k, 1), ik = a.children[1], b = a.children[2];
   a.focus();
   Object.assign(k.db[0], { updated_at: Z(dk(0)), attempts: 1 });
@@ -272,11 +275,14 @@ test("1d canlı tazeleme yeni satırda: yalnız imza değişince DOM'a dokunulma
   assert.equal(a.children[1], ik, "yalnız imza: ikon aynı öğe");
   assert.equal(a.children[2], b);
   yayinla(k, 1); await k.ilerle(30000);
-  assert.equal(satirA(k, 1), a, "aynı bağlantı");
-  assert.equal(BELGE.aktif, a, "odak yerinde");
-  assert.equal(a.querySelectorAll(".rozet").length, 1);
-  assert.equal(rozet(a), "Yayınlandı");
-  assert.equal(a.children[1].getAttribute("data-kanal"), "linkedin");
+  // tas2-kuyruk: yayınlanan iş sahneden panele ("Yeni yayınlananlar") geçer; odak aynı işin bağlantısını izler
+  const y = satirA(k, 1);
+  assert.equal(k.kok.querySelectorAll('a[href="#is=1"]').length, 1, "tek bağlantı");
+  assert.ok(y.closest(".tq-yeni"), "panelde Yeni yayınlananlar");
+  assert.equal(BELGE.aktif, y, "odak aynı işte");
+  assert.equal(y.querySelectorAll(".rozet").length, 1);
+  assert.equal(rozet(y), "Yayınlandı");
+  assert.equal(y.children[1].getAttribute("data-kanal"), "linkedin");
   assert.deepEqual(k.duyuru, ["LinkedIn gönderisi yayınlandı."]);
   assert.match(kes(K, "function gorunus("), /el\.getAttribute \? el\.getAttribute\('class'\) \|\| '' : ''/, "SVG sınıfı öznitelikten (SVGAnimatedString değil)");
 });
@@ -284,7 +290,7 @@ test("1d canlı tazeleme yeni satırda: yalnız imza değişince DOM'a dokunulma
 /* ---------- 2 · gün başlığı ---------- */
 test("2 gün başlığı tek biçim: 'Bugün · Cuma, 25 Aralık', 'Yarın · …', öteki gün 'Pazar, 27 Aralık'; tarihsiz 'Tarihi yok' (TR + EN)", async () => {
   for (const en of [false, true]) {
-    const k = kur({ isler: [gunIs(1, 0, "18:00"), gunIs(2, 1, "10:00"), gunIs(3, 2, "10:00"), gunIs(4, 8, "09:00"), is(5, "taslak", { run_at: null })], en }); await k.bekle();
+    const k = kur({ isler: [gunIs(99, 0, "12:30"), gunIs(1, 0, "18:00"), gunIs(2, 1, "10:00"), gunIs(3, 2, "10:00"), gunIs(4, 8, "09:00"), is(5, "taslak", { run_at: null })], en }); await k.bekle();
     assert.deepEqual(metinler(k.kok, "h3.kq-gun-baslik"), en
       ? ["Today · Friday 25 December", "Tomorrow · Saturday 26 December", "Sunday 27 December", "Saturday 2 January", "No date"]
       : ["Bugün · Cuma, 25 Aralık", "Yarın · Cumartesi, 26 Aralık", "Pazar, 27 Aralık", "Cumartesi, 2 Ocak", "Tarihi yok"]);
@@ -309,8 +315,9 @@ test("3a satır bütçesi: bugün + yarın hep açık, bütçe dolunca sonraki g
     assert.deepEqual(metinler(d, "h3.kq-gun-baslik"), en ? ["Monday 28 December", "Tuesday 29 December", "Wednesday 30 December", "Thursday 31 December"] : ["Pazartesi, 28 Aralık", "Salı, 29 Aralık", "Çarşamba, 30 Aralık", "Perşembe, 31 Aralık"]);
     const plan = k.kok.querySelector('section.kq-bolum[aria-labelledby="kq-plan-b"]');
     const acikSatir = plan.querySelectorAll("a.kq-satir").filter((a) => !a.closest("details"));
-    assert.equal(acikSatir.length, 11, "bugün 3 + yarın 4 + 2. gün 3 + tarihsiz 1");
-    assert.equal(plan.querySelector(".kq-bolum-say").textContent, "19", "adet katlananları da sayar");
+    assert.equal(k.kok.querySelectorAll("a.tq-kart").length, 1, "tas2-kuyruk: bugünün ilki kartta, listede tekrar edilmez");
+    assert.equal(acikSatir.length, 10, "bugün 2 (+1 kart) + yarın 4 + 2. gün 3 + tarihsiz 1");
+    assert.equal(plan.querySelector(".kq-bolum-say").textContent, "18", "adet katlananları da sayar");
     assert.equal(k.kok.querySelector('section.kq-dikkat').querySelectorAll("a.kq-satir").length, 2, "dikkat işleri katlanmaz");
     assert.ok(!satirA(k, 91).closest("details"));
   }
@@ -325,7 +332,9 @@ test("3b saf kural uzakSinir: ilk dolu gün hep açık; 14 gün tavanı; geçmi�
   const b = [...Array.from({ length: 8 }, (_, i) => gunIs(200 + i, 0, "2" + (i % 4) + ":0" + i)), gunIs(210, 1, "09:00"), gunIs(211, 1, "10:00"), gunIs(212, 2, "09:00")];
   assert.deepEqual(await liste(b), ["Sonraki günler (1)", false]);
   // az iş + 20 gün ötesi: eski kural, ad "Sonraki haftalar"
-  assert.deepEqual(await liste([gunIs(300, 1, "09:00"), gunIs(301, 20, "09:00")]), ["Sonraki haftalar (1)", false]);
+  assert.deepEqual(await liste([gunIs(299, 1, "08:00"), gunIs(300, 1, "09:00"), gunIs(301, 20, "09:00")]), ["Sonraki haftalar (1)", false]);
+  // tas2-kuyruk: yakın tek iş karttaysa altta yalnız kapalı kutu kalmasın, bölüm açık gelir
+  assert.deepEqual(await liste([gunIs(300, 1, "09:00"), gunIs(301, 20, "09:00")]), ["Sonraki haftalar (1)", true]);
   // bütçe 14 günden sonra dolarsa tavan kazanır
   assert.deepEqual(await liste([...Array.from({ length: 7 }, (_, i) => gunIs(400 + i, 1, "1" + i + ":00")), gunIs(410, 15, "09:00"), gunIs(411, 16, "09:00")]), ["Sonraki haftalar (2)", false]);
   // son 24 saatte yayınlanan (bugün) görünür satır: bütçeye girer
@@ -334,7 +343,7 @@ test("3b saf kural uzakSinir: ilk dolu gün hep açık; 14 gün tavanı; geçmi�
   assert.match(K, /var YAKIN_SATIR = 8;/);
 });
 
-test("3c canlı tazeleme: katlanmış listede iş yayınlanınca satır yerinde; açılmış 'Sonraki günler' açık kalır; yer izi aynı sınırla", async () => {
+test("3c canlı tazeleme: katlanmış listede iş yayınlanınca sıradaki ilerler, odak işi izler; açılmış 'Sonraki günler' açık kalır; yer izi aynı sınırla", async () => {
   const isler = [is(1, "planlandi", { dk: -1, body: "Öğlen" })];
   for (let i = 0; i < 7; i++) isler.push(gunIs(10 + i, 1, "1" + i + ":00"));
   isler.push(gunIs(30, 2, "09:00"), gunIs(31, 3, "09:00"));
@@ -344,8 +353,13 @@ test("3c canlı tazeleme: katlanmış listede iş yayınlanınca satır yerinde;
   d.setAttribute("open", "");
   const a = satirA(k, 1); a.focus();
   yayinla(k, 1); await k.ilerle(30000);
-  assert.equal(satirA(k, 1), a, "yerinde (bölüm ve sınır aynı: yayınlanan da görünür satır)");
-  assert.equal(k.kok.querySelector('details[data-kq-bolum="uzak"]'), d, "bölüm yeniden çizilmedi");
+  // tas2-kuyruk: sıradaki kart yayınlandı → panele geçer, kart bir sonraki işe ilerler (sessiz yeniden çizim); sınır aynı, açık bölüm açık
+  assert.ok(a.classList.contains("tq-kart")); assert.ok(satirA(k, 1).closest(".tq-yeni"));
+  assert.equal(BELGE.aktif, satirA(k, 1), "odak aynı işte");
+  assert.equal(k.kok.querySelector("a.tq-kart").getAttribute("href"), "#is=10", "sıradaki ilerledi");
+  const d2 = k.kok.querySelector('details[data-kq-bolum="uzak"]');
+  assert.equal(d2.getAttribute("open"), "", "açık kaldı");
+  assert.equal(d2.querySelector("summary").textContent, "Sonraki günler (2)", "sınır aynı");
   // yer izi (canlı tazeleme) liste çizimiyle aynı sınırı kullanır
   assert.match(kes(K, "function listeIz("), /sinir = kip === 'takvim' \? null : listeSinir\(jobs, an\)/);
   assert.match(kes(K, "function bolumAl("), /uzakMi\(j, an, sinir\) \? 'uzak'/);
@@ -400,8 +414,8 @@ test("5 kaynak: CSS bloğu 23 (satır ailesi kuyruk kapsamında, 390'da 2 satır
   for (const f of ["satir", "kanalIkon", "metaParcalar", "gunBaslik", "uzakSinir", "listeSinir"]) assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, f);
   assert.doesNotMatch(K, /kilitliMi|Viral/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f43"|studyo-kuyruk\.css\?v=f40"/, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
   }
@@ -411,6 +425,7 @@ test("5 kaynak: CSS bloğu 23 (satır ailesi kuyruk kapsamında, 390'da 2 satır
 test("6a meta parçaları bölünmez span ('Instagram ·' + ' ' + 'Story'); metin aynen; dikkat satırında tarihsiz 'Tarih yok', gün grubunda '—' aria-hidden (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ en, isler: [
+      gunIs(99, 0, "12:30"), // tas2-kuyruk: kart bu iş
       gunIs(1, 1, "11:00", { platform: "instagram", media_url: "https://cdn.ornek.com/s.jpg", platform_opts: { format: "story" }, body: "" }),
       gunIs(2, 1, "19:00", { platform: "youtube", media_url: "https://cdn.ornek.com/y.mp4", media_type: "video", kaynak: "aivideo", body: "Y" }),
       is(3, "taslak", { run_at: null }),

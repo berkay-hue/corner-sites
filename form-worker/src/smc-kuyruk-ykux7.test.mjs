@@ -312,7 +312,9 @@ test("4 done_limit: bitmişler sınıra gelince ipucu 'Yayınlanan ve iptal edil
     assert.equal(ip[0].textContent, en ? "Showing your latest 50 published and cancelled posts." : "Son 50 yayınlanan ve iptal edilen gönderin gösteriliyor.");
     assert.equal(ip[0].closest("details"), null, "kutunun içinde değil");
     const d = k.kok.querySelector('details[data-kq-bolum="bitti"]');
-    assert.equal(k.kok.children[k.kok.children.indexOf(d) + 1], ip[0], "'Yayınlanan ve iptal edilenler' bölümünün hemen altında");
+    // tas2-kuyruk: bölüm sağ panelde; ipucu aynı panelde hemen altında
+    assert.ok(d.parentNode.classList.contains("tq-panel"));
+    assert.equal(d.parentNode.children[d.parentNode.children.indexOf(d) + 1], ip[0], "'Yayınlanan ve iptal edilenler' bölümünün hemen altında");
     assert.equal(ip[0].className, "ipucu kq-sinir-ipucu");
     const az = kur({ en, isler: [...acik, ...bitmis.slice(1)], liste: { done_limit: 50 } }); await az.bekle();
     assert.equal(az.kok.querySelector(".kq-sinir-ipucu"), null, "49 bitmiş + 60 açık (109 iş): ipucu yok");
@@ -325,7 +327,10 @@ test("4 done_limit: bitmişler sınıra gelince ipucu 'Yayınlanan ve iptal edil
   const yeni = Array.from({ length: 3 }, (_, i) => is(500 + i, "yayinlandi", { dk: -60 - i, upd: -50 - i }));
   const t = kur({ isler: yeni, liste: { done_limit: 3 } }); await t.bekle();
   assert.equal(t.kok.querySelector('details[data-kq-bolum="bitti"]'), null);
-  assert.equal(t.kok.children.indexOf(t.kok.querySelector(".kq-sinir-ipucu")), 2);
+  // tas2-kuyruk: bitmişler bölümü yoksa ipucu panelde, saat notundan hemen önce (kutu dışında, bir kez)
+  const tp = t.kok.querySelector(".tq-panel"), tIp = t.kok.querySelectorAll(".kq-sinir-ipucu");
+  assert.equal(tIp.length, 1); assert.equal(tIp[0].parentNode, tp); assert.equal(tIp[0].closest("details"), null);
+  assert.ok(tp.children[tp.children.indexOf(tIp[0]) + 1].classList.contains("kq-saat-ipucu"));
 });
 
 /* ---------- 5 · imza + kaynak ---------- */
@@ -338,7 +343,7 @@ test("5 imza: held doluyken imzaya girer, boşken eski biçim; kaynak: satır i�
   assert.notEqual(f({ ...j, held: "busy" }), f({ ...j, held: "breaker" }));
   for (const ad of ["heldNeden", "heldEngel", "gecisKutusu"]) assert.doesNotMatch(kes(K, "function " + ad + "("), /innerHTML|insertAdjacentHTML|\.style\b|style:/, ad);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
     assert.equal(h.split("studyo-kuyruk.js?v=f51").length - 1, 0, d);
   }
 });

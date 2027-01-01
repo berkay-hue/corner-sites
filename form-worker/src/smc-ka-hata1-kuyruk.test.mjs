@@ -346,7 +346,7 @@ for (const [ne, en] of [["onaya", false], ["taslak", true]]) {
     const k = await dusmus({ en }, ne); k.db[0].state = "planlandi";
     await yazGonder(k, "Düzeltilmiş metin", ne);
     assert.equal(k.db[0].state, "onay_bekliyor"); assert.equal(k.db[0].body, "Düzeltilmiş metin");
-    assert.match(metinler(k, ".ck-uyari").join(" "), en ? /latest changes\. Approve it again below/ : /güncellendi\. Yayınlanması için aşağıdan yeniden onayla\./);
+    assert.match(metinler(k, ".ck-uyari").join(" "), en ? /latest changes\. Approve it again to publish/ : /güncellendi\. Yayınlanması için yeniden onayla\./);
   });
 }
 for (const [durum, en, bek] of [["yayinlandi", false, /önceki hâliyle yayınlandı; son değişikliklerin eklenmedi/], ["yayinlandi", true, /was published in its earlier version/], ["yayinlaniyor", false, /önceki hâliyle yayınlanıyor/]]) {

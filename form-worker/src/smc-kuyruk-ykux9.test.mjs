@@ -18,6 +18,7 @@ import vm from "node:vm";
 
 const S = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = (p) => readFileSync(new URL(p, S), "utf8");
+const TK = oku("assets/tasarim-kuyruk.css"); // tas2-kuyruk: yerleşim kuralları sayfanın kendi dosyasında
 const K = oku("assets/studyo-kuyruk.js"), KC = oku("assets/studyo-kuyruk.css");
 const SAYFA = { tr: oku("yayin-kuyrugu.html"), en: oku("en/publish-queue.html") };
 function kes(src, bas) {
@@ -313,9 +314,9 @@ test("2d inceleme 6: Sırada / Yayınlanıyor nabız noktası geniş ekranda dur
     const k = kur({ hash: "#is=" + id, isler }); await k.bekle();
     assert.equal(eylem(k).querySelector(".kq-durum-bas").classList.contains("kq-durum-bas--nokta"), var_, "#" + id);
   }
-  assert.match(KC, /@media \(min-width:769px\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{[^}]*animation:kq-nabiz/);
-  assert.match(KC, /@media \(min-width:769px\) and \(prefers-reduced-motion:reduce\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{animation:none\}\}/);
-  assert.match(KC, /@media \(min-width:769px\) and \(forced-colors:active\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{forced-color-adjust:none;background:CanvasText\}\}/);
+  assert.match(KC, /^\.kq-durum-bas--nokta \.kq-durum-ad::after\{[^}]*animation:kq-nabiz/m); // tas2-kuyruk: başlık rozeti dar ekranda da gizli; nokta her genişlikte durum adında
+  assert.match(KC, /@media \(prefers-reduced-motion:reduce\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{animation:none\}\}/);
+  assert.match(KC, /@media \(forced-colors:active\)\{\.kq-durum-bas--nokta \.kq-durum-ad::after\{forced-color-adjust:none;background:CanvasText\}\}/);
 });
 
 /* ---------- 3 · Bilgiler ---------- */
@@ -447,20 +448,22 @@ test("8 kaynak: CSS bloğu (ızgara alanı, yapışkan önizleme, mobil yer tutu
   const blok = KC.slice(i, j);
   assert.doesNotMatch(blok, /#[0-9a-f]{3,8}\b|!important|z-index|--accent|(^|[;{\s])order\s*:/i);
   for (const t of ["--ck-warn", "--ck-info", "--ck-ok", "--ck-bad"]) assert.ok(blok.includes("var(" + t + ")"), t);
-  assert.match(blok, /@media \(min-width:769px\)\{\.kq-ayrinti-bas \.kq-bas-rozet\{display:none\}\}/);
-  assert.match(blok, /@media \(max-width:1023px\)\{\.kq-onizleme \.kq-gorsel:not\(:has\(video\)\)\{aspect-ratio:auto;min-height:6rem\}\}/);
+  assert.match(blok, /^\.kq-ayrinti-bas \.kq-bas-rozet\{display:none\}/m);
+  // tas2-kuyruk: oynatılamayan medya her genişlikte kısa kutu (önce yalnız telefonda)
+  assert.match(TK, /\n\.kq-onizleme \.kq-gorsel:not\(:has\(video\)\)\{[^}]*aspect-ratio:auto;min-height:0;/);
   assert.match(blok, /\.kq-teknik>summary\{[^}]*min-height:var\(--kontrol\)/);
   assert.match(blok, /@media \(max-width:768px\)\{\.kq-teknik>summary\{min-height:var\(--dokunma\)\}\}/);
-  assert.match(KC, /\.kq-ayrinti>\.kq-onizleme-kap\{grid-column:1;grid-row:1 \/ span 3;position:sticky;top:calc\(var\(--st-ust\) \+ var\(--s4\)\)\}/);
-  assert.match(KC, /\.kq-ayrinti>\.kq-eylem\{grid-column:2;grid-row:1\}/);
-  assert.match(KC, /prefers-reduced-motion[^]*\.kq-ayrinti>\.kq-onizleme-kap\{position:static\}/);
+  // tas2-kuyruk: sayfa değil çerçevenin içi kayar; önizleme sahnede sabit, eylem panelin başında. Sabitleme hareket değil (kaydırma bağlı animasyon yok)
+  assert.match(TK, /\.kq-ayrinti>\.kq-onizleme-kap\{grid-area:1 \/ 1 \/ span 3;position:sticky;top:0;/);
+  assert.match(TK, /\.kq-ayrinti>\.kq-eylem\{grid-area:1 \/ 2\}/);
+  assert.doesNotMatch(TK, /transition|animation/);
   for (const ad of ["durumBasi", "durumIkon", "cihazSaati", "goreliTarih", "zamanEl", "tamZaman", "kodSatiri"]) {
     const f = kes(K, "function " + ad + "(");
     assert.doesNotMatch(f, /innerHTML|insertAdjacentHTML|\.style\b|style:/, ad);
   }
   assert.doesNotMatch(kes(K, "function ayrintiGoster("), /innerHTML|insertAdjacentHTML|\.style\.|'style'|style:/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
   }
 });

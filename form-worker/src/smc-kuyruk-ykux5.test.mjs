@@ -188,7 +188,8 @@ function kur({ hash = "#liste", isler = [], en = false, cihaz = { bolge: "Europe
   const listeIstek = () => istek.filter((x) => x.yol === "GET /publish/jobs").length;
   return { kok: kokEl, main, istek, listeIstek, bekle, ilerle, git, gorunurluk, loc, db, duyuru, zam, simdi: () => saat };
 }
-const satirA = (k, id) => k.kok.querySelector(`a.kq-satir[href="#is=${id}"]`);
+// tas2-kuyruk: sıradaki gönderi listede satır değil, sahnede kart (a.tq-kart); aynı data-kq-is kabı ve odak anahtarı
+const satirA = (k, id) => k.kok.querySelector(`a.kq-satir[href="#is=${id}"]`) || k.kok.querySelector(`a.tq-kart[href="#is=${id}"]`);
 const rozet = (a) => a && a.querySelector(".rozet[data-durum]").textContent;
 const metinler = (kap, sec) => kap.querySelectorAll(sec).map((x) => x.textContent);
 const yayinla = (k, id, ek = {}) => Object.assign(k.db.find((x) => x.id === id), { state: "yayinlandi", updated_at: Z(k.simdi()), remote_id: "urn:li:share:1", ...ek });
@@ -199,14 +200,15 @@ const temel = () => [
 ];
 
 /* ---------- 1 · canlı liste ---------- */
-test("1a liste: iş yayınlanınca ≤ 35 sn'de satır yerinde değişir, bugünün grubunda kalır, odak yerinde, tek duyuru (TR + EN)", async () => {
+// tas2-kuyruk: yayınlanan iş sahneden panele ("Yeni yayınlananlar") geçer, sıradaki gönderi bir sonraki işe ilerler; yeniden çizim sessiz
+test("1a liste: iş yayınlanınca ≤ 35 sn'de panele geçer, sıradaki ilerler, odak aynı işte, tek duyuru (TR + EN)", async () => {
   for (const en of [false, true]) {
     const k = kur({ isler: temel(), en, ckKesik: true }); await k.bekle();
     assert.equal(k.listeIstek(), 1, "ilk yükleme");
     assert.equal(rozet(satirA(k, 1)), en ? "Queued" : "Sırada");
     const odak = satirA(k, 3); odak.focus();
-    const digerOge = k.kok.querySelector('[data-kq-is="2"]'), baslik = k.kok.querySelector("#kq-plan-b");
-    assert.equal(baslik.querySelector(".kq-bolum-say").textContent, "4");
+    assert.ok(satirA(k, 1).classList.contains("tq-kart"), "sıradaki gönderi sahnede");
+    assert.equal(k.kok.querySelector("#kq-plan-b .kq-bolum-say").textContent, "3", "sıradaki sayılmaz (altta tekrar yok)");
     await k.ilerle(5000);
     yayinla(k, 1); // sunucu işi 5. saniyede yayınladı
     await k.ilerle(24999);
@@ -219,12 +221,12 @@ test("1a liste: iş yayınlanınca ≤ 35 sn'de satır yerinde değişir, bugün
     assert.equal(k.kok.querySelectorAll('a[href="#is=1"]').length, 1);
     assert.ok(a.parentNode.classList.contains("kq-satir-yayinda"), "soluk satır");
     assert.equal(a.closest("details"), null, "kapalı bölüme inmedi");
-    assert.match(a.closest(".kq-grup").querySelector("h3").textContent, en ? /^Today · / : /^Bugün · /, "bugünün grubunda");
-    assert.equal(a.closest("section.kq-bolum").getAttribute("aria-labelledby"), "kq-plan-b");
-    assert.equal(BELGE.aktif, odak, "odak aynı öğede (yeniden çizim yok)");
-    assert.equal(k.kok.querySelector('[data-kq-is="2"]'), digerOge, "değişmeyen satır aynı öğe");
-    assert.equal(k.kok.querySelector("#kq-plan-b"), baslik, "bölüm yeniden çizilmedi");
-    assert.equal(baslik.querySelector(".kq-bolum-say").textContent, "3", "açık iş adedi düştü");
+    assert.equal(a.closest("section.kq-bolum").getAttribute("aria-labelledby"), "kq-yeni-b", "panelde Yeni yayınlananlar");
+    assert.ok(satirA(k, 2).classList.contains("tq-kart"), "sıradaki bir sonraki işe geçti");
+    assert.match(k.kok.querySelector("#kq-sira-b").textContent, en ? /^Next post: Today 18:00$/ : /^Sıradaki gönderi: Bugün 18:00$/, "özet bayat kalmadı");
+    assert.equal(BELGE.aktif, satirA(k, 3), "odak aynı işte");
+    assert.equal(BELGE.aktif.getAttribute("href"), odak.getAttribute("href"));
+    assert.equal(k.kok.querySelector("#kq-plan-b .kq-bolum-say").textContent, "2", "açık iş adedi düştü");
     assert.deepEqual(k.duyuru, [en ? "LinkedIn post published." : "LinkedIn gönderisi yayınlandı."], "tek duyuru");
     // terminal: geçişte iş kalmadı → istek durur (iş 2 akşam: saatinin 1 dk öncesine kadar istek yok)
     await k.ilerle(5 * 60000);
@@ -234,8 +236,11 @@ test("1a liste: iş yayınlanınca ≤ 35 sn'de satır yerinde değişir, bugün
 });
 
 test("1b odak değişen satırdaysa aynı bağlantı kalır (yeniden odak yok); yalnız imza değişince DOM'a dokunulmaz; açılır bölüm ve kaldırma notu yerinde", async () => {
-  const k = kur({ isler: [...temel(), is(9, "yayinlandi", { dk: -4000, upd: -3990 })] }); await k.bekle();
+  // tas2-kuyruk: yerinde değişim aynı bölümde kalan durum değişimidir (Sırada → Yayınlanıyor); sahnedeki kart ve listedeki satır aynı kural
+  for (const sahnede of [true, false]) {
+  const k = kur({ isler: [is(1, "planlandi", { dk: -1, platform: "instagram" }), ...(sahnede ? [] : [is(7, "planlandi", { dk: -3 })]), ...temel().slice(1), is(9, "yayinlandi", { dk: -4000, upd: -3990 })] }); await k.bekle();
   const a0 = satirA(k, 1), kap0 = a0.parentNode;
+  assert.equal(a0.classList.contains("tq-kart"), sahnede);
   a0.focus();
   k.kok.querySelector('details[data-kq-bolum="bitti"]').setAttribute("open", "");
   // yalnız imza (updated_at, attempts) değişir: görünen aynı → satırın çocukları bile aynı öğe
@@ -245,16 +250,18 @@ test("1b odak değişen satırdaysa aynı bağlantı kalır (yeniden odak yok); 
   await k.ilerle(30000);
   assert.equal(k.listeIstek(), 2);
   assert.equal(a0.children[0], cocuk0, "yalnız imza: DOM'a dokunulmadı");
-  yayinla(k, 1); await k.ilerle(30000);
+  const baslik0 = k.kok.querySelector("#kq-sira-b");
+  Object.assign(k.db[0], { last_error: "ig_in_progress", updated_at: Z(dk(1)) }); await k.ilerle(30000);
   Dugum.prototype.focus = odakAsil;
+  assert.equal(k.kok.querySelector("#kq-sira-b"), baslik0, "görünüm yeniden çizilmedi");
   assert.equal(satirA(k, 1), a0, "aynı bağlantı öğesi");
   assert.equal(a0.parentNode, kap0, "aynı satır kabı");
-  assert.ok(kap0.classList.contains("kq-satir-yayinda"), "sınıf yerinde yenilendi");
   assert.equal(BELGE.aktif, a0, "odak aynı öğede");
   assert.equal(odakSay, 0, "yeniden odak verilmedi (ekran okuyucu satırı yeniden okumaz)");
-  assert.equal(rozet(BELGE.aktif), "Yayınlandı");
-  assert.deepEqual(k.duyuru, ["LinkedIn gönderisi yayınlandı."], "tek duyuru");
+  assert.equal(rozet(BELGE.aktif), "Yayınlanıyor");
+  assert.deepEqual(k.duyuru, [], "ara durum duyurulmaz");
   assert.equal(k.kok.querySelector('details[data-kq-bolum="bitti"]').getAttribute("open"), "", "kullanıcının açtığı bölüm açık");
+  }
   // ykux4 kaldırma notu: listede sessiz yeniden çizimde aynı öğe olarak kalır, odak notta kalır
   const n = kur({ hash: "#is=8", isler: [is(1, "planlandi", { dk: -1 }), is(8, "basarisiz", { dk: -200, upd: -190, last_error: "li_forbidden" })] }); await n.bekle();
   const tik = (m) => n.kok.querySelectorAll("button").find((b) => b.textContent === m && !b.closest("[hidden]")).click();
@@ -280,7 +287,7 @@ test("1c bölüm değişirse (başarısız → İlgini bekleyenler) sessiz yenid
   assert.equal(a.closest("section.kq-bolum").getAttribute("aria-labelledby"), "kq-dikkat-b", "İlgini bekleyenler'e taşındı");
   assert.equal(k.kok.querySelectorAll('a[href="#is=1"]').length, 1);
   assert.equal(BELGE.aktif, a, "odak aynı işin yeni satırında");
-  assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), ["İlgini bekleyenler 2", "Planlananlar 3"]);
+  assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), ["Ardından 2", "İlgini bekleyenler 2"]);
   assert.deepEqual(k.duyuru, ["LinkedIn gönderisi yayınlanamadı."]);
   assert.equal(k.kok.getAttribute("aria-busy"), null);
   // kapalı bölüme inen işte odak bölüm özetine
@@ -302,13 +309,13 @@ test("1c2 anahtarsız öğede odak yerinde: sekme, bölüm başlığı, Gönderi
   await k.ilerle(30000);
   assert.notEqual(sekme(), s0, "yeniden çizildi");
   assert.equal(BELGE.aktif, sekme(), "odak Takvim sekmesinde kaldı");
-  // liste: odak Planlananlar başlığında, üstte İlgini bekleyenler büyür
+  // liste: odak Ardından başlığında, panelde İlgini bekleyenler büyür
   const p = kur({ isler: temel() }); await p.bekle();
   p.kok.querySelector("#kq-plan-b").focus();
   durum(p, 1, { state: "basarisiz", last_error: "li_forbidden" });
   await p.ilerle(30000);
-  assert.equal(BELGE.aktif, p.kok.querySelector("#kq-plan-b"), "odak Planlananlar başlığında");
-  assert.equal(BELGE.aktif.textContent, "Planlananlar 3");
+  assert.equal(BELGE.aktif, p.kok.querySelector("#kq-plan-b"), "odak Ardından başlığında");
+  assert.equal(BELGE.aktif.textContent, "Ardından 2");
   // takvim: odak Gönderi ekle'de, başka sekmeden iş eklendi
   const t = kur({ hash: "#takvim", isler: temel() }); await t.bekle();
   const ekle = () => t.kok.querySelectorAll("a").find((a) => a.textContent === "Gönderi ekle");
@@ -441,24 +448,24 @@ test("2 listeGecikme: geçişte 30 sn, uzakta saatin 1 dk öncesi, pencere iş +
 });
 
 /* ---------- 3 · liste düzeni ---------- */
-test("3a son 24 saatte yayınlanan gün grubunda (soluk + Yayınlandı); eskisi 'Yayınlanan ve iptal edilenler'de (yayın anı updated_at)", async () => {
+test("3a son 24 saatte yayınlanan panelde 'Yeni yayınlananlar'da (tas2-kuyruk; önce gün grubundaydı; soluk + Yayınlandı); eskisi 'Yayınlanan ve iptal edilenler'de (yayın anı updated_at)", async () => {
   for (const en of [false, true]) {
-    const k = kur({ en, isler: [is(1, "planlandi", { dk: 120 }), is(2, "yayinlandi", { dk: -180, upd: -175 }), is(3, "yayinlandi", { dk: -1500, upd: -1441 }),
+    const k = kur({ en, isler: [is(1, "planlandi", { dk: 120 }), is(6, "planlandi", { dk: 90 }), is(2, "yayinlandi", { dk: -180, upd: -175 }), is(3, "yayinlandi", { dk: -1500, upd: -1441 }),
       is(4, "yayinlandi", { dk: -3000, upd: -60 }), is(5, "iptal", { dk: -100, upd: -90 })] }); await k.bekle();
     const yer = (id) => { const a = satirA(k, id); const d = a.closest("details"); return d ? d.getAttribute("data-kq-bolum") : a.closest("section.kq-bolum").getAttribute("aria-labelledby"); };
-    assert.deepEqual([1, 2, 3, 4, 5].map(yer), ["kq-plan-b", "kq-plan-b", "bitti", "kq-plan-b", "bitti"], "24 saat sınırı updated_at ile; iptal hep aşağıda");
+    assert.deepEqual([1, 2, 3, 4, 5].map(yer), ["kq-plan-b", "kq-yeni-b", "bitti", "kq-yeni-b", "bitti"], "24 saat sınırı updated_at ile; iptal hep aşağıda");
     assert.ok(satirA(k, 2).parentNode.classList.contains("kq-satir-yayinda"));
     assert.ok(!satirA(k, 1).parentNode.classList.contains("kq-satir-yayinda"));
     assert.equal(rozet(satirA(k, 2)), en ? "Published" : "Yayınlandı");
-    assert.equal(satirA(k, 2).querySelector(".kq-saat").textContent, "09:00", "gün grubunda yalnız saat");
-    assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), [en ? "Scheduled 1" : "Planlananlar 1"], "adet açık işleri sayar");
+    assert.equal(satirA(k, 2).querySelector(".kq-saat").textContent, en ? "25 Dec, 09:00" : "25 Ara 09:00", "panel satırında tarih + saat");
+    assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), en ? ["After that 1", "Just published 2"] : ["Ardından 1", "Yeni yayınlananlar 2"], "adet açık işleri sayar, sıradaki hariç");
     assert.equal(k.kok.querySelector("details.kq-bitti summary").textContent, (en ? "Published and cancelled" : "Yayınlanan ve iptal edilenler") + " (2)");
-    assert.deepEqual(k.kok.querySelector("section.kq-bolum").querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=4", "#is=2", "#is=1"], "gün grupları zaman sırasında");
+    assert.deepEqual(k.kok.querySelector("section.tq-yeni").querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=2", "#is=4"], "en yeni üstte");
   }
   // açık iş yokken bugün yayınlanan: not + satır
   const k = kur({ isler: [is(2, "yayinlandi", { dk: -180, upd: -175 })] }); await k.bekle();
-  assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), ["Planlananlar 0"]);
-  assert.equal(k.kok.querySelector("section.kq-bolum p.kq-acik-yok").textContent, "Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.");
+  assert.deepEqual(metinler(k.kok, "h2"), ["Planlı gönderi yok", "Yeni yayınlananlar 1"]);
+  assert.equal(k.kok.querySelector("section.tq-sira-yok p.kq-acik-yok").textContent, "Açık gönderi yok. Yeni bir gönderi ekleyebilirsin.");
   assert.ok(satirA(k, 2).closest("section.kq-bolum"));
   // 24 saat dolunca canlı turda aşağı iner (sessiz yeniden çizim, duyurusuz)
   const g = kur({ isler: [is(1, "planlandi", { dk: -1 }), is(2, "yayinlandi", { dk: -1440, upd: -1439.9 })] }); await g.bekle();
@@ -488,16 +495,19 @@ test("3b 14 günden ötesi 'Sonraki haftalar (N)' kapalı; yakında iş yoksa a�
     assert.equal(d.querySelector("summary").getAttribute("data-odak-anahtar"), "ozet-uzak");
     assert.deepEqual(d.querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href")), ["#is=3", "#is=4"], "14. gün (İstanbul günü 00:00 sonrası) ve ötesi");
     assert.ok(d.querySelectorAll("h3.kq-gun-baslik").length === 2, "gün başlıklarıyla");
-    assert.equal(d.closest("section.kq-bolum").getAttribute("aria-labelledby"), "kq-plan-b", "Planlananlar'ın içinde");
+    assert.equal(d.closest("section.kq-bolum").getAttribute("aria-labelledby"), "kq-plan-b", "planlı listenin içinde");
     assert.equal(satirA(k, 5).closest("details"), null, "tarihsiz taslak görünür");
     assert.equal(satirA(k, 2).closest("details"), null, "13. gün görünür");
     assert.equal(satirA(k, 6).closest("section.kq-bolum").getAttribute("aria-labelledby"), "kq-dikkat-b", "uzak başarısız iş İlgini bekleyenler'de");
-    assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), en ? ["Needs your attention 1", "Scheduled 5"] : ["İlgini bekleyenler 1", "Planlananlar 5"]);
+    assert.deepEqual(metinler(k.kok, "section.kq-bolum > h2"), en ? ["Other posts 4", "Needs your attention 1"] : ["Diğer gönderiler 4", "İlgini bekleyenler 1"]);
   }
-  const k = kur({ isler: [is(4, "planlandi", { dk: 60 * 24 * 40 })] }); await k.bekle();
+  // tas2-kuyruk: tek uzak iş sahnede sıradaki gönderidir; ikinci uzak iş "Sonraki haftalar"da, yakında iş yok: açık
+  const tek = kur({ isler: [is(4, "planlandi", { dk: 60 * 24 * 40 })] }); await tek.bekle();
+  assert.ok(satirA(tek, 4).classList.contains("tq-kart")); assert.equal(tek.kok.querySelector('details[data-kq-bolum="uzak"]'), null);
+  const k = kur({ isler: [is(4, "planlandi", { dk: 60 * 24 * 40 }), is(8, "planlandi", { dk: 60 * 24 * 41 })] }); await k.bekle();
   assert.equal(k.kok.querySelector('details[data-kq-bolum="uzak"]').getAttribute("open"), "", "yakında iş yok: açık");
   // canlı turda ilk kez beliren bölüm olağan kuralla çizilir (iş başka sekmeden 40 gün sonraya alındı → yakında iş kalmadı: açık)
-  const c = kur({ isler: [is(1, "planlandi", { dk: -1 }), is(9, "yayinlandi", { dk: -4000, upd: -3990 })] }); await c.bekle();
+  const c = kur({ isler: [is(1, "planlandi", { dk: -1 }), is(9, "yayinlandi", { dk: -4000, upd: -3990 }), is(8, "planlandi", { dk: 60 * 24 * 13 })] }); await c.bekle();
   c.kok.querySelector('details[data-kq-bolum="bitti"]').setAttribute("open", "");
   Object.assign(c.db[0], { run_at: Z(dk(60 * 24 * 40)), updated_at: Z(dk(0)) });
   await c.ilerle(30000);
@@ -511,12 +521,14 @@ test("3c liste başına tek saat ipucu; LIST_LIMIT'e ulaşınca 'Son 100 gönder
     const k = kur({ en, isler: temel() }); await k.bekle();
     const ip = k.kok.querySelectorAll("p.ipucu");
     assert.deepEqual(ip.map((p) => p.textContent), [en ? "Times are in Istanbul time." : "Saatler İstanbul saatiyle."], "tek ipucu");
-    assert.equal(k.kok.children.indexOf(ip[0]), 1, "sekmelerin hemen altında, grupların üstünde");
+    const pn = k.kok.querySelector(".tq-panel");
+    assert.equal(pn.children.indexOf(ip[0]), pn.children.length - 1, "tas2-kuyruk: panelin son satırı (sahnede yer kaplamaz)");
     const cok = Array.from({ length: 100 }, (_, i) => is(100 + i, i % 2 ? "yayinlandi" : "iptal", { dk: -5000 - i, upd: -5000 - i }));
     const s = kur({ en, isler: cok }); await s.bekle();
     const sin = s.kok.querySelector(".kq-sinir-ipucu");
-    assert.equal(s.kok.children.indexOf(sin), 2, "listenin başında, saat ipucunun hemen altında");
-    assert.equal(s.kok.children[1].className, "ipucu kq-saat-ipucu");
+    const sp = s.kok.querySelector(".tq-panel"), yer = sp.children.indexOf(sin);
+    assert.equal(yer, sp.children.length - 2, "bitenlerin altında, saat ipucunun hemen üstünde");
+    assert.equal(sp.children[yer + 1].className, "ipucu kq-saat-ipucu");
     assert.equal(sin.className, "ipucu kq-sinir-ipucu");
     assert.equal(sin.textContent, en ? "Showing your latest 100 posts." : "Son 100 gönderin gösteriliyor.");
     const az = kur({ en, isler: cok.slice(1) }); await az.bekle();
@@ -552,12 +564,13 @@ test("4 saat dilimi matrisi: satır saatleri her bölgede aynı; fark satırı y
       const k = kur({ en, cihaz, isler }); await k.bekle();
       const saatler = k.kok.querySelectorAll("a.kq-satir").map((a) => a.getAttribute("href") + " " + a.querySelector(".kq-saat").textContent);
       const gunler = metinler(k.kok, "h3.kq-gun-baslik");
+      assert.equal(k.kok.querySelector("#kq-sira-b").textContent, en ? "Next post: Today 23:45" : "Sıradaki gönderi: Bugün 23:45", cihaz.bolge + " sahne başlığı İstanbul saati");
       if (!ilk) ilk = { saatler, gunler };
       assert.deepEqual({ saatler, gunler }, ilk, cihaz.bolge + " saatler aynı");
       assert.equal(k.kok.querySelector(".kq-saat-ipucu").textContent, (en ? "Times are in Istanbul time." : "Saatler İstanbul saatiyle.") + (en ? eng : tr), cihaz.bolge);
     }
-    assert.deepEqual(ilk.saatler, en ? ["#is=3 25 Dec, 00:15", "#is=4 11:30", "#is=2 23:45", "#is=1 09:00"] : ["#is=3 25 Ara 00:15", "#is=4 11:30", "#is=2 23:45", "#is=1 09:00"], "İstanbul duvar saati");
-    assert.deepEqual(ilk.gunler, en ? ["Today · Friday 25 December", "Tomorrow · Saturday 26 December"] : ["Bugün · Cuma, 25 Aralık", "Yarın · Cumartesi, 26 Aralık"], "ykux11: gün başlığı tek biçim");
+    assert.deepEqual(ilk.saatler, en ? ["#is=1 09:00", "#is=3 25 Dec, 00:15", "#is=4 25 Dec, 11:30"] : ["#is=1 09:00", "#is=3 25 Ara 00:15", "#is=4 25 Ara 11:30"], "İstanbul duvar saati");
+    assert.deepEqual(ilk.gunler, en ? ["Tomorrow · Saturday 26 December"] : ["Yarın · Cumartesi, 26 Aralık"], "ykux11: gün başlığı tek biçim");
   }
 });
 
@@ -567,7 +580,8 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(K, /document\.addEventListener\('visibilitychange', function \(\) \{ if \(gorunurMu\(\)\) listeDonus\(\); else listeUyut\(\); \}\);/);
   assert.match(K, /window\.addEventListener\('pageshow', function \(e\) \{ if \(e\.persisted\) listeDonus\(\); \}\);/);
   assert.match(kes(K, "function listeYukle("), /listeGoster\(jobs\);\n\s*listeTazeleKur\(jobs, takvim \? 'takvim' : 'liste', hafta\);/);
-  assert.match(kes(K, "function listeTazelePlan("), /if \(ORNEK \|\| !gorunurMu\(\) \|\| t\.n >= LISTE_N\) return;/, "örnek kipte ve gizliyken istek yok");
+  assert.match(kes(K, "function listeTazelePlan("), /if \(ORNEK \|\| !gorunurMu\(\)\) return;\n\s*kalanYaz\(t\); kalanPlan\(t\);\n\s*if \(t\.n >= LISTE_N\) return;/, "örnek kipte ve gizliyken istek yok");
+  assert.doesNotMatch(kes(K, "function kalanPlan(") + kes(K, "function kalanYaz("), /api\(|duyur\(/, "tas2-kuyruk: kalan süre istek ve duyuru olmadan yenilenir");
   assert.doesNotMatch(kes(K, "function listeOku("), /sayfaHata/, "tazeleme hatası sayfayı bozmaz");
   for (const f of ["listeGoster", "listeUygula", "satirYenile", "listeYerindeCiz", "saatIpucu", "farkMetni", "cihazFarkDk", "acilir", "cip", "listeDuyurusu"])
     assert.doesNotMatch(kes(K, "function " + f + "("), /innerHTML|insertAdjacentHTML|\.style\.|style:/, f);
@@ -582,8 +596,8 @@ test("5 kaynak: rota ve görünürlük bağlantıları, CSS bloğu (token), sat�
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary\{display:flex/);
   assert.match(KC, /:is\(\.kq-bitti,\.kq-uzak\) summary::before,\.kq-gs-satir/, "azaltılmış harekette ok dönmez");
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
     assert.equal(h.split('/assets/studyo-kuyruk-ornek.js?v=f7"').length - 1, 1, d + " örnek dosyası değişmedi");
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f3[0-3]"|studyo-kuyruk\.css\?v=f(2[789]|30)"/, d);
   }

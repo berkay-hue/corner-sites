@@ -234,11 +234,11 @@ test("2c kilitli ama işi var: liste görünür (görüntüleme açık), üstte 
   assert.ok(k.kok.querySelectorAll("a.kq-satir").length >= 5, "işler listede, tıklanabilir");
   assert.equal(k.kok.querySelector("[inert]"), null);
   assert.ok(!metinler(k.kok, ".rozet").includes("örnek"), "gerçek işlerde örnek rozeti yok");
-  // ykux4: sayfa h2'si grup başlıklarına dönüştü; kutu sekmelerin hemen altında, ilk grubun üstünde
-  assert.equal(k.kok.children.indexOf(u), k.kok.children.indexOf(k.kok.querySelector(".kq-ust")) + 1, "kutu sekmelerin hemen altında");
-  // ykux5: kutu ile ilk grup arasında yalnız liste başının saat ipucu
-  assert.equal(k.kok.children.indexOf(u) + 1, k.kok.children.indexOf(k.kok.querySelector("p.kq-saat-ipucu")), "kutu grupların üstünde");
-  assert.equal(k.kok.children.indexOf(u) + 2, k.kok.children.indexOf(k.kok.querySelector("section.kq-bolum")), "kutu grupların üstünde");
+  // tas2-kuyruk: "sahne önde" — kutu başlık şeridinin altındaki sahnenin ilk öğesi, sıradaki gönderinin hemen üstünde
+  const iki = k.kok.querySelector(".tq-iki"), sahne = k.kok.querySelector(".tq-sahne");
+  assert.equal(k.kok.children.indexOf(iki), k.kok.children.indexOf(k.kok.querySelector(".kq-ust")) + 1, "sahne başlık şeridinin hemen altında");
+  assert.equal(iki.children.indexOf(sahne), 0); assert.equal(sahne.children.indexOf(u), 0, "kutu sahnenin başında");
+  assert.ok(sahne.children[1].classList.contains("tq-sira"), "kutunun altında sıradaki gönderi");
   await k.git("#takvim");
   assert.ok(k.kok.querySelector(".kq-plan-kilit"));
   assert.equal(k.kok.querySelector(".kq-gune-ekle"), null);
@@ -359,7 +359,7 @@ test("4b doğrudan ayrıntı: plan bir kez liste yanıtından öğrenilir (paral
     assert.equal(p.kok.querySelector(".kq-plan-kilit"), null);
   }
   const p = kur({ plan: null }); await p.bekle();
-  assert.deepEqual(gorunurDugmeler(p.kok), ["Geçmişten seç", "Gönderi ekle"], "Pro liste üst çubuğu aynı");
+  assert.deepEqual(gorunurDugmeler(p.kok), ["Geçmişten seç", "Gönderi ekle", "4 gönderi ilgini bekliyor"], "Pro liste üst çubuğu aynı; tas2-kuyruk: dar ekranda ilgi bekleyenlere götüren düğme");
   const bos = kur({ plan: null, isler: [] }); await bos.bekle();
   assert.ok(bos.kok.querySelector(".kq-bos"));
   assert.equal(bos.kok.querySelector(".ck-kilitli"), null);
@@ -429,8 +429,8 @@ test("7 CSS bloğu (kit sınıfları, satır içi stil yok) ve ?v", () => {
   assert.doesNotMatch(blok, /#[0-9a-f]{3,6}\b|!important|z-index/i, "renk ve katman token'dan");
   assert.doesNotMatch(K.slice(K.indexOf("ykux2: plan kilidi görünümü"), K.indexOf("function listeGoster(")), /style|innerHTML/);
   for (const [d, h] of Object.entries(SAYFA)) {
-    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f54"').length - 1, 1, d);
-    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f45"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.js?v=f55"').length - 1, 1, d);
+    assert.equal(h.split('/assets/studyo-kuyruk.css?v=f46"').length - 1, 1, d);
     assert.doesNotMatch(h, /studyo-kuyruk\.js\?v=f(1\d|2\d)"|studyo-kuyruk\.css\?v=f(1\d|2[0-6])"/, d);
     assert.ok(h.includes('/assets/studyo-kuyruk-ornek.js?v=f7"'), d + " örnek dosyası ?v (ykux4: kaldırma simülasyonu)");
   }
