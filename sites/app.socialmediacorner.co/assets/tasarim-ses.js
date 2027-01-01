@@ -40,7 +40,7 @@ function sahne(){
   kap.setAttribute('data-iz',iz);kap.textContent='';var g=el('div','se-kagit');kap.appendChild(g);
   if(!tn.length){
     /* henüz ton yok: aynı haber üç tonda yan yana okunur */
-    g.appendChild(el('p','se-kagit__a',T('Aynı haber, üç farklı ton. Sen seçince burada yalnız seninki kalır.','Same news, three tones. Once you choose, only yours stays here.')));
+    var a=el('p','se-kagit__a',T('Aynı haber, üç farklı ton.','Same news, three tones.'));a.appendChild(el('span','se-gerisi',T(' Sen seçince burada yalnız seninki kalır.',' Once you choose, only yours stays here.')));g.appendChild(a);
     var u=el('ul','se-uc');UC.forEach(function(x){var li=el('li'),c=yazi([x[0]],k),p=el('p','se-uc__m',c[0]);p.appendChild(el('span','se-gerisi',' '+c.slice(1).join(' ')));
       li.appendChild(el('p','se-uc__a',x[1]));li.appendChild(p);u.appendChild(li)});
     g.appendChild(u);
