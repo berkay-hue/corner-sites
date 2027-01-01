@@ -585,8 +585,8 @@ body[data-studyo=blog][data-cekmece=acik]:has(.bl-sayfa){overflow:hidden}
 /* O3: "Doğrudan yayınla" işaretliyken de amber yok */
 .bo-sayfa .cms-ayar .onay input{accent-color:var(--ink)}
 /* A3.2(b) / G2.2b: "Yazı tarzı (isteğe bağlı)" açılırı grup başlığı gibi (ayraç + 24 px, 16/600); altında seçili değerler 13 px --ck-mute */
-/* geniş ekranda günler ve saat tek satırda (takvim bir bakışta); Günde 1'de günler gizli, saat tam satır */
-@media (min-width:769px){
+/* orta genişlikte günler ve saat tek satırda; ≥1024'te form dar panelde, alt alta (takvim bir bakışta); Günde 1'de günler gizli, saat tam satır */
+@media (min-width:769px) and (max-width:1023px){
   .bo-sayfa .cms-form .cms-ayar{grid-template-columns:auto minmax(0,1fr);column-gap:var(--s7)}
   .bo-sayfa .cms-form .cms-ayar>*{grid-column:1/-1}
   .bo-sayfa .cms-form .cms-ayar>.cms-gunler{grid-column:1}
