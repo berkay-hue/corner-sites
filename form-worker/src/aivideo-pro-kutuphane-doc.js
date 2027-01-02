@@ -14,9 +14,19 @@ export const PRO_KABUK = "kp1";
 // vpux213 (Y6): kabuk sürümü. İstemci kabuğu https://smc-sahne.pages.dev/kp1?v=4 adresinden yükler (assets/aivideo-pro.js KAYNAK; parite
 // testi aivideo-pro-liste.test.mjs). Yeni iş girdi.kabuk = PRO_KABUK_KAYIT yazar; kp1 değişen faz bu sayıyı da artırır, eski işin kaydı
 // eski sürümü gösterir (Projeler açılışında "yeniden çizilemiyor" kararı istemcide).
-export const PRO_KABUK_V = "4";   // vpux45: v=4 zaman çizgisinin saat yuvası + ölçüm ekleri; v=3 (vpux43 anlatı primitifleri) ve v=2 işleri aynı dosyada aynen oynar (yalnız ekleme)
+export const PRO_KABUK_V = "5";   // video3 F2: v=5 gövdeli karakter, çizgi roman kareleri, kamera ve veri göstergeleri; v=4/3/2 işleri aynı dosyada aynen oynar (yalnız ekleme)
 export const PRO_KABUK_KAYIT = `${PRO_KABUK}?v=${PRO_KABUK_V}`;
-export const PRO_KUTUPHANE_SURUM = "pro2";
+// video3 F2: kabuk sürümünü bildirmeyen (önbellekteki eski sayfa) ya da v5'ten eski bildiren istemcinin işi bu kayıtla açılır; belge, sahne verisi ve
+// istemler o işte bayt bayt v4 dönemindeki gibidir. Geri alma: kabukSec yalnız PRO_KABUK_ESKI döndürür (istemci ve kp1 v5'te kalır).
+export const PRO_KABUK_ESKI = `${PRO_KABUK}?v=4`;
+export const PRO_KUTUPHANE_SURUM = "pro3";
+const KABUK_V_RE = /^kp1\?v=([0-9]{1,4})$/;
+// kayıtlı ya da bildirilen kabuk v5 eklerini tanıyor mu (girdi.kabuk dizgisi; başka her değer false)
+export const kabukYeni = k => { const m = typeof k === "string" ? KABUK_V_RE.exec(k) : null; return !!m && Number(m[1]) >= 5; };
+// istemcinin bildirdiği kabuk → işe yazılacak kayıt. Sunucunun bildiğinden yeni sürüm bu sürüme iner; bozuk değer hata vermez (eski belge).
+export const kabukSec = k => (kabukYeni(k) ? PRO_KABUK_KAYIT : PRO_KABUK_ESKI);
+// iş satırı → kayıtlı kabuk yeni mi (girdi JSON'u; bozuk ya da saklama sonrası boş girdi: eski)
+export const isKabukYeni = is => { try { return kabukYeni(JSON.parse(is?.girdi ?? "null")?.kabuk); } catch { return false; } };
 
 // y.pro işlevleri (kp1 PRO nesnesindeki sırayla)
 export const PRO_AD = Object.freeze(["karakter", "balon", "kafes", "kapak", "sohbet", "skor", "gecis", "burc", "burcIzgara", "ilkGor", "mum", "saat", "zamanCizgisi", "ortam"]);
@@ -132,3 +142,34 @@ y.veri.pro (yalnız kp1): sahneler arası durum (ör. kim konuşuyor, skor, sohb
        var z = v.duraklar ? y.pro.zamanCizgisi(c, v.duraklar, v.durak, {t: t, saat: v.saat, onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)}) : null;
        if (!z && v.saat) y.pro.saat(c, v.saat, y.w / 2, (o.ust || b).y + 70 * u, 96 * u, {tur: "hap", onceki: v.onceki_saat, akis: y.aralik(t, 0, 0.8)});
        var by = z && z.alt + 40 * u > b.y ? z.alt + 40 * u : b.y;   // başlık (rol "baslik") ve alt satır by'den aşağıda, bos içinde`;
+
+// video3 F2: kp1?v=5 ekleri. PRO_DOC'un SONUNA eklenir ve yalnız kabukYeni işlerinde (aivideo-pro-sahne.js, aivideo-pro-elestir.js); PRO_DOC aynı kalır.
+// Bayt tavanı testli (aivideo-pro-video3f2.test.mjs): bu metin her sahne ve eleştiri çağrısının sistem bloğunda gider.
+export const PRO_DOC_V5_EK = `KABUK v5 EKLERİ — hepsi y. altında (y.pro değil; ilk argüman c DEĞİL). Renk, çizgi ve doku videonun kartından ve paletinden gelir; stil seçme.
+Ölçüler tuval pikselidir (u ile çarp). Yanlış argüman çizmez ve undefined döner: dönen değeri kullanmadan önce denetle. Noktalar [x, y] dizisidir.
+
+y.karakter(kim, {x, y, h, poz, gec, ifade, abarti, bakis, tut, yon, aci, giysi, renk, konus, t}) -> {x, y, w, h, bas, tepe, agiz, sagEl, solEl, r, esya}
+  Tam gövdeli insan; (x, y) ayak altının ortası, h boy. Aynı kim bütün sahnelerde aynı kişidir (yüz, saç, yapı, giysi).
+  poz: ayakta, yuruyor, kosuyor, oturuyor, yaziyor, tasiyor, isaret (aci -45..70 kolun açısı), omuzsilk, cokmus, seviniyor.
+  ifade: notr, mutlu, gulen, uzgun, saskin, kizgin, dusunceli, utangac. Değişim: poz: ['a', 'b'], ifade: ['c', 'd'], gec: 0..1.
+  abarti 0..1 (varsayılan 0.35). bakis: sol, sag, kamera, yukari, asagi ya da [x, y]. yon: 1 sağa, -1 sola.
+  tut: kutu, telefon, dosya, kahve, tablet, tabela, buyutec, canta, kupa. giysi: ceket, tisort, kazak, onluk.
+y.balon(yazi, kisi, {tur, yon, boyut, w, bas, ilerleme}) ya da y.balon(yazi, x, y, {uc: [x, y]}) -> {x, y, w, h}
+  kisi = y.karakter'in döndüğü değer. tur: konusma, dusunce, bagirma. bas: giriş saniyesi. Önce bütün kişileri, sonra balonları çiz.
+y.kareler(n, {yon, oran, bosluk, egim, alan, zemin, sira, baslik}, function(k, i){…})
+  Çizgi roman kareleri: n 2..4, yon 'dikey' ya da 'yatay', egim -0.12..0.12, sira: karelerin giriş saniyeleri, baslik: 1 (kare başlığına yer ayırır).
+  k: {x, y, w, h, guvenli: {x, y, w, h}, cx, cy, zemin, ilerleme, baslik: {x, y, w, h}}; çizim kareye kırpılır, k.zemin ayak çizgisidir.
+y.etki(tur, kisi ya da x, y, {boy, yon, t}): ter, hiz, toz, unlem. Karede en çok 2.
+y.kamera({yakin: 1..3, x, y, kayX, kayY}): yalnız c.save() ile c.restore() arasında.
+
+VERİ GÖSTERGELERİ: ilk argüman y.veri.pro.veriler içindeki bir kaydın id değeridir (sayı değil); değer, birim, etiket ve kaynak satırını kabuk kayıttan yazar.
+y.veri.pro.veriler yoksa ya da boşsa bunları hiç çağırma. Kutu {x, y, w, h} verilir; ilerleme verilmezse kendi girer (bas, sure saniye).
+y.buyukSayi(id, {x, y, w, h, hiza, renk})   tek çarpıcı rakam
+y.yuzluk(id, {adet: 10 ya da 100, sekil: 'kisi', 'kare' ya da 'daire', x, y, w, h})   yüzde, 100 kişide kaç
+y.halka(id, {x, y, w, h})   yüzde halkası
+y.yaris([2..6 id], {one: id, x, y, w, h})   aynı birimde çubuk yarışı
+y.olcek([id, id], {sekil: 'daire' ya da 'kare', x, y, w, h})   alanı değerle orantılı iki şekil
+y.seri([3..12 id], {tur: 'sutun', x, y, w, h})   dönemlere göre değişim (tur verilmezse çizgi)
+y.kaynak(id, {x, y, w})   kaynak satırının yerini seçer (çağrılmazsa kabuk yazar)
+
+Örnek (iki kare): y.kareler(2, {baslik: 1, egim: 0.05, sira: [0, 0.9]}, function(k, i){ var G = k.guvenli; var a = y.karakter('deniz', {x: G.x + G.w * 0.3, y: k.zemin, h: G.h * 0.9, poz: i ? 'cokmus' : 'seviniyor', ifade: i ? 'uzgun' : 'gulen', abarti: 0.6}); if (a) y.balon(m[i], a, {tur: i ? 'bagirma' : 'konusma', bas: i ? 1.3 : 0.4}); });`;

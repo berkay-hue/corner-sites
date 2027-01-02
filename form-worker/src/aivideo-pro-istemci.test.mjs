@@ -16,8 +16,8 @@ const KAYNAK_METIN = readFileSync(YOL, "utf8");
 const kod = (n, c = "a") => "sahne(function (c, t, y) { /*" + c.repeat(Math.max(0, n - 35)) + "*/ });";
 const sahne = (id, sure = 4, ek = {}) => Object.assign({ id, sure, kod: "sahne(function (c, t, y) { c.fillRect(0, 0, 1, 1); });" }, ek);
 
-test("pro istemci: sabitler — kp1?v=4 (vpux45), Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
-  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=4");
+test("pro istemci: sabitler — kp1?v=5 (video3 F2), Pro sınırları, 1080×2560 sayfa 3×4 × 360×640", () => {
+  assert.equal(P.KAYNAK, "https://smc-sahne.pages.dev/kp1?v=5");
   assert.equal(P.SURUM, "pro1");
   assert.deepEqual([P.PRO_SAHNE_MAX, P.AKTIF_IFRAME, P.VERI_MAX, P.KOD_MAX, P.TOPLAM_MAX], [24, 3, 16384, 12288, 40960]);
   assert.deepEqual({ ...P.SAYFA }, { w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
@@ -277,7 +277,7 @@ test("pro istemci: temasSayfasi — host verilmezse SmcAvSahne.olustur({kaynak: 
     const T = sahteTuval();
     await P.temasSayfasi({ w: 1080, h: 1920 }, [sahne("a", 2)], { tuval: T.tuval });
     assert.equal(acilan.length, 1);
-    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=4");
+    assert.equal(acilan[0].o.kaynak, "https://smc-sahne.pages.dev/kp1?v=5");
     assert.equal(acilan[0].o.motor(), null, "motor bağlanmaz (k5 varsayılan örneğine dokunulmaz)");
     assert.equal(acilan[0].o.sahneMax, 24, "Pro hattı 24 sahne ister (host yalnız 24'ü tanır)");
     assert.equal(acilan[0].h.kayit.kapat, 1);
@@ -344,7 +344,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p20" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p21" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });

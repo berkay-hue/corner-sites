@@ -26,7 +26,7 @@ import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, PRO_SINIR, PRO_KURAL_SURUM, PRO_KU
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAday } from "./aivideo-pro-kanca.js";
 import { yapiSec } from "./aivideo-pro-yapi.js";
-import { PRO_KABUK_KAYIT } from "./aivideo-pro-kutuphane-doc.js";
+import { kabukSec } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 import { proArastir, ARASTIR_HTTP_MS } from "./aivideo-pro-arastir.js";
 import { uyariNotu, aciklamaNotEkle, kaynakKur, kaynakOlgu, kaynakOlguTam, olguBirlestir } from "./aivideo-pro-olgu.js";
@@ -390,8 +390,8 @@ async function onarimTuru(c, pro, o) {
 // (HTTP'de ya da kuyruk tüketicisinde: LLM, ölçüm, denetim, onarım turu, rezerv kapanışı, iş güncellemesi). Kuyruk yolu kapalıyken yonet
 // ikisini sırayla çağırır: D1 yazımları, istem ve yanıt bayt bayt eskisi (aivideo-pro-arka.test.mjs altın karşılaştırması).
 // kancaHaric (vpux32b inceleme 1): ücretsiz tekrarda kaynak projenin kanca_tur'u; yeni adaylara girmez (ikinci deneme başka açı).
-async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null) {
-  const ac = await yonetAc(c, a, pro, g0, kaynak, onceki, kaynakHata, kancaHaric);
+async function yonet(c, a, pro, g0, ilerle, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null, kabuk = null) {
+  const ac = await yonetAc(c, a, pro, g0, kaynak, onceki, kaynakHata, kancaHaric, kabuk);
   return ac.yanit || yonetKos(c, a, pro, ac.ac, ilerle);
 }
 
@@ -424,7 +424,8 @@ export function otoYapiDaralt(izinli, yapi) {
   return ["konu"];
 }
 // → { ac } ya da { yanit: { durum, govde } } (rezerv/kilit/adet/deneme hakkı reddi; iş satırı yazılmadıysa rezerv burada kapanır)
-export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null) {
+export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kaynakHata = null, kancaHaric = null, kabuk = null) {
+  // video3 F2: kabuk = istemcinin bildirdiği sahne kabuğu (body.kabuk); işin belgesi ve sahne verisi bu kayda göre seçilir (kabukSec)
   // tekrar girdisindeki eski liste ve kabuk sürümü taşınmaz; bu işin listesi ve kabuğu aşağıda yeniden yazılır
   // vpux216: kaynağın metin düzeltme kaydı (girdi.metin) yeni işe geçmez: yeni işin metni yönetmenden gelir
   // vpux32b: kanca adayları da taşınmaz — ücretsiz tekrar (kaynak) yeni tohumla yeni aday üretir; revize (revizeGirdi) kaynağın listesini taşır
@@ -462,7 +463,7 @@ export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kayna
     // vpux213 (Y6): işin çizildiği kabuk sürümü (kp1?v=2) girdiyle saklanır; Projeler eski işi yeniden çizmeden önce karşılaştırır
     await c.db.prepare(`INSERT INTO aivideo_pro_is (is_id, kullanici, durum, usd, olusturma, girdi, tohum, kaynak_is)
       VALUES (?, ?, 'yonetmen', ?, ?, ?, ?, ?)`).bind(isId, uid, tahmin, now,
-      JSON.stringify({ ...g, ...(izinli && { oto_izinli: izinli }), kanca_aday: kanca, kabuk: PRO_KABUK_KAYIT }), tohum, isKaynak).run();
+      JSON.stringify({ ...g, ...(izinli && { oto_izinli: izinli }), kanca_aday: kanca, kabuk: kabukSec(kabuk) }), tohum, isKaynak).run();
     acildi = true;
   } finally {
     if (!acildi) await rezervKapat(c, rez.id, kalan).catch(e => console.log("avpro rezerv", String(e?.message || e).slice(0, 80)));
@@ -691,7 +692,7 @@ export async function proYonetRoute(c) {
   // aynı satırla sahiplenir: tüketici önce aldıysa yanıt yine kuyrukta (ikinci yönetmen çağrısı ve ikinci ücret yok); burada alındıysa
   // tüketici adımı sürüyor görür, 310 sn sonra kayıtlı sonucu (ya da işin 'yonetmen' dışına geçtiğini) bulup bırakır.
   if (body.arka === 1 && typeof env.AVPRO_Q?.send === "function" && await arkaAcik(c, pro, a.user.id)) {
-    const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata, kancaHaric);
+    const ac = await yonetAc(c, a, pro, girdi, kaynak, onceki, kaynakHata, kancaHaric, body.kabuk);
     if (ac.yanit) return json(ac.yanit.govde, ac.yanit.durum, origin);
     const kuyrukta = () => json({ ok: true, is_id: ac.ac.isId, kuyrukta: true, charged: false }, 202, origin);
     // vpux35b: arka_sahne: 1 = yeni istemci sahne aşamasını da /pro/is'ten yoklar (sahneler kuyrukta); yoksa 35a yolu (yalnız yönetmen)
@@ -708,8 +709,8 @@ export async function proYonetRoute(c) {
     const s = await kos();
     return json(s.govde, s.durum, origin);
   }
-  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata, kancaHaric));
-  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki, kaynakHata, kancaHaric);
+  if (body.akis === true) return ndjson(c, ilerle => yonet(c, a, pro, girdi, ilerle, kaynak, onceki, kaynakHata, kancaHaric, body.kabuk));
+  const s = await yonet(c, a, pro, girdi, undefined, kaynak, onceki, kaynakHata, kancaHaric, body.kabuk);
   return json(s.govde, s.durum, origin);
 }
 

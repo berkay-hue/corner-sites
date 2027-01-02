@@ -24,6 +24,7 @@ import { geciciHazir, geciciYaz, geciciSil, geciciAnahtar } from "./aivideo-pro-
 import { proOn, isYukle, llmAdim, projeOku, temasYaz } from "./aivideo-pro-is.js";
 import { yamaUygula, utf8 } from "./aivideo-pro-yama.js";
 import { elestiriIstem, elestiriTemizle, ELESTIRI_SEMA, ELESTIRI_MAX_TOKENS, KURAL_MAX, PRO_ELESTIRI_SURUM } from "./aivideo-pro-elestir.js";
+import { isKabukYeni } from "./aivideo-pro-kutuphane-doc.js";
 import { kapiIsle } from "./aivideo-pro-kapi.js";
 
 export const SAYFA_MAX = 1572864;   // 1,5 MB (generate.js BODY_MAX.aivideo_pro_sayfa ile eş)
@@ -189,7 +190,7 @@ export async function sayfaIsle(c, a, pro, is, tur, sha, png, ilerle) {
   const { kurallar, onar } = kuralAyir(await adimOku(c, isId, tur, "kurallar"));
   // vpux310 (avpe4, D5): eleştirmen işin istemini ve revize notunu da görür (içerik puanı yalnız ölçüm; kapı görsel puanda)
   // vpux44 inceleme 1: "yeniden" yalnız kapı destekli koşuda ve son tur değilken; hakkı biten sahne istemde işaretli
-  const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm, ...girdiMetin(is), yenidenAcik: onar && tur < tm });
+  const istem = elestiriIstem({ proje, sahneler, kurallar, png64: b64(png), tur, turMax: tm, ...girdiMetin(is), yenidenAcik: onar && tur < tm, yeni: isKabukYeni(is) });
   const { model, effort } = elestiriModel(pro);
   const r = await llmAdim(c, a, pro, is, tur, "elestiri", { istem, schema: ELESTIRI_SEMA, maxTokens: ELESTIRI_MAX_TOKENS, model, effort,
     ozellik: "avpro_elestiri", durum: "tur", ilerle });

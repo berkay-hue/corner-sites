@@ -150,7 +150,7 @@ test("kapiNeden + sahneIstem duzelt: sabit cümleler, eleştirmen notu tırnakl�
 });
 
 test("eleştirmen avpe7: şemada zorunlu 'yeniden' (dizgi dizisi); sistem 'YENİDEN YAZIM' kuralı ve ölçüm sayaçlarının anlamı; yenidenTemizle ≤ 2, tekil, biçimli; kural 5 aynen", () => {
-  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe8");   // vpux45
+  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe9");   // vpux45
   assert.deepEqual(E.ELESTIRI_SEMA.properties.yeniden, { type: "array", items: { type: "string" } });
   assert.equal(E.ELESTIRI_SEMA.required.at(-1), "yeniden");
   assert.match(E.ELESTIRI_SISTEM, /YENİDEN YAZIM \("yeniden"\): yamayla düzeltilemeyecek bir sahne varsa .* turda en çok 2 sahne\. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar/);

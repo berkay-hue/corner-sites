@@ -404,8 +404,9 @@ test("Y6: kabuk sürümü istemcinin KAYNAK adresiyle eş (assets/aivideo-pro.js
 });
 
 test("Y6 + N4.1: yeni iş girdi.kabuk yazar; tekrar eski kabuğu taşımaz; revize de yazar; /pro/is girdi_bicim + kabuk döner, istem dönmez", async () => {
+  // video3 F2: güncel sayfa kabuğunu bildirir; bildirmeyen istek PRO_KABUK_ESKI yazar (aivideo-pro-video3f2.test.mjs)
   const db = freshDb();
-  const y = await call(db, GOVDE, { path: YONET, f: sahteFetch(akis()).f });
+  const y = await call(db, { ...GOVDE, kabuk: PRO_KABUK_KAYIT }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal(y.status, 200);
   const g = JSON.parse(isOku(db, y.body.is_id).girdi);
   assert.equal(g.kabuk, PRO_KABUK_KAYIT);
@@ -426,12 +427,12 @@ test("Y6 + N4.1: yeni iş girdi.kabuk yazar; tekrar eski kabuğu taşımaz; revi
   // tekrar: kaynakta eski sürüm yazılı olsa da yeni iş bugünkü kabuğu yazar
   const k = isEkle(db, { durum: "taslak", deneme_hak: 1 });
   db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?").run(JSON.stringify({ ...GOVDE, bicim: "ikili_sec", kabuk: "kp1?v=1" }), k);
-  const t = await call(db, { tekrar: k }, { path: YONET, f: sahteFetch(akis()).f });
+  const t = await call(db, { tekrar: k, kabuk: PRO_KABUK_KAYIT }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal(t.status, 200);
   assert.equal(JSON.parse(isOku(db, t.body.is_id).girdi).kabuk, PRO_KABUK_KAYIT);
   // revize
   const b = isEkle(db, { durum: "bitti" });
-  const v = await call(db, { revize: b, not: "Kapak daha sade olsun" }, { path: YONET, f: sahteFetch(akis()).f });
+  const v = await call(db, { revize: b, not: "Kapak daha sade olsun", kabuk: PRO_KABUK_KAYIT }, { path: YONET, f: sahteFetch(akis()).f });
   assert.equal(v.status, 200);
   const vg = JSON.parse(isOku(db, v.body.is_id).girdi);
   assert.equal(vg.kabuk, PRO_KABUK_KAYIT);

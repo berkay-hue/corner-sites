@@ -7,7 +7,7 @@
 // (puan) kalır, çünkü eleştirmen metni yamayla değiştiremez (kural 4). İçerik puanı adım kaydında (aivideo_pro_adim sonuc) durur, yanıta girmez.
 
 import { ONB_1SA } from "./aivideo-sahne-istem.js";
-import { PRO_DOC } from "./aivideo-pro-kutuphane-doc.js";
+import { PRO_DOC, PRO_DOC_V5_EK } from "./aivideo-pro-kutuphane-doc.js";
 import { YAMA_BOY, YAMA_MAX } from "./aivideo-pro-yama.js";
 import { projeVeri, istemTemizle } from "./aivideo-pro-istem.js";
 import { SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
@@ -24,7 +24,7 @@ import { SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 // "konumlar kodla birebir eşleşmediği için güvenli bir yama yazamadım" dedi): YENİDEN YAZIM kuralına "güvenli yama yazamıyorsan ya da sorun
 // önceki turun notunda da geçiyorsa yeniden iste" eklendi; sunucu bu iki durumu ayrıca kendiliğinden yeniden yazdırır (aivideo-pro-kapi.js
 // otoYeniden; inceleme 7: bu mekanizma istemde yazmaz, eleştirmen işi sunucuya bırakmasın). Kural sayaçlarına kd (düşük kontrast), uc (saat/zaman çizgisi çakışması), ck (kapanışta CTA küçük) eklendi (kp1?v=4 ölçümü).
-export const PRO_ELESTIRI_SURUM = "avpe8";
+export const PRO_ELESTIRI_SURUM = "avpe9";
 export const YENIDEN_MAX = 2;
 export const ELESTIRI_MAX_TOKENS = 12000;   // plan §2.1 g
 export const KURAL_MAX = 8192;               // istemcinin kural ölçümü JSON'u (bayt)
@@ -67,12 +67,21 @@ Kütüphane belgesi (sahne kodunun kullandığı y.pro):
 ${PRO_DOC}`;
 
 const SISTEM = Object.freeze([Object.freeze({ type: "text", text: ELESTIRI_SISTEM, cache_control: ONB_1SA })]);
+// video3 F2: kp1?v=5 işinin ek ölçütleri ve belge eki; ELESTIRI_SISTEM'in sonuna eklenir. Eski işin bloğu bayt bayt aynı kalır.
+export const ELESTIRI_EK_V5 = `v5 ÖLÇÜTLERİ (bu video gövdeli karakter, çizgi roman karesi ve veri göstergesi kullanabilir):
+- Karakter: y.karakter geçerli çizimdir, elle insan çizimi sayılmaz. Duruş ve ifade sahnenin anlattığı olayla uyuşmalı; aynı kişi sahneler arasında aynı kim ile çizilmeli. Yüzün, elin ya da başka kişinin üstüne binen balon kusurdur.
+- Kareler: iki kare yan yana bakınca fark ilk bakışta anlaşılmalı (duruş, ifade, nesne); ikisi aynıysa belirgin kusurdur. Kare başlığı ve balon yazısı kareye sığmalı.
+- Veri: gösterge yalnız y.veri.pro.veriler kimliğiyle çizilir; elle çizilmiş oransız çubuk ya da uydurma ölçek belirgin kusurdur. Bir sahnede tek ana rakam öne çıkmalı.
+- Çeşitlilik: art arda iki sahne aynı kare düzenini ve aynı duruşu kullanıyorsa nota yaz.
+- Kişi, meslek, görünüş ya da kimlik küçük düşürülüyorsa sahneyi "yeniden"e yaz.`;
+let _sistemV5 = null;
+const sistemV5 = () => Object.freeze([Object.freeze({ type: "text", text: `${ELESTIRI_SISTEM}\n\n${PRO_DOC_V5_EK}\n\n${ELESTIRI_EK_V5}`, cache_control: ONB_1SA })]);
 
 // png64: base64 dizgisi (yalnız iletilir). sahneler: [{ id, kod|null, yedek, deneme? }]. kurallar: istemcinin ölçümü (nesne ya da null).
 // istem (vpux310): işin kullanıcı istemi (girdi.istem); not: revize işinin kullanıcı notu (girdi.revize.not). Yoksa ya da boşsa etiket gitmez.
 // yenidenAcik (vpux44 inceleme 1): bu koşu kapı destekli (imza onar işaretli) ve son tur değil. Açıkken deneme hakkı biten (deneme ≥
 // SAHNE_DENEME_MAX) ve kütüphane yedeğindeki sahne yeniden="0" ile işaretlenir; kapalıyken kod bloğu bayt bayt eskisi ve tur satırı "yeniden"i kapatır.
-export function elestiriIstem({ proje, sahneler, kurallar, png64, tur, turMax, istem = null, not = null, yenidenAcik = false }) {
+export function elestiriIstem({ proje, sahneler, kurallar, png64, tur, turMax, istem = null, not = null, yenidenAcik = false, yeni = false }) {
   const hakYok = s => yenidenAcik && (s.yedek || !s.kod || (Number(s.deneme) || 0) >= SAHNE_DENEME_MAX) ? ' yeniden="0"' : "";
   const kodlar = (Array.isArray(sahneler) ? sahneler : []).map(s => s.kod
     ? `<sahne id="${s.id}"${hakYok(s)}>\n${s.kod}\n</sahne>`
@@ -92,7 +101,7 @@ export function elestiriIstem({ proje, sahneler, kurallar, png64, tur, turMax, i
     "Şimdi temas sayfasını değerlendir ve JSON'u yaz.",
   ].join("\n");
   return {
-    system: SISTEM,
+    system: yeni ? (_sistemV5 ||= sistemV5()) : SISTEM,   // yeni (video3 F2): işin kayıtlı kabuğu kp1?v=5+
     user: [
       { type: "text", text: veri, cache_control: ONB_1SA },
       { type: "text", text: kod, cache_control: ONB_1SA },

@@ -144,7 +144,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   const gez = (d) => { for (const a of readdirSync(new URL(d, S))) { const p = d + a; if (statSync(new URL(p, S)).isDirectory()) { if (!/^(kit|assets|\.)/.test(a)) gez(p + "/"); } else if (a.endsWith(".html")) html.push(p); } };
   gez("");
   const V = { "aivideo-brif.js": ["f14", 2], "chatbot.js": ["f69", 2], "cms.js": ["f48", 2], "seo-analiz.js": ["f27", 2], "studyo-blog-yayin.js": ["f23", 2], "studyo-kurgu-ses.js": ["f21", 4],
-    "studyo-kurgu-yayin.js": ["f55", 8], "studyo-kurgu.js": ["f108", 4], "studyo-linkedin-yayin.js": ["f36", 2], "aivideo-vp-kapi.js": ["p106", 2] };
+    "studyo-kurgu-yayin.js": ["f55", 8], "studyo-kurgu.js": ["f108", 4], "studyo-linkedin-yayin.js": ["f36", 2], "aivideo-vp-kapi.js": ["p107", 2] };
   for (const [f, [v, n]] of Object.entries(V)) {
     const re = new RegExp(`/assets/${f.replace(".", "\\.")}\\?v=([a-z0-9]+)"`, "g");
     let say = 0;
@@ -154,7 +154,7 @@ test("5) ?v: değişen JS'ler tüm HTML'lerde (TR + EN) yeni sürümde; Viral Pr
   for (const [tr, en] of [["video.html", "en/video.html"], ["gorsel.html", "en/visual.html"], ["editor.html", "en/editor.html"], ["ai-video.html", "en/ai-video.html"]])
     for (const x of [tr, en]) assert.ok(oku(x).includes('/assets/studyo-kurgu-yayin.js?v=f55" defer'), x);
   const K = A("aivideo-vp-kapi.js");
-  assert.ok(K.includes("var V = 'p54', VC = 'p59', VA = 'p81', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4'"), "surucu V p54, arayuz VA p79");
+  assert.ok(K.includes("var V = 'p55', VC = 'p59', VA = 'p81', VK = 'p21', VJ = 'p14', VD = 'p14', VS = 'p4'"), "surucu V p55, arayuz VA p79");
   assert.ok(K.includes("ON + '-surucu.js?v=' + V") && K.includes("ON + '-arayuz.js?v=' + VA"));
   assert.ok(K.includes("terim1 (p94→p95): V p50→p51") && K.includes("terim1 inceleme (p95→p96): V p51→p52, VA p76→p77"), "tarihçe satırı");
 });
