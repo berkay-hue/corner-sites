@@ -3199,3 +3199,16 @@ test('kp1 v6: çubukla yarışamayan sayılar (eksi değer, farklı ölçü) alt
     assert.ok(a && b && b[1] - a[1] > 200, 'alt alta ' + a + ' / ' + b);
   }
 });
+
+test('kp1 v6: rol adlı kişinin (musteri, garson) saçı ve aksesuarı işaretsiz sahnede v5 kimliğinde kalır, işaretle adın tamamından gelir', () => {
+  const src = fs.readFileSync(path.join(KOK, '..', 'public', 'kp1.html'), 'utf8');
+  const al = (bas, son) => { const i = src.indexOf(bas); assert.ok(i > 0, bas); return src.slice(i, src.indexOf(son, i) + son.length); };
+  const kod = [al('  var KARAKTER = [', '];'), al('  function ozet(s) {', '\n  }'), al('  function mulberry32(', '\n  }'), al('  function kimNo(kim) {', '\n  }'), al('  function kisiKimlik(kim) {', '\n  }')].join('\n');
+  const kimlik = (acik) => new Function('acik', 'var _Math = Math, proje = { tohum: 42 }, KR = { acik: acik }, sayi = Number.isFinite, KARAKTER_NO = Object.create(null), KIYAFET_AD = [0, 1, 2, 3, 4, 5], SAC_AD = '
+    + al("SAC_AD = [", ']').slice(9) + ';' + kod + '\nKARAKTER.forEach(function (k, i) { KARAKTER_NO[k[0]] = i; }); return { k: kisiKimlik, T: KARAKTER, no: kimNo };')(acik);
+  const eski = kimlik(false), yeni = kimlik(true), ROL = ['musteri', 'garson', 'usta', 'kurye', 'misafir', 'asci', 'sahip', 'satici', 'ekip', 'uye', 'rehber', 'mimar'];
+  for (const r of ROL) { const e = eski.k(r), T = eski.T[eski.no(r)], y = yeni.k(r); assert.deepEqual([e.bicim, e.aks], [T[3], T[5]], r + ' v5 görünüşü'); assert.deepEqual({ ...y, bicim: 0, aks: 0 }, { ...e, bicim: 0, aks: 0 }, r + ' gerisi aynı'); }
+  assert.ok(ROL.some((r) => yeni.k(r).bicim !== eski.k(r).bicim), 'işaretli sahnede ayrışır');
+  assert.ok(ROL.filter((r) => yeni.k(r).bicim === 'kel').length <= 2, 'kel seyrek');
+  assert.deepEqual(yeni.k('ada'), eski.k('ada'), 'adlı kişi iki sürümde aynı');
+});

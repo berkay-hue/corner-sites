@@ -2994,9 +2994,9 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     r();
     /* işletme rolleri (usta, müşteri…) 16 kimliğe düşer: saç biçimi ve aksesuar adın tamamından gelir, aynı sahnede ikiz çıkmaz */
     var bc = T[3], ax = T[5];
-    if (!bil) {
+    if (!bil && KR.acik) {   /* kp1-v6: v5 ile üretilmiş videoda kişinin görünüşü değişmez */
       var r2 = mulberry32(_Math.imul(ozet(kim) + 7, 0x85ebca6b) >>> 0); r2();
-      bc = SAC_AD[(r2() * 7) | 0]; ax = ['', '', 'gozluk', 'kupe', 'sakal', 'biyik', 'sapka'][(r2() * 7) | 0];
+      bc = SAC_AD[_Math.min(6, (r2() * 13 / 2) | 0)]; ax = ['', '', 'gozluk', 'kupe', 'sakal', 'biyik', 'sapka'][(r2() * 7) | 0];
       if (ax === 'sapka' && bc !== 'kel') bc = 'kisa';
       if ((ax === 'sakal' || ax === 'biyik') && (bc === 'uzun' || bc === 'topuz' || bc === 'atkuyrugu')) ax = bc === 'uzun' ? 'gozluk' : '';
     }
