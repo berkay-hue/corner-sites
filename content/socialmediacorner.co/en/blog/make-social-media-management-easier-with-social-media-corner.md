@@ -39,6 +39,8 @@ Social media management is the key to building a strong online presence. As part
 
 You can see how our services adapt by industry on our social media management pages for [e-commerce](/en/industries/e-commerce), [restaurants & cafés](/en/industries/restaurant-cafe) and [SaaS](/en/industries/saas). For a concrete B2B starting point, read our [LinkedIn content calendar guide](/blog/b2b-linkedin-content-calendar), or [get in touch with us](/en/contact) to discuss your needs.
 
+If you prefer to create content yourself, our [video user guide](/en/guide) walks you through the Social Media Corner panel topic by topic.
+
 ## FAQ
 
 ### What is Social Media Corner?

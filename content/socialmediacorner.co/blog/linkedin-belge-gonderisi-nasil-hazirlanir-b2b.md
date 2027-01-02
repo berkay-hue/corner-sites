@@ -103,6 +103,8 @@ LinkedIn kullanımının önemli bir kısmı mobilde gerçekleşir. Tasarımı t
 
 Canva, Figma, PowerPoint veya Google Slides bu iş için yeterlidir. Önemli olan araç değil, tutarlı bir şablondur. Bir kez iyi bir şablon kurduğunuzda sonraki belgeler çok daha hızlı üretilir.
 
+Slaytları yapay zekayla hazırlayıp LinkedIn için PDF olarak indirmenin adımlarını [videolu karusel rehberimizde](/rehber/yapay-zeka-ile-karusel-hazirlama) bulabilirsiniz.
+
 ### 6. Çağrı sayfasını özenle tasarlayın
 
 Belgeyi sonuna kadar okuyan kişi, en ilgili okurunuzdur. Bu kişiye ne yapmasını istediğinizi açıkça söyleyin. Tek bir çağrı seçin:

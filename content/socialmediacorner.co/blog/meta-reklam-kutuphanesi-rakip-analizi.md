@@ -194,6 +194,8 @@ Tek seferlik bir analiz, yalnızca o anın fotoğrafını verir. Rakiplerin hang
 
 Rakip analizi bulgularını aylık raporunuza bir bölüm olarak eklemek, yönetimin bütçe kararlarını daha bağlamlı vermesini sağlar.
 
+Reklamların yanında rakiplerinizin herkese açık içeriklerini de düzenli izlemek isterseniz [rakiplerin sosyal medya paylaşımlarını takip etme rehberimize](/rehber/rakip-sosyal-medya-takibi) göz atabilirsiniz.
+
 ## Sık yapılan hatalar nelerdir?
 
 - **Uzun yayın süresini kesin başarı kanıtı saymak:** Bazı reklamlar sadece unutulduğu için yayında kalır. Yayın süresini diğer sinyallerle birlikte değerlendirin.

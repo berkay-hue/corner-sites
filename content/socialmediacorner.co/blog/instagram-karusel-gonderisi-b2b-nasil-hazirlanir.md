@@ -94,6 +94,8 @@ Her karusel için sıfırdan tasarım yapmak hem zaman kaybıdır hem de marka t
 
 Kart numarası küçük bir detay gibi görünür ama okura ne kadar içerik kaldığını gösterdiği için kaydırmayı teşvik eder.
 
+Kart metinlerini ve tasarımı tek seferde taslak olarak almak isterseniz [yapay zekayla karusel hazırlama rehberimiz](/rehber/yapay-zeka-ile-karusel-hazirlama) adımları kısa bir videoyla gösteriyor.
+
 ### 5. Görsel kanıt ekleyin
 
 B2B karuselleri sadece metin kartlarından oluştuğunda sunum slaytı gibi görünmeye başlar. Mümkün olan her yerde gerçek görsel kullanın: üretim hattından bir kare, yazılımın arayüzünden bir ekran görüntüsü, bir şemanın sadeleştirilmiş hâli, sahada çekilmiş bir ekipman fotoğrafı. Stok görseller yerine şirketinize ait görüntüler güveni artırır.

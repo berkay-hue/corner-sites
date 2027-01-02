@@ -43,6 +43,8 @@ This category covers fees for freelance copywriters, freelance designers, video 
 
 Design tools, scheduling and publishing platforms, stock image and music subscriptions, video editing software, AI tools and analytics solutions. These are fixed monthly costs and should be allocated to the unit cost by dividing them by the number of content pieces produced.
 
+With subscription tools, also factor in how content credits are counted; we explain how it works in our own panel in the [guide to content credits and plans](/en/guide/content-credits-and-plans).
+
 ### 4. Production expenses
 
 One-off expenses such as shoot locations, equipment rental, travel, printed materials or event shoots. This item can be decisive, especially for Instagram Reels and LinkedIn video content.

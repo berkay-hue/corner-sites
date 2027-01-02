@@ -163,6 +163,8 @@ Marka sesi yalnızca pazarlama ekibine ait değildir. B2B'de markanızı temsil 
 - **Şablonlar oluşturun:** Satış ekibi için bağlantı isteği, takip mesajı ve teklif e-postası şablonlarını yeni sesle yeniden yazın.
 - **Onay sürecine entegre edin:** Her içeriğin yayın öncesi kontrol listesine "marka sesine uygun mu?" maddesini ekleyin. Bu kontrolü sistematik hâle getirmek için [B2B'de sosyal medya içerik onay süreci kurma rehberimiz](/blog/b2b-sosyal-medya-icerik-onay-sureci) işinize yarayacaktır.
 
+İçerik taslaklarınızı yapay zekayla hazırlıyorsanız belirlediğiniz sesi araca da tanıtın; [yapay zekaya marka sesinizi öğretme rehberimiz](/rehber/yapay-zekaya-marka-sesi-ogretme) bu kurulumu adım adım anlatıyor.
+
 Sosyal satış yapan ekiplerde marka sesinin satış mesajlarına da yansıması özellikle önemlidir. Pazarlama içeriğinde danışman gibi konuşup satış e-postasında agresif bir dile geçmek, kurduğunuz güveni bir anda zedeler. Satış ve pazarlama iletişimini veriye dayalı ve tutarlı biçimde birleştirmek istiyorsanız [veri odaklı B2B satış süreçleri kuran Sales Corner](https://salescorner.co) bu alanda destek sunar.
 
 ## LinkedIn ve Instagram'da marka sesi nasıl farklılaşmalı?

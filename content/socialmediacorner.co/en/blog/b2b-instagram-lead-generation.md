@@ -60,6 +60,8 @@ The ad or content sends the user to a dedicated landing page that features more 
 **Advantage:** More qualified leads, more context, detailed measurement with the pixel.
 **Disadvantage:** If mobile page speed and design are weak, conversion drops significantly.
 
+You can also add a chatbot to answer visitors' questions before they reach the form; see our [guide to adding a chatbot to your website](/en/guide/add-chatbot-to-website) for the setup.
+
 ### 3. DM automation and keyword triggers
 
 The post or Reels caption includes a call to action such as "Comment 'GUIDE' to get the checklist." Users who comment automatically receive a DM asking for their email address, and the content is then delivered.

@@ -60,6 +60,8 @@ Reklam ya da içerik, kullanıcıyı özel bir açılış sayfasına yönlendiri
 **Avantajı:** Daha nitelikli lead, daha fazla bağlam, pikselle detaylı ölçüm.
 **Dezavantajı:** Mobil sayfa hızı ve tasarımı zayıfsa dönüşüm ciddi şekilde düşer.
 
+Sayfaya gelen ziyaretçinin sorularını formdan önce yanıtlamak için bir sohbet botu da ekleyebilirsiniz; kurulumu [web sitesine chatbot ekleme rehberimizde](/rehber/web-sitesine-chatbot-ekleme) bulabilirsiniz.
+
 ### 3. DM otomasyonu ve anahtar kelime tetikleyicileri
 
 Gönderi ya da Reels açıklamasında "Kontrol listesini almak için yoruma 'REHBER' yazın" gibi bir çağrı yapılır. Yorum yapan kullanıcıya otomatik olarak DM gönderilir, DM'de e-posta adresi istenir ve içerik iletilir.

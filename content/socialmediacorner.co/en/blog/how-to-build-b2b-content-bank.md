@@ -68,6 +68,8 @@ The choice of tool depends on your team's size and technical comfort. Common opt
 
 You'll also need a separate digital asset folder for images and videos. This can be a shared drive or a digital asset management system. Every record in the bank should include a link to the relevant file.
 
+For an example of keeping your logo, images and brand colors in one place, see our [guide to the brand kit and media library](/en/guide/brand-kit-and-media-library).
+
 **Our recommendation:** Don't waste weeks searching for the perfect tool. Start with a spreadsheet, use it for 2-3 months, and migrate once your needs become clear. As long as your tagging logic is solid, moving the data to another tool is easy.
 
 ## Step 4: Design your tagging system (taxonomy)

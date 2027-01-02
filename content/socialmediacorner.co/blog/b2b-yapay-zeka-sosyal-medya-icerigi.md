@@ -79,6 +79,8 @@ Pratikte en verimli kullanım, içerik üretim sürecini adımlara bölüp her a
 
 Bu akışta yapay zeka zamandan kazandırır ama içeriğin "neden önemli" kısmını belirlemez. Tekrarlanan adımları otomatikleştirmek ve iş akışlarını birbirine bağlamak istiyorsanız grubumuzun çatı şirketi [Corner Group'un strateji ve otomasyon yaklaşımı](https://cornergroup.co) bu süreci daha geniş bir operasyonel çerçevede ele alır.
 
+Taslak adımının uygulamada nasıl göründüğünü [yapay zekayla LinkedIn gönderisi yazma rehberimizde](/rehber/yapay-zeka-ile-linkedin-gonderisi-yazma) kısa bir videoyla izleyebilirsiniz.
+
 ## Etkili bir prompt nasıl yazılır?
 
 Yapay zekadan aldığınız sonucun kalitesi, büyük ölçüde verdiğiniz talimatın kalitesine bağlıdır. İyi bir B2B içerik prompt'u genellikle altı bileşen içerir: **rol, bağlam, hedef kitle, amaç, format ve kısıtlar.**

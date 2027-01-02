@@ -185,6 +185,8 @@ Tek bir blog yazısını uyarlamak kolaydır. Zor olan, bunu her ay aksatmadan y
 5. **Onay:** Kurumsal yapılarda hukuk, ürün veya üst yönetim onayı gerekebilir. Bu adımı netleştirmezseniz içerikler haftalarca bekleyebilir. [B2B sosyal medya içerik onay sürecini nasıl kuracağınızı anlattığımız yazı](/blog/b2b-sosyal-medya-icerik-onay-sureci) bu konuda pratik bir çerçeve sunar.
 6. **Yayın ve ölçüm:** Takvime göre yayın yapılır, iki hafta sonunda performans değerlendirilir.
 
+Uyarlayacağınız yazı henüz hazır değilse [yapay zekayla blog yazısı yazma rehberimiz](/rehber/yapay-zeka-ile-blog-yazisi-yazma) konudan taslağa giden adımları gösteriyor.
+
 Ekip büyüdükçe bu süreçteki tekrarlayan işleri, örneğin içerik envanterinin çıkarılmasını, görsel şablonların doldurulmasını ve raporlamayı otomatikleştirmek ciddi zaman kazandırır. Strateji ve otomasyonu birlikte ele almak isteyen şirketler için [Corner Group'un strateji ve otomasyon odaklı yaklaşımı](https://cornergroup.co) bu noktada yol gösterici olabilir.
 
 ## Sık sorulan sorular

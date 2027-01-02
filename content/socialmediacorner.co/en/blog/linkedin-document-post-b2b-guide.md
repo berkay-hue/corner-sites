@@ -103,6 +103,8 @@ A significant share of LinkedIn usage happens on mobile. Don't publish without t
 
 Canva, Figma, PowerPoint or Google Slides are all sufficient for the job. What matters isn't the tool but a consistent template. Once you build a good template, subsequent documents can be produced much faster.
 
+To draft the slides with AI and download them as a PDF for LinkedIn, follow the steps in our [video guide to making a carousel](/en/guide/make-carousel-with-ai).
+
 ### 6. Design the call-to-action page with care
 
 The person who reads the document to the end is your most engaged reader. Tell them clearly what you want them to do. Choose a single call to action:

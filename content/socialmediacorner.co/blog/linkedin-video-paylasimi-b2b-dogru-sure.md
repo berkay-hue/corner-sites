@@ -144,6 +144,8 @@ B2B şirketlerin elinde çoğu zaman webinar kayıtları, röportajlar, konferan
 
 Bu kesitleri yayın planınıza yerleştirirken [B2B için LinkedIn içerik takvimi hazırlama rehberimizdeki](/blog/b2b-icin-linkedin-icerik-takvimi-nasil-hazirlanir) yapıyı kullanabilirsiniz. Video kesitlerini metin gönderileri, belge gönderileri ve anketlerle dönüşümlü yayınlamak, kitlenin aynı formattan sıkılmasını engeller.
 
+Elinizde bölünecek bir kayıt yoksa [fikrinizi yapay zekayla videoya dönüştürme rehberimiz](/rehber/yapay-zeka-ile-video-yapma) sıfırdan başlamanın adımlarını anlatıyor.
+
 ## Çalışan profillerinden paylaşılan videolarda süre farklı mı olmalı?
 
 Evet, genellikle daha kısa ve daha kişisel olmalı. Bir satış temsilcisinin ya da ürün yöneticisinin kendi profilinden paylaştığı video, şirket sayfası videosundan farklı bir beklenti yaratır. İzleyici bir kurum değil, bir insan dinlemek ister. Bu nedenle:

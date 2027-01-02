@@ -115,6 +115,8 @@ The cost of Reels varies widely depending on the production model. Giving an exa
 
 Here's a practical approach: Plan a half-day "batch shooting day" once a month. Film 6–8 short videos in one go and publish them throughout the month. This method significantly reduces both costs and the workload on your team.
 
+If filming is not an option, videos built from animated text are an alternative; our [guide to making Reels without a camera](/en/guide/make-reels-without-camera) shows how, step by step.
+
 ## How do you build a B2B Reels strategy step by step?
 
 The eight steps below offer a practical roadmap for the first 90 days of a B2B company starting from scratch.

@@ -43,6 +43,8 @@ Freelancer metin yazarı, serbest tasarımcı, video prodüksiyon ekibi, fotoğr
 
 Tasarım araçları, planlama ve yayınlama platformları, stok görsel ve müzik abonelikleri, video düzenleme yazılımları, yapay zekâ araçları ve analitik çözümleri. Bunlar aylık sabit maliyettir ve üretilen içerik adedine bölünerek birim maliyete dağıtılmalıdır.
 
+Abonelikli araçlarda içerik haklarının nasıl sayıldığını da hesaba katın; kendi panelimizdeki düzeni [içerik hakları ve planlar rehberimizde](/rehber/icerik-haklari-ve-planlar) anlattık.
+
 ### 4. Prodüksiyon giderleri
 
 Çekim mekânı, ekipman kiralama, ulaşım, baskı materyalleri ya da etkinlik çekimleri gibi tek seferlik giderler. Özellikle Instagram Reels ve LinkedIn video içeriklerinde bu kalem belirleyici olabilir.

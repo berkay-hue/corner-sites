@@ -182,6 +182,8 @@ Bu küçük adım güven açısından önemlidir: Sayfanızda çalışan sayıs�
 - Farklı formatları deneyin: metin + görsel, belge (karusel) gönderisi, kısa video, anket.
 - Ay sonunda analitik ekranına bakın: hangi gönderiler daha fazla gösterim ve etkileşim aldı, takipçileriniz hangi sektörlerden ve kıdem seviyelerinden geliyor? Bu verileri doğru yorumlamak için [LinkedIn sayfa analitiğini okuma rehberimize](/blog/linkedin-sayfa-analitigi-nasil-okunur) göz atabilirsiniz.
 
+LinkedIn hesabınızı Social Media Corner paneline bağlayıp ölçümlerinizi orada görmek isterseniz [LinkedIn hesabı bağlama rehberimiz](/rehber/linkedin-hesabi-baglama) istenen izinleri ve adımları anlatıyor.
+
 ## Şirket sayfası mı, kişisel profil mi: Hangisine odaklanmalısınız?
 
 Bu soru çok sık soruluyor ve cevabı "ikisi birlikte". LinkedIn'de kişisel profiller genellikle şirket sayfalarından daha fazla organik erişim alır; çünkü insanlar kurumlardan çok kişilerle bağ kurar. Ancak şirket sayfası olmadan:
