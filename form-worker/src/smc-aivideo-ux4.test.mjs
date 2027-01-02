@@ -256,7 +256,7 @@ test('aivideo.js satır bütçesi korunur (≤889) ve ?v sabitleri TR/EN aynı',
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f102"', '/assets/aivideo.css?v=f73"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-puan.js?v=f13"']) assert.ok(H.includes(s), h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f103"', '/assets/aivideo.css?v=f74"', '/assets/aivideo-arayuz.js?v=f31"', '/assets/aivideo-puan.js?v=f13"']) assert.ok(H.includes(s), h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f52"', '/assets/aivideo.css?v=f32"', '/assets/aivideo-arayuz.js?v=f10"', '/assets/aivideo-puan.js?v=f3"', '/assets/aivideo.js?v=f53"', '/assets/aivideo.css?v=f33"', '/assets/aivideo-arayuz.js?v=f11"', '/assets/aivideo-puan.js?v=f4"']) assert.ok(!H.includes(s), h + ' eski ' + s);
   }
 });

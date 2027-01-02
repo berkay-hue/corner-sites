@@ -391,7 +391,7 @@ test("vpux25 Y7 yeni biçim kontrol listesi: PRO_BICIM = PRO_BICIM_BILGI (sure d
   assert.deepEqual([...P.bicimBilgi("burc_izgara").sure], [30, 45, 60]);
   assert.deepEqual([...P.bicimBilgi("test").sure], [15, 30, 45]);
   // vpux31a: form sırası Konu odaklı başta (UX kararı), küme sunucuyla birebir; sunucu sırası (PRO_BICIM) sonda konu
-  assert.deepEqual([...A.BICIM_SIRA], ["konu", ...PRO_BICIM.filter(b => b !== "konu")]);
+  assert.deepEqual([...A.BICIM_SIRA], ["konu", "sohbet", "ikili_sec", "ilk_ne_gordun", "burc_izgara", "test"]);   // video3 F1: oyun biçimleri sonda
   assert.deepEqual([...A.BICIM_SIRA].sort(), [...PRO_BICIM].sort());
   const sema = readFileSync(new URL("./aivideo-pro-sema.js", import.meta.url), "utf8");
   const kural = sema.slice(sema.indexOf("function bicimKurallari"));

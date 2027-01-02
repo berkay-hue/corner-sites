@@ -912,6 +912,13 @@ test('k1 ve k2 bayt bayt sabit (sha256); k3 ayrı dosya', async () => {
   assert.ok(SURUMLER[1].HTML.includes('Tabler') && SURUMLER[1].HTML.includes('MIT'), 'Tabler MIT lisans notu');
 });
 
+// video3 F0: k6 yayında ve kayıtlı AI Video işleri onunla çizilir; yeni çizim davranışı yalnız yeni kabuğa (k7) girer
+test('k6 bayt bayt sabit (sha256)', async () => {
+  const { createHash } = await import('node:crypto');
+  const b = fs.readFileSync(path.join(KOK, '..', 'public', 'k6.html'));
+  assert.equal(createHash('sha256').update(b).digest('hex'), '46575f0e69a40b6f2957e19197c3d29a9f0a44198f82c1f8fceb9780dccec9c6');
+});
+
 // ================= k5'e özgü (F12-8b): renk çözümü, ikon/şekil tavanı, doku, taşma, olcum =================
 const PAL8 = { bg: '#000000', fg: '#ffffff', vurgu: '#ffb71b', ikincil: '#3355ff', vurguMetin: '#ff8800', vurguUstu: '#111111', soluk: '#777777' };
 // k5 ile tek kare çizer; işlemleri ve kare yanıtındaki olcum'u döndürür

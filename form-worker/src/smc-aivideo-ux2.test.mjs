@@ -55,7 +55,7 @@ test('O5 + AX10: açıklama tek yerde — başlangıç formunun ilk satırında 
 test('A13 sıra: etiket → girdi → hata → tek satır (yardım + sayaç); yardım "3–300 karakter" tekrar etmez (sayaç söyler)', () => {
   const f = new Function('document', yardim + islev('alanK') + islev('alanHata') + ';return {alanK:alanK,alanHata:alanHata}')(globalThis.document);
   const konu = document.createElement('textarea');
-  const konuK = f.alanK('Ne anlatan bir video istiyorsun?', konu, 'Örnek: Haftalık raporları tek ekranda toplayan panel.');
+  const konuK = f.alanK('Ne anlatan bir video istiyorsun?', konu, 'Örnek: Salonumuzdaki cilt bakımını anlat.');
   /* aivideo.js'teki satır aynen (kaynakta da birebir aranır) */
   const satir = "var sy=el('p','ipucu av-sayac'),ia=el('div','av-istem-alt');ia.appendChild(konuK.querySelector('.ipucu'));ia.appendChild(sy);konuK.appendChild(ia);";
   assert.ok(JS.includes(satir));
@@ -75,7 +75,7 @@ test('A13 sıra: etiket → girdi → hata → tek satır (yardım + sayaç); ya
   /* yardımsız alan: temizlenince describedby tümden kalkar */
   const t2 = document.createElement('input'); f.alanK('X', t2); f.alanHata(t2, 'hata'); f.alanHata(t2, null);
   assert.equal(t2.getAttribute('aria-describedby'), null);
-  assert.ok(JS.includes("T('Örnek: Haftalık raporları tek ekranda toplayan panel.','Example: A dashboard that puts weekly reports on one screen.')"));
+  assert.ok(JS.includes("T('Örnek: Salonumuzdaki cilt bakımını anlat.','Example: Introduce the facial treatments at our salon.')"));
   assert.ok(!JS.includes('3–300 karakter. Örnek'));
 });
 
@@ -182,7 +182,7 @@ test('O5 odak: "Yeni oluştur" / Taslaklar Geri sonrası odak gizli h2\'ye deği
 
 test('?v: aivideo.js ve aivideo.css güncel sürüm iki HTML\'de', () => {
   for (const H of [TR, EN]) {
-    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f102" defer></script>'));
-    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f73">'));
+    assert.ok(H.includes('<script src="/assets/aivideo.js?v=f103" defer></script>'));
+    assert.ok(H.includes('<link rel="stylesheet" href="/assets/aivideo.css?v=f74">'));
   }
 });

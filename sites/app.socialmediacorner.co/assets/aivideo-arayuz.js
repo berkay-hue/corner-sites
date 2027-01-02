@@ -543,12 +543,25 @@
     return k;
   }
 
-  /* örnek konular (başlangıç ekranı "Bir örnekle dene"): [ikon, TR, EN] */
+  /* örnek konular (başlangıç ekranı "Bir örnekle dene"): [ikon, TR istem, EN istem, TR etiket, EN etiket, TR özet, EN özet].
+     video3 F1: görünen yazı kısa etiket (işletmenin aradığı tür) + tek satır özet (hangi iş için); alana yazılan tam istem (≤ 300 karakter).
+     Telefondaki çipte (ornekCip) yalnız etiket durur */
   const ORNEKLER = [
-    ['data', 'Yapay zekâ ile satış ekibinin verimliliğini artırmanın 3 yolu', '3 ways AI boosts sales team productivity'],
-    ['grid', 'Yeni ürün lansmanı: öne çıkan 3 özellik', 'New product launch: 3 standout features'],
-    ['diagram', 'Müşteri adayından sadık müşteriye 4 adım', 'From lead to loyal customer in 4 steps'],
+    ['diagram', 'Eski bir dükkânın ferah bir kafeye dönüşümünü önce ve sonra olarak anlat. Aradaki adımları da göster: plan, tadilat, açılış günü.',
+      'Show a tired old shop becoming a bright cafe, before and after. Include the steps in between: the plan, the refit, opening day.', 'Önce ve sonra', 'Before and after',
+      'Eski bir dükkândan ferah bir kafeye', 'From a tired shop to a bright cafe'],
+    ['grid', 'Ofislere düzenli temizlik hizmeti veriyoruz. 30 saniyede anlat: sabaha hazır ofis, sabit ekip, kolay planlama. Sonda teklif alma çağrısı olsun.',
+      'We clean offices on a regular schedule. Explain it in 30 seconds: an office ready each morning, a steady team, easy planning. End with a call to request a quote.', 'İşini 30 saniyede anlat', 'Your business in 30 sec',
+      'Ofis temizliği: hazır ofis, sabit ekip', 'Office cleaning: steady team, easy planning'],
+    ['data', 'Hazır mutfak mı, ölçüye özel mutfak mı? Karşılaştırma yap: fiyat, teslim süresi, kullanım. Hangisinin kime uygun olduğunu söyle.',
+      'Ready-made vs custom kitchens: compare price, delivery time and daily use. Say who each one suits.', 'Karşılaştırma', 'Side by side',
+      'Hazır mutfak mı, ölçüye özel mi?', 'Ready-made or custom kitchen?'],
   ];
+  /* örnek film (telefon dışı önizleme): bir işletmenin paylaşacağı önce/sonra */
+  const ORNEK_FILM = {
+    tr: { konu: 'Eski dükkân, yeni kafe', once: 'Karanlık ve dağınık', sonra: 'Ferah ve davetkâr', cta: 'Sıra senin mekânında' },
+    en: { konu: 'Old shop, new cafe', once: 'Dark and cluttered', sonra: 'Bright and welcoming', cta: 'Your place is next' },
+  };
   /* ornekler({EN, sec}) → div: başlık + neden satırı (yalnız kilitliyken) + 3 button.av-ornek[data-konu]
      UX bölüm 4 (G5-3, O7): başlık cümle düzeninde; üretim/geliştirme sürerken ornekKilit düğmeleri gerçekten kapatır */
   function ornekler(o) {
@@ -558,7 +571,8 @@
     k.setAttribute('role', 'group'); k.setAttribute('aria-labelledby', hid);
     ORNEKLER.forEach(x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'av-ornek'); b.type = 'button'; b.setAttribute('data-konu', konu);
-      b.appendChild(ikon(x[0], 'av-ornek-ikon')); b.appendChild(el('span', 'av-ornek-yazi', konu));
+      b.appendChild(ikon(x[0], 'av-ornek-ikon'));
+      const y = el('span', 'av-ornek-yazi'); y.appendChild(el('span', 'av-ornek-ad', EN ? x[4] : x[3])); y.appendChild(el('span', 'av-ornek-ozet', EN ? x[6] : x[5])); b.appendChild(y);
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
     });
@@ -575,7 +589,7 @@
     if (q && n) k.setAttribute('aria-describedby', n.id); else k.removeAttribute('aria-describedby');
   }
   /* ornek({M, S, EN, AZ, genis, oran, raf, caf, belge, kap}) → { kok: figure, kapat(), calisiyor(), bekle(on) }
-     İlk şablondan (S.SABLONLAR[0]) film kurar, küçük tuvale M.ciz ile çizer. /video ornekKur gibi: AZ'de ya da dar ekranda
+     "once-sonra" şablonundan (ORNEK_FILM) film kurar, küçük tuvale M.ciz ile çizer. /video ornekKur gibi: AZ'de ya da dar ekranda
      (genis=false) duran kare; gizlenince / sekme arka plana geçince / DOM'dan çıkınca durur. raf/caf/belge testte enjekte edilir.
      AX12 (YOL av2ux A 4.3): bekle(true) üretim süresince filmi durdurur; çerçeve aynı boyda ck-iskelet tuvaline döner (tuval görünmez
      ama boyu korur, CLS yok; ekran okuyucudan gizli), "Örnek" rozeti ve alt satır (oynat düğmesiyle) gizlenir, figür aria-busy.
@@ -591,7 +605,7 @@
     const fig = el('figure', 'av-ornek-onizleme'), sl = el('div', 'av-sahnelik');
     const oran = o.oran || '9:16', cer = el('div', 'av-oynatici av-ornek-cerceve'); cer.setAttribute('data-oran', oran);
     const cv = el('canvas', 'av-tuval'); cv.setAttribute('role', 'img');
-    cv.setAttribute('aria-label', T('Örnek AI video önizlemesi: kanca, üç madde ve kapanış.', 'Sample AI video preview: a hook, three points and a close.'));
+    cv.setAttribute('aria-label', T('Örnek AI video önizlemesi: eski bir dükkânın kafeye dönüşümü, önce ve sonra.', 'Sample AI video preview: an old shop turned into a cafe, before and after.'));
     const rz = el('span', 'av-rozet', T('Örnek', 'Sample')); cer.appendChild(cv); cer.appendChild(rz); sl.appendChild(cer); fig.appendChild(sl);
     const cap = el('figcaption', 'av-ornek-alt');
     cap.appendChild(el('span', null, T('Örnek önizleme · AI Video böyle oynar', 'Sample preview · AI Video plays like this')));
@@ -599,7 +613,7 @@
     let film = null, K = [], toplam = 1, t = 0, id = 0, bas = 0, t0 = 0, kapali = false;
     let calis = !o.AZ && o.genis !== false && !!raf, bekliyor = false, bk = null, yuva = null;
     try {
-      const sb = S && S.SABLONLAR && S.SABLONLAR[0], r = sb ? S.sablonUret(sb.id, {}, { dil: EN ? 'en' : 'tr', sure: 30 }) : null;
+      const r = S && S.sablonUret ? S.sablonUret('once-sonra', EN ? ORNEK_FILM.en : ORNEK_FILM.tr, { dil: EN ? 'en' : 'tr', sure: 30 }) : null;
       if (r && r.ok) { film = r.film; K = S.sahneKareleri(film, 30); const s = K[K.length - 1]; toplam = s ? s.bas + s.kare : 1; }
     } catch (_) { film = null; }
     if (M && M.olcuSec) { const z = M.olcuSec(oran); cv.width = Math.round(z.w / 4); cv.height = Math.round(z.h / 4); cer.style.setProperty('--av-oran', z.w + ' / ' + z.h); }
@@ -684,11 +698,10 @@
     const EN = !!o.EN, k = el('div', 'av-ornek-cipler'), b0 = el('span', 'av-ornek-cip-baslik', EN ? 'Try:' : 'Dene:');
     b0.setAttribute('aria-hidden', 'true'); k.appendChild(b0);
     k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Try an example' : 'Bir örnekle dene');
-    /* inceleme #1: uzun örnek çipte tek satır üç noktayla kısalır (en çok satırın %72'si, CSS): 390'da ikinci çip kenarda görünür, kaydırılabildiği
-       anlaşılır; erişilebilir ad ve seçilen metin tam (yazı span'de) */
+    /* video3 F1: çipte kısa etiket (erişilebilir ad = görünen ad), tık tam istemi yazar; inceleme #1'in üç nokta kuralı (CSS) yedek olarak durur */
     ORNEKLER.forEach(x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'btn btn-cizgi av-ornek-cip'); b.type = 'button'; b.setAttribute('data-konu', konu);
-      b.appendChild(el('span', 'av-ornek-cip-yazi', konu));
+      b.appendChild(el('span', 'av-ornek-cip-yazi', EN ? x[4] : x[3]));
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
     });
@@ -1136,5 +1149,5 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ORNEK_FILM, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay };
 });
