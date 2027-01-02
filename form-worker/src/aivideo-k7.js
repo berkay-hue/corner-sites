@@ -226,12 +226,12 @@ const K7_KOD_RE = new RegExp(`(?<![A-Za-z0-9_$])y\\s*(?:\\.\\s*|\\[\\s*['"])(?:$
 export const k7Kod = kod => typeof kod === "string" && K7_KOD_RE.test(kod);
 
 // ---- veri.k7 işareti (README sözleşmesi) -------------------------------------------------------------------------------------------
-// Yalnız sahnenin kendi grafik değerleri; değer uydurulmaz. Kimlik sırası y.veri.sayilar[i] ile aynı: d1 = sayilar[0].
+// Yalnız sahnenin kendi grafik değerleri; değer uydurulmaz. Kaynaksız rakamda kaynak adı "örnek veri"dir (kabuk ad yoksa "firma verisi" yazar). Kimlik sırası y.veri.sayilar[i] ile aynı: d1 = sayilar[0].
 export function k7Veriler(sh, dil) {
   const g = sh?.grafik;
   return (g?.noktalar || []).slice(0, 8).filter(p => Number.isFinite(p?.d)).map((p, i) => ({
     id: `d${i + 1}`, kaynak: "istem", deger: p.d, birim: String(g.birim || "").slice(0, 24), etiket: String(p.e || "").slice(0, 90),
-    donem: g.kaynakli === true ? "" : dil === "en" ? "sample data" : "örnek veri",
+    donem: "", ...(g.kaynakli === true ? {} : { kaynakAd: dil === "en" ? "sample data" : "örnek veri" }),
   }));
 }
 export const k7Isaret = ({ kart, dil, veriler }) => ({ v: 1, kart: kart || "vr", dil: dil === "en" ? "en" : "tr", veriler: Array.isArray(veriler) ? veriler : [] });

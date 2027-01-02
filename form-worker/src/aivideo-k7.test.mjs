@@ -416,3 +416,12 @@ test("revize: kayıtlı ataması k7 taşımayan eski proje kadraj gönderilse de
   assert.ok(!metinOf(eski.bodies[0]).includes("kadraj") && !eski.body.sahneler[0].sahne.kadraj);
   assert.deepEqual(yeni.bodies[0].system, kopya(IST.SISTEM_YAR7_BLOK));
 });
+
+test("veri: kaynaksız rakamın kaynak satırı \"örnek veri\"dir, \"firma verisi\" denmez; kaynaklıda ad yazılmaz", async () => {
+  const { k7Veriler } = await import("./aivideo-k7.js");
+  const g = kaynakli => ({ grafik: { noktalar: [{ e: "A", d: 6 }], birim: "saat", kaynakli } });
+  assert.equal(k7Veriler(g(false), "tr")[0].kaynakAd, "örnek veri");
+  assert.equal(k7Veriler(g(undefined), "en")[0].kaynakAd, "sample data");
+  assert.equal("kaynakAd" in k7Veriler(g(true), "tr")[0], false);
+  assert.equal(k7Veriler(g(false), "tr")[0].donem, "");
+});

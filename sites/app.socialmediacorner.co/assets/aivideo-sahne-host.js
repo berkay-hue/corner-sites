@@ -135,13 +135,13 @@
   /* sahne koduna giden kullanıcı metni tek temizlikten geçer: kontrol karakterleri boşluğa, kırp, ≤200 */
   const duzMetin = x => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200) : '');
   /* F6: sahnenin k7 işareti. veriler[i] ile grafik noktaları aynı sırada (sunucu k7Veriler): düzenleyicide değişen değer, etiket ve birim
-     işarete de yazılır; kabuk bayat sayı çizmez. Kaynaklı/örnek bilgisi (donem) ve kimlikler sunucudan geldiği gibi kalır. */
+     işarete de yazılır; kabuk bayat sayı çizmez. Kaynaklı/örnek bilgisi (kaynakAd, donem) ve kimlikler sunucudan geldiği gibi kalır. */
   function k7Veri(s) {
     const k = s.ozel && s.ozel.k7;
     if (!duzNesne(k) || k.v !== 1) return null;
     const g = s.grafik, L = Array.isArray(k.veriler) ? k.veriler.filter(duzNesne) : [];
     const N = g && Array.isArray(g.noktalar) ? g.noktalar.slice(0, 8).filter(p => p && sayi(p.d)) : [];
-    return Object.assign({}, k, { veriler: N.map((p, j) => Object.assign({ id: 'd' + (j + 1), kaynak: 'istem', donem: L[0] && typeof L[0].donem === 'string' ? L[0].donem : '' }, L[j],
+    return Object.assign({}, k, { veriler: N.map((p, j) => Object.assign({ id: 'd' + (j + 1), kaynak: 'istem', donem: L[0] && typeof L[0].donem === 'string' ? L[0].donem : '' }, L[0] && typeof L[0].kaynakAd === 'string' ? { kaynakAd: L[0].kaynakAd } : null, L[j],
       { deger: p.d, birim: String(g.birim || '').slice(0, 24), etiket: String(p.e || '').slice(0, 90) })) });
   }
   function sahneVeri(s, film, i) {
