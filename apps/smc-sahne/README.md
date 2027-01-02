@@ -55,6 +55,111 @@ Geri alma: yalnız worker geri alınır, site v5'te kalır.
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.
 
+## k7: AI Video, karakter ve veri sahneleri (video3 F5)
+
+`public/k7.html` = k6 + kp1 v5'in gövdeli karakter, balon, kareler, etki, kamera ve veri çekirdeği. **Hiçbir ürün henüz kullanmıyor** (istemci `k6?v=2`).
+Her şey sahne verisindeki açık işaretle çalışır. İşaret yoksa ya da geçersizse k7, k6 ile aynı kareyi verir ve aşağıdaki adlar `y` üzerinde
+hiç yoktur (`y.karakter === undefined`; `y.halka` eski sayı argümanlı halkadır).
+
+**İşaret** (sahnenin `veri` nesnesinde):
+
+```js
+veri.k7 = { v: 1, kart: 'kk', dil: 'tr', veriler: [
+  { id: 'a', kaynak: 'istem', deger: 23, birim: '%', etiket: 'randevusuna gelmiyor', donem: 'Ocak', kaynakAd: 'Firma kaydı', yil: 2026 } ] }
+```
+
+| Alan | Kural |
+| --- | --- |
+| `v` | Sayı `1`. Başka her değerde işaretin tamamı yok sayılır |
+| `kart` | `hy im kk ic vr kl ec ub gb rg fm ng`; bilinmeyen `vr` olur. Kişinin, balonun ve kare kenarının çizgi dilini seçer |
+| `dil` | `en` ya da (başka her şey) `tr`: sayı biçimi, kaynak satırının sözü |
+| `veriler` | En çok 24 kayıt; veri yoksa `[]` |
+| `veriler[].id` | Zorunlu, `A-Z a-z 0-9 _ -`, 1–32 karakter; yinelenen kayıt düşer |
+| `kaynak` | Zorunlu: `olgu`, `istem`, `not`, `hesap`. Başka değer kaydı düşürür |
+| `deger` | Zorunlu, sonlu sayı (dizge değil), mutlak değeri en çok 1e15 |
+| `birim`, `etiket`, `donem`, `kaynakAd` | Dizge; en çok 24, 90, 40, 60 karakter. Kontrol karakterleri boşluk olur |
+| `yil` | Sayı ya da en çok 20 karakterlik dizge |
+
+Başka alan (ör. `olgu`, iç içe nesne) alınmaz; sonuç dondurulur. Genel sınırlar aynı: sahne kodu 12.288, toplam kod 36.864, `veri` 16.384 bayt.
+
+**İşlevler** (hepsi `y.` altında; kişi ve veri çizenler döndürdükleri kutuyu verir):
+
+- `karakter(ad, {x, y, h, poz, ifade, bakis, tut, yon, aci, abarti, giysi, gec, golge, konus, t})`: `x` gövde ortası, `y` ayak altı, `h` boy.
+  Kısa biçim `karakter(ad, x, y, h, o)`. Aynı `proje.tohum` + `ad` her sahnede aynı kişidir.
+  - `poz`: `ayakta yuruyor kosuyor oturuyor yaziyor tasiyor isaret omuzsilk cokmus seviniyor`
+  - `ifade`: `notr mutlu gulen uzgun saskin kizgin dusunceli utangac`
+  - `poz` ve `ifade` iki elemanlı dizi olabilir; `gec` (0–1) ikisinin arasını verir. `abarti` 0–1.
+  - `tut`: `kutu telefon dosya kahve tablet tabela buyutec canta kupa`; `giysi`: `tisort gomlek ceket kazak onluk hirka`
+- `balon(yazi, kisi, {tur, bas, ilerleme, yon, w, boyut, renk, yaziRenk, uc})`: `kisi`, `karakter`in döndürdüğüdür. `tur`: `dusunce`, `bagirma`, yoksa konuşma.
+  Kişisiz biçim `balon(yazi, x, y, {uc: [x, y]})`; ikinci argüman dizi olursa balon çizilmez. Yazıyı harf harf uzatmayın, `bas` ile açın.
+- `kareler(n, {baslik: [], yon, oran: [], sira: [], egim, bosluk, zemin: [], alan}, function (k, i) {…})`: 2–4 kare. `yon` `yatay` ya da `dikey` (verilmezse
+  tuval boyu enine eşit ya da büyükse dikey; 4 karede 2×2). `sira` karelerin açılış saniyesi, `egim` en çok 0,12. `k`: `x y w h guvenli cx cy zemin boy baslik ilerleme`.
+  Sırası gelmemiş kare boş zeminiyle görünür; açılış farkını yaklaşık 0,6 sn tutun, yoksa yarım kare boş bekler. Kişiyi `y: k.zemin`, `h: k.boy * 0.9` ile koyun; yatay videoda balona yer kalsın diye `k.boy * 0.66`.
+- `etki('ter'|'hiz'|'toz'|'unlem', kisi, {boy, renk, yon, t})` ya da `etki(tur, x, y, o)`: karede en çok 2.
+- `kamera({yakin: 1–3, x, y, kayX, kayY})`: kendinden sonraki çizimi yakınlaştırır. Veri araçları ve kaynak satırı yakınlaşmaz, yerinde ve okunur kalır.
+- `grup(function (c) {…})`: içindekiler tek öğedir (aşağıda).
+- Veri: `buyukSayi(id, o)`, `yuzluk(id, {adet: 10|100, sekil: 'kisi'|'daire'|'kare'})`, `halka('kimlik', o)`, `yaris([2–6 id], {one: id, tur: 'sutun'})`,
+  `olcek([2 id], {sekil: 'kare'|'daire'})`, `seri([3–12 id], {tur})`, `kaynak([id] ya da 'temsili', {x, y, w, boyut})`.
+  Ortak seçenekler `x y w h bas sure ilerleme renk zemin stil`; `x, y` sol üst köşedir. **Kod değer değil kimlik yazar.**
+  - Uymayan veri yanlış grafik yerine tek büyük sayı olur: yüzlük ve halkada yüzde olmayan ya da 0–100 dışı değer; yarış ve ölçekte karışık birim ya da
+    dönem; seride 3'ten az kayıt, sıralanamayan dönem ya da farklı etiket (serinin bütün kayıtları aynı `etiket`i taşır, yalnız `donem` değişir).
+  - Dönem biçimleri: `2026`, `Ocak 2026`, `15 Mart 2026`, `2026-03`, `03.2026`, `2026 Q1`, `1. çeyrek 2026`, gün adları; ay adı yılsızsa `yil` alanından okunur.
+  - Milyon ve üstü kısalır (`₺2,4 milyon`), ek rakamın yarı boyundadır. Kutu yüksekliği çok küçükse (yaklaşık `min(y.w, y.h * 1.3)`in %8'i) grafik yerine tek büyük sayı çizilir.
+  - Veri renkli bir yüzeyin üstündeyse `zemin` verin (ör. `zemin: p.ikincil`): rakam ve çubuk rengi karşıtlığı buna göre ayarlanır, verilmezse `bg` sayılır.
+  - `ilerleme` yalnız giriş hareketidir; sahne boyunca 0,98'e varmıyorsa yok sayılır ve giriş saatle sürer (yarım halka, kısa çubuk kalmaz).
+  - Kaynak satırına veri kutusunun altında `min(y.w, y.h * 1.3)`in yaklaşık %7'si kadar boş yer bırakın; yer darsa iki kısa satıra bölünür.
+  - Veri çizilen karede `kaynak` çağrılmadıysa satırı kabuk yazar. Uydurma ya da örnek rakamda `donem: 'örnek veri'` verin.
+
+**İşaretle gelen davranışlar:**
+
+1. *En küçük yazı*: `min(y.w, y.h * 1.3) * 34 / 1080` (9:16 ve 1:1'de 34 px, 16:9'da 44 px); balonda bunun 1,27 katı. Küçük istenen yazı büyütülür, `maxGenislik`i ona göre verin.
+2. *En ince çizgi*: kısa kenarın 1/180'i (1080'de 6 px), yalnız `stroke` ve `strokeRect`. 0,35'ten saydam doku çizgileri ve `strokeText` bunun dışında.
+3. *Kırpılmama*: `grup` tuvalin (ya da içinde olduğu karenin) dışına taşıyorsa bütün olarak içeri kayar, sığmıyorsa en az 0,6'ya küçülür. Pay sahne başında
+   bir kez bulunur, hareket bozulmaz. Yarısından çoğu dışarıdaki grup bilerek saklanmış sayılır. En çok 12 grup; iç içeyse yalnız dıştaki sığar.
+   Grupsuz `karakter` yalnız yana kayar (ilk 24 kişi) ve tuttuğu eşya hesaba katılmaz: **kişi + eşya + tabela birlikteyse `grup` içine koyun.**
+   Çözücü grubun parçalarını kırpmaz, atmaz. Eğik karelerde sığdırma karenin eğimini değil dikdörtgenini kullanır.
+4. *Boş karesiz akış*: sahne başında 20 örnek çizilir; neredeyse boş açılış (en çok %40) ve kapanış (en çok %40) sıkıştırılır, ortadaki boşluk (en çok 4) atlanır.
+   Okunur yazı taşıyan kare boş sayılmaz. `t` ve `y.ilerleme` bu yüzden biraz kayabilir; sese kenetli anı sahnenin ilk boş saniyesine dayamayın.
+   Sahne kodu `t`ye göre saf olmalı (önceki kareye güvenmez). Örneklerin toplam çizim işlemi 40.000'i aşarsa (kare başına yaklaşık 2.000) sahne
+   hazırlıksız çizilir: boşluk atlanmaz, grup kaymaz. Tavan süre değil işlem sayısıdır, sonuç her makinede aynıdır.
+5. *Sabit balon ve kaynak satırı*: yer, bütün örneklere bakılarak bir kez seçilir (en çok 12 balon, 8 kaynak satırı); kişi hareket ederken sıçramaz. Yüze, veriye ve
+   sahne yazısına binmez; yer yoksa yazı kesilmez, yeni balon açılırken eskisi söner. Uzak konuşmacıda kuyruk ona doğru bakan kısa bir uçtur.
+6. Kalabalıkta kollar gövdeye yaklaşır; neon kartta (`ng`) ten zeminden en az 4,2:1 ayrılır.
+
+Çalışan örnek (üç oranda da):
+
+```js
+sahne(function (c, t, y) {
+  var p = y.palet, m = y.veri.metinler, dik = y.h > y.w * 1.2;
+  c.fillStyle = p.bg; c.fillRect(0, 0, y.w, y.h);
+  y.kareler(2, { baslik: ['BEKLENTİ', 'GERÇEK'], yon: dik ? 'dikey' : 'yatay', sira: [0, 0.9] }, function (k, i) {
+    y.kutu(c, k.x - 20, k.zemin - 20, k.w + 40, y.h, { r: 0, dolgu: i ? p.ikincil : p.vurgu });
+    var a = y.karakter('usta', { x: k.cx, y: k.zemin, h: k.boy * (dik ? 0.9 : 0.66), poz: i ? 'omuzsilk' : 'seviniyor', ifade: i ? 'saskin' : 'gulen' });
+    if (i) y.etki('ter', a);
+    y.balon(m[i], a, { bas: i ? 1.6 : 0.4 });
+  });
+});
+```
+
+**F6'da bağlanırken:**
+
+- `sites/app.socialmediacorner.co/assets/aivideo-sahne-host.js` içindeki `veriTemizle` bilmediği alanı siler. `if (duzNesne(o.k7)) out.k7 = o.k7;` eklenmeden
+  k7 sessizce k6 gibi davranır; bu satır ile `KAYNAK` adresinin k7'ye geçişi aynı PR'da olmalı. Aynı süzgeç `metinler`i 6×200, `sayilar` ve `etiketler`i 8 ile sınırlar.
+- Sunucunun sahne verisi kurucusu `veri.k7`yi yazmalı; modele yalnız kimlik, etiket ve birim verilir, değeri kod yazmaz.
+- Model belgesi `form-worker/src/aivideo-sahne-istem.js` içindedir; yukarıdaki işlevler oraya F6'da girer. Taban yardımcılar (`metin`, `kutu`, `ikon`, `ease`, `doku`) k6 ile aynıdır, belgesi de oradadır.
+- Yayın sırası: Pages (k7), site (`k7?v=1`), en son worker (belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce `k7?v=1` adresini çağırmayın.
+- `_headers` bütün yolları `/*` ile kapsar; k7 için satır gerekmez. CSP, korumalı çerçeve, boyut ve derinlik sınırları k6 ile aynıdır.
+
+Ölçüm (bu Mac, Chrome 159): işaretsiz 39 eski sahne/oran k7 p50 3,3 / p90 8,1 ms, k6 3,4 / 8,1 ms. İşaretli 36 sahne p50 5,5 / p90 8,3 ms; sahnenin ilk
+karesi hazırlık yüzünden bir kez 57–135 ms.
+
+**kp1 sonraki sürüm için** (k7'de düzeltildi, `kp1.html` v5'e dokunulmadı): balon yazısının tabanı; neon kartta ten karşıtlığı; kalabalıkta kol payı;
+balon ve kaynak satırının sahne boyunca sabit yeri; uzak balonun ince iğne gibi kuyruğu; en ince çizgi kuralı; `grup` ve boş kare atlama;
+bağırma balonunun gövdeyi örtmesi; kaynak satırının kişinin üstünden geçmesi ve veriden uzak durması; verinin altındaki kişinin etikete değmesi; milyon ekinin boyu;
+serinin dönem sıralaması; tamama varmayan `ilerleme`; kaynak türünün dizge denetimi, yıl aralığı ve kesilen metinde yarım vekil; şaşkın ağız, şapka siperi, yan yana kişilerin benzerliği.
+
+## Araçlar ve testler
+
 İkon verisi `araclar/` altında üretilir (elle düzeltme yapma):
 
 - `araclar/ikon-adlari.json`: hangi Tabler/yerel ikon, kategori, eşanlamlar.
@@ -66,7 +171,7 @@ Testler:
 
 - `node --test apps/smc-sahne/test/kabuk.test.mjs` — Node `vm` içinde kabuk mantığı, statik denetim, `_headers`, `test/kotu/*` reddi
   (dizin argümanı `node --test` ile çalışmaz; dosya yolu verin).
-- `node apps/smc-sahne/test/guvenlik.mjs [--ayrinti] [--yalniz k2|k3|k5|kp1] [--sure] [--kotu <ad>.js]` — tek headless Chrome; ebeveyn `http://localhost:P1` (gerçek
+- `node apps/smc-sahne/test/guvenlik.mjs [--ayrinti] [--yalniz k2|k3|k5|k6|k7|kp1] [--sure] [--kotu <ad>.js]` — tek headless Chrome; ebeveyn `http://localhost:P1` (gerçek
   `aivideo-sahne-host.js`), kabuk `http://127.0.0.1:P2` (`_headers` başlıklarıyla, ayrı site → ayrı süreç). `test/kotu/*.js`
   üç kabuk çeşidine verilir:
   - `k2.html` (yayındaki): hepsi statik denetimde `yasak`.
@@ -78,9 +183,11 @@ Testler:
     `webrtc 'block'` etkisiz). Yayındaki kabukta bunlar statik denetim + gölge + `KAPAT` ile kapalıdır.
   - Ek: aynı sahne iki yüklemede aynı bitmap; `contentWindow.document` erişimi hata verir; üçüncü sandbox çerçevenin sahte
     mesajları yok sayılır; Manrope `font-src 'self'` ile opak kökenden yüklenir.
-  - Aynı üç çeşit k3, k5 ve kp1 için de koşar (`k3.html`, `k3-denetimsiz.html`, `k3-ciplak.html`, …). kp1'de ek: `y.pro`
+  - Aynı üç çeşit k3, k5, k6, k7 ve kp1 için de koşar (`k3.html`, `k3-denetimsiz.html`, `k3-ciplak.html`, …). kp1'de ek: `y.pro`
     gerçek bağlamda (hazır, iki yüklemede aynı bitmap, istek yok) ve k5 kayıt/oynatma kancaları.
   - İlk bölüm 1080x1920 kare süresi: ağır (k2 uyumlu) sahnede k3 medyanı k2'nin en çok 1,3 katı; ikon ve doku ağır k3
     sahnelerinin medyanı yazılır (hedef < 16 ms, aşarsa bulgu). kp1: k5 ağır sahnesi en çok 1,3 kat; Pro ağır sahne
     medyanı bulgu olarak yazılır (hedef ≤33 ms). Zamanlama oynarsa `--sure` ile tek başına yeniden koşun.
   Çıkış kodu 0 = tüm beklentiler tuttu. Profil klasörü bitince `trash` ile Çöp'e taşınır.
+- `node apps/smc-sahne/test/esitlik.mjs --taban k6 --kaynak k7 --yalniz k7 --sifir` — işaretsiz kalite koşuları k7'de k6 ile piksel aynı.
+- `node apps/smc-sahne/test/cakisma.mjs --kabuk k7` — k6 ile aynı çakışma ölçütleri ve kare süresi.
