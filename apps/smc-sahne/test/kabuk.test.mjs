@@ -2097,6 +2097,9 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   assert.ok(v5 < 0, 'v5 bloğu kütüphane bloğunun içinde');
   assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v5 */')).length, 13, 'on üç işaretli v5 satırı');
   s = s.split('\n').filter((l) => !l.includes('/* kp1-v5 */')).join('\n');
+  // video3 kp6 (kp1?v=6): aynı kalıp, tam satır ekler
+  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v6 */')).length, 8, 'sekiz işaretli v6 satırı');
+  s = s.split('\n').filter((l) => !l.includes('/* kp1-v6 */')).join('\n');
   s = s.split(', pro: PRO\n').join('\n');
   // vpux45 (kp1?v=4): ölçüm eklerinin k5 koduna çağrı satırları (yalnız tam satır, işaretli)
   assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-olcum */')).length, 4, 'dört işaretli çağrı satırı');
