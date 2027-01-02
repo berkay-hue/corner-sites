@@ -571,7 +571,7 @@
     k.setAttribute('role', 'group'); k.setAttribute('aria-labelledby', hid);
     ORNEKLER.forEach(x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'av-ornek'); b.type = 'button'; b.setAttribute('data-konu', konu);
-      b.appendChild(ikon(x[0], 'av-ornek-ikon')); 
+      b.appendChild(ikon(x[0], 'av-ornek-ikon'));
       const y = el('span', 'av-ornek-yazi'); y.appendChild(el('span', 'av-ornek-ad', EN ? x[4] : x[3])); y.appendChild(el('span', 'av-ornek-ozet', EN ? x[6] : x[5])); b.appendChild(y);
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
