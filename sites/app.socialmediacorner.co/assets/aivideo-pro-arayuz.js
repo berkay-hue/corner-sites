@@ -3189,12 +3189,13 @@
       if (bmp) ctx.drawImage(bmp, k.x, k.y, k.w, k.h);
       else { ctx.fillStyle = zemin; ctx.fillRect(k.x, k.y, k.w, k.h); }
       if (Z.not && i === Z.z.length - 1) notCiz(ctx, k, Z.not, zemin);   // vpux32d (D1): "Yapay zekâ verisidir" yalnız kapanış (son) sahnesinde
+      return !!bmp;
     }
     function onizleme(r, cv, durumP, t0) {
       const H = hostAc(), ctx = cv.getContext('2d'), Z = zamanla(r.sahneler || []);
       const zemin = (r.kabuk && r.kabuk.palet && r.kabuk.palet.bg) || '#16181d';
       Z.not = yzMetin(r);   // vpux32d: kareCiz son sahneye çizer (önizleme, kareler, kapak, dışa aktarım aynı Z)
-      let hazir = null, kapali = false, oynuyor = false, calan = null, sesNo = 0, basT = 0, anT = 0;
+      let hazir = null, kapali = false, oynuyor = false, calan = null, sesNo = 0, basT = 0, anT = 0, bosHata = false;
       ctx.fillStyle = zemin; ctx.fillRect(0, 0, cv.width, cv.height);
       if (!H || !Z.z.length) { durumP.textContent = M.onizlemeHata; return { kapat() {}, oynat() {}, ses() {}, caliyor: () => false, H: null, Z, hazir: Promise.resolve(false) }; }
       /* vpux217: önizleme müziği. sx = { baglam, soz } jestte kuruldu (sesJest); müzik oynatmanın o anından başlar (bas = geçen süre),
@@ -3212,10 +3213,18 @@
       };
       hazir = (async () => {
         await H.ac({ proje: r.kabuk });
-        await H.yukle(Z.z.map(x => ({ id: x.s.id, sure: x.s.sure, veri: x.s.veri, kod: x.s.kod })));
+        const liste = Z.z.map(x => ({ id: x.s.id, sure: x.s.sure, veri: x.s.veri, kod: x.s.kod }));
+        await H.yukle(liste);
         const t = typeof t0 === 'number' && t0 > 0 ? Math.min(t0, Math.max(0, Z.toplam - 0.05)) : Math.min(1, Z.toplam / 2);   // vpux216: düzeltilen sahnenin anı
         anT = t;
-        if (!kapali) await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
+        /* video3f9: ilk kare gelmezse (null) önizleme sessizce boş kalmaz: kare bir kez daha istenir, yine gelmezse sahneler bir kez
+           yeniden yüklenir; o da olmazsa hata yazılır. Oynat açık kalır (öteki sahneler çalışabilir) */
+        let ilk = false;
+        for (let n = 0; n < 3 && !ilk && !kapali; n++) {
+          if (n === 2) { await H.yukle(liste); if (kapali) break; }
+          ilk = await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
+        }
+        if (!ilk && !kapali) { durumP.textContent = M.onizlemeHata; bosHata = true; }
         return true;
       })().catch(() => { if (!kapali) durumP.textContent = M.onizlemeHata; return false; });
       return {
@@ -3231,7 +3240,7 @@
             const t = ((w.performance || Date).now() - t0) / 1000;
             if (t >= Z.toplam) break;
             anT = t;
-            await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin);
+            if (await kareCiz(H, Z, ctx, cv.width, cv.height, t, zemin) && bosHata) { bosHata = false; if (durumP.textContent === M.onizlemeHata) durumP.textContent = ''; }
             await new Promise(res => (w.requestAnimationFrame || setTimeout)(res));
           }
           oynuyor = false; sesDur();
