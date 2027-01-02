@@ -182,8 +182,8 @@ AIVIDEO_YARATICI = "6"
 # k7 (video3 F6, src/aivideo-k7.js): AI Video'nun k7 kabuğu (gövdeli karakter, veri araçları, gerçek yatay kadraj). ÖTEKİ ANAHTARLARDAN
 # FARKLI: yok ya da "" = HERKESE kapalı (istem, damga, palet, kart ve ekran bugünküyle aynı), "yonetim" yalnız yöneticiler, "acik" herkes;
 # başka değer kapalı. Açıkken /gen/quota aivideo_kredi.k7_acik: true döner, istemci `kabuk: 7` gönderir; sonradan kapatmak eski k7
-# projelerini bozmaz. Açmadan önce smc-sahne Pages (k7) ve panelin k7'yi bilen sürümü yayında olmalı.
-AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1","pro":{"arka":"","arastir":""}}'
+# projelerini bozmaz. 02.01.2027: "yonetim" (F6 kabul denemeleri; müşteriye açma ayrı karar). Açmadan önce smc-sahne Pages (k7) ve panelin k7'yi bilen sürümü yayında olmalı.
+AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1","k7":"yonetim","pro":{"arka":"","arastir":""}}'
 
 # vpux35a Viral Pro arka plan kuyruğu (Cloudflare Queues, Workers Free; 24.12 D3 onayı). Kuyruk smc-avpro hesapta açıldı (25.12,
 # id ed4d14b8a0814e128e01ff6593a9bf08); tekrar oluşturma. Üretici /gen/aivideo/pro/yonet (istemci arka: 1 + AIVIDEO_F18.pro.arka açık),
