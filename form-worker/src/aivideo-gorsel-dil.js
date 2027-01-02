@@ -189,13 +189,20 @@ export const HARIC_MAX = 10;
 // rnd: tohumlu üreteç (aivideo.js mulberry). haric: yeniden eskiye kodlar (sunucu son 5 ∪ istemci gecmis_dil); katalog dışı
 // kod sessizce düşer, en çok HARIC_MAX tutulur (12 zorunlu karttan en az 2 kalır). tarz açık seçildiyse (oto değil) önce
 // tarz_uyum'da o tarz olan ve hariç olmayan kartlar; yoksa yalnız hariç süzgeci. Her zaman tek kod döner.
-export function gorselSec(rnd, { haric = [], tarz } = {}) {
+export function gorselSec(rnd, { haric = [], tarz, agirlik } = {}) {
   const h = [];
   for (const k of Array.isArray(haric) ? haric : []) if (GORSEL_KOD.has(k) && !h.includes(k) && h.length < HARIC_MAX) h.push(k);
   const havuz = GORSEL_DIL.filter(k => !h.includes(k.kod));
   if (!havuz.length) return h[h.length - 1] || GORSEL_DIL[0].kod; // aday yok: en eski kullanılan
   const uygun = tarz && tarz !== "oto" ? havuz.filter(k => k.tarz_uyum.includes(tarz)) : [];
   const L = uygun.length ? uygun : havuz;
+  // video3 F6: agirlik { kod: 1..3 } verilirse konuya uyan kartlar en çok 3 kat ağırlıklı (hiçbir kart elenmez); verilmezse seçim bayt bayt aynı
+  if (agirlik && typeof agirlik === "object") {
+    const w = L.map(k => Math.min(3, Math.max(1, Number(agirlik[k.kod]) || 1)));
+    let x = rnd() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < L.length; i++) { x -= w[i]; if (x < 0) return L[i].kod; }
+    return L[L.length - 1].kod;
+  }
   return L[Math.min(L.length - 1, Math.floor(rnd() * L.length))].kod;
 }
 
