@@ -25,7 +25,7 @@
   'use strict';
 
   const KAYNAK = 'https://smc-sahne.pages.dev/k6?v=2';
-  const KAYNAK7 = 'https://smc-sahne.pages.dev/k7?v=1';   // F6: yalnız kabuğu 7 olan projeler (ac({kabuk: 7})); diğerleri KAYNAK'ta kalır
+  const KAYNAK7 = 'https://smc-sahne.pages.dev/k7?v=2';   // F6: yalnız kabuğu 7 olan projeler (ac({kabuk: 7})); diğerleri KAYNAK'ta kalır
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
   const GEC_MAX = 3, YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;

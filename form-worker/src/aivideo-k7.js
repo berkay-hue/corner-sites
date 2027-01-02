@@ -16,7 +16,7 @@ export async function k7Acik(c, uid, yonetimMi) {
 }
 
 // Sürüm damgaları (yalnız k7 istemiyle üretilen iş alır). "-yk" klip ayrımı için şart (aivideo-puan-rapor.js LIKE '%-yk%').
-export const K7_YAR_SURUM = "av1.3-y8", K7_GELISTIR_SURUM = "av-gel3", K7_FIKIR_SURUM = "avf5", K7_VIRAL_YAR_SURUM = "avv1-y2";
+export const K7_YAR_SURUM = "av1.3-y9", K7_GELISTIR_SURUM = "av-gel3", K7_FIKIR_SURUM = "avf5", K7_VIRAL_YAR_SURUM = "avv1-y3";
 export const K7_SAHNE_SURUM = "av-sahne16-y", K7_KLIP_SURUM = "av-sahne11-yk";
 export const k7Damga = s => s === K7_SAHNE_SURUM || s === K7_KLIP_SURUM;
 
@@ -153,6 +153,28 @@ export function k7Son(v, t) {
   if (v.k7 && t.ok) for (const kod of filmK7Duzelt(t.film.sahneler, { abarti: v.k7.abarti, dil: v.dil, tohum: v.konu })) t.uyarilar.push({ kod });
   return t;
 }
+// İç not sızıntısı (F8): model kaynaklı rakam bulamayınca bunu ekrana yazıyordu ("Kaynaklı rakam verilmedi"). Plan temizlenmeden önce
+// böyle sahneler ve açıklama cümleleri çıkar; en az 2 sahne kalır. Aynı söz kullanıcının kendi metninde varsa dokunulmaz. Girdi değişmez.
+const IC_NOT = [
+  /\b(?:kaynakli|dogrulanmis)\b[^.!?]{0,40}\b(?:rakam|sayi|veri|istatistik)[a-z]*[^.!?]{0,40}\b(?:yok(?:tur)?|verilmedi|verilmemis|bulunm(?:uyor|adi)|bulunamadi|paylasilmadi|belirtilmedi|eklenmedi)\b/,
+  /\b(?:rakam|sayi|veri|istatistik)[a-z]* uydurm(?:uyoruz|uyorum|adik|adim|ayiz|ayacagiz)\b/,
+  /\bbrif(?:te|de|inde)?\b[^.!?]{0,40}\b(?:yok(?:tur)?|verilmedi|belirtilmedi|bulunmuyor)\b/,
+  /\b(?:sourced|verified|cited)\b[^.!?]{0,30}\b(?:numbers?|figures?|data|stats|statistics)\b[^.!?]{0,30}\b(?:not (?:provided|available|included|in this video)|(?:weren't|wasn't|were never) provided|missing|unavailable)\b/,
+  /\b(?:no|without) (?:sourced|verified|cited) (?:numbers?|figures?|data|stats|statistics)\b/,
+  /\b(?:we|i)(?: do not| don't| will not| won't| did not| didn't|'re not|'m not| are not| am not) (?:invent|mak(?:e|ing) up|fabricat)[a-z]*[^.!?]{0,20}\b(?:numbers?|figures?|data|stats|statistics)\b/,
+];
+export const icNot = m => { const s = katla(m); return IC_NOT.some(r => r.test(s)); };
+export const k7KulMetin = v => [v.konu, v.kaynakli_rakam, ...(v.zorunlu_ifadeler || []), ...(v.ana_mesajlar || [])].filter(x => typeof x === "string").join(". ");
+export function icNotSil(obj, kullanici, uyarilar) {
+  if (!obj || typeof obj !== "object" || !Array.isArray(obj.sahneler) || icNot(kullanici)) return obj;
+  const notlu = s => Array.isArray(s?.satirlar) && icNot(s.satirlar.filter(x => typeof x === "string").join(" "));
+  let yer = Math.max(0, obj.sahneler.length - 2), n = 0;
+  const sahneler = obj.sahneler.filter(s => !(yer > 0 && notlu(s) && (yer--, ++n)));
+  const c = typeof obj.aciklama === "string" && icNot(obj.aciklama) ? obj.aciklama.split(/(?<=[.!?…])\s+/).filter(x => !icNot(x)).join(" ") : null;
+  if (!n && c === null) return obj;
+  uyarilar.push({ kod: "ic_not_silindi", sahne: n });
+  return { ...obj, sahneler, ...(c === null ? {} : { aciklama: c }) };
+}
 // revize: istemcinin gönderdiği kadraj tek başına yetmez; kayıtlı ataması k7 taşımayan eski proje eski istemle düzelir. Kayıt yoksa (başka
 // gün, silinmiş satır) sahnedeki kadraja güvenilir: k7 yalnız görsel istemdir, hak ya da kredi değiştirmez.
 export async function k7Kayit(db, uid, proje, v) {
@@ -240,7 +262,8 @@ export const k7Isaret = ({ kart, dil, veriler }) => ({ v: 1, kart: kart || "vr",
 // ---- plan istemi -------------------------------------------------------------------------------------------------------------------
 export const PLAN_K7_KURAL = `- kadraj: genis | orta | yakin | ustten | yandan. Ardışık iki sahne aynı kadrajı ve aynı kare düzenini kullanmaz; kapak en çok merak uyandıran kadrajdır.
 - karakterler: yalnız sahne bir insanın tepkisini ya da işini gösteriyorsa, en çok 2 kişi; ad kısa rol adıdır ("müşteri", "usta"; gerçek kişi, ünlü yok), aynı kişi her sahnede aynı adla geçer, saçı, yüzü, bedeni değişmez; fark poz, ifade, eşya ve mekândadır. Filmde en çok 2 farklı kişi. Kişili sahnede ustten yok. Espri gözle görülen bir eşyayla anlatılır. Veri ya da nesne sahnesinde alan yazılmaz. Mizah durumdan doğar; kimse mesleği, görünüşü ya da kimliği yüzünden küçük düşürülmez.
-- anlati: filmin kurgusu. Kullanıcıya sorulmaz, konudan sen seçersin.`;
+- anlati: filmin kurgusu. Kullanıcıya sorulmaz, konudan sen seçersin.
+- Kaynaklı rakam yoksa bunu izleyiciye söyleme: satirlar, baslik ve aciklama'da sayının yokluğu, bu kurallar ya da brifin eksiği geçmez ("rakam verilmedi", "sayı uydurmuyoruz" yazılmaz); konuyu sayısız, somut bir durumla anlat.`;
 export const ANLATI_TARIF = Object.freeze({
   beklenti_gercek: "beklenti_gercek: önce beklenen, sonra gerçekte olan; aynı kişi iki tarafta farklı poz ve ifadeyle; son sahne işletmenin farkı nasıl kapattığını gösterir",
 });
@@ -265,7 +288,7 @@ export function planK7Ek(b) {
 export const K7_MESAJ_KURAL = `KARE KURALLARI (her sahne): 1) Ana özne + mekân + bir ikincil öğe: özne en büyük; mekân iki-üç büyük şekille kurulur (zemin çizgisi, duvar, tezgâh, raf, pencere, masa), düz boş zemin bırakılmaz; ikincil öğe olayı açıklar. 2) Kadraj SAHNE parçasındaki KADRAJ satırına uyar; komşu sahnenin düzeni ve duruşu tekrarlanmaz. 3) İKİNCİ OLAY satırı varsa o saniyede sahnede gözle görülen yeni bir şey olur (biri tepki verir, kutu açılır, kaynak değişir); yalnız yazı girişi olay sayılmaz. 4) Mekân özneyi ve yazıyı kesmez; rengi p.ikincil ya da globalAlpha 0.15–0.3'tür. p.soluk yazı rengidir, büyük yüzeyde kullanma.
 KADRAJ: genis = mekânın tamamı görünür, özne karenin yarısı; orta = özne karenin üçte ikisi; yakin = tek ayrıntı ya da yüz kareyi doldurur; ustten = masa/tezgâha kuş bakışı, eşyalar üstten; yandan = yan görünüş, önde ve arkada iki katman.`;
 export const ORAN_SAHNE = Object.freeze({
-  "16:9": "ORAN DÜZENİ 16:9: özne bir yanda (x ≈ y.w*0.72), yazı öbür yanda (x y.w*0.06–0.48) sola yaslı; sahneden sahneye yan değişebilir. Yazı ve özne aynı yarıda üst üste binmez; kare boydan boya kullanılır, dikey sütun yapma. En küçük yazı y.h/24.",
+  "16:9": "ORAN DÜZENİ 16:9: özne bir yanda (x ≈ y.w*0.72), yazı öbür yanda (x y.w*0.06–0.48) sola yaslı: y.metin ve y.kinetik'e hiza:'sol' ver (yazılmazsa x yazının ortasıdır, sol kenardan taşar); sahneden sahneye yan değişebilir. Yazı ve özne aynı yarıda üst üste binmez; kare boydan boya kullanılır, dikey sütun yapma. En küçük yazı y.h/24.",
   "1:1": "ORAN DÜZENİ 1:1: yazı üst y.h*0.30'da, özne ve mekân alt y.h*0.65'te; ya da yazı ve özne yan yana.",
   "9:16": "ORAN DÜZENİ 9:16: yazı üst y.h*0.32'de, özne ve mekân y.h*0.36–0.90 arasında; alt y.h*0.10 boş kalır.",
 });

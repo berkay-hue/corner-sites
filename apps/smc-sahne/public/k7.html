@@ -373,6 +373,17 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     }
     return { font: fontSon, boyut: boyut, agirlik: agirlik, satirlar: satirlar, maxG: maxG };
   }
+  /* k7 v2: hiza yazılmamış, genişliği sınırlı ve kenara yakın yazı ortalanınca kareden taşıyorsa o kenara yaslanır; açık hiza değişmez */
+  function hizaK7(c, L, o, x) {
+    var h = hizaAl(o.hiza), W = Y.w, g = 0, m, a, b;
+    if (!KR.acik || (o.hiza !== undefined && o.hiza !== null) || !sayi(o.x) || !sayi(o.maxGenislik) || !(x > 0 && x < W) || (x > 0.15 * W && x < 0.85 * W)) return h;
+    m = tasmaM(c);
+    if (!m || !(m.a > 0)) return h;
+    for (var i = 0; i < L.satirlar.length; i++) g = _Math.max(g, c.measureText(L.satirlar[i]).width);
+    a = x - g / 2; b = x + g / 2;
+    if (x <= 0.15 * W) return a < 0 && m.a * a + m.e < 0 ? 'left' : h;
+    return b > W && m.a * b + m.e > W ? 'right' : h;
+  }
   function metin(c, yazi, o) {
     o = secenek(o);
     yazi = typeof yazi === 'number' && _sonlu(yazi) ? String(yazi) : metinAl(yazi, 300);
@@ -381,7 +392,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     var L = yerlesim(c, yazi, o), lh = L.boyut * 1.15;
     var x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.h / 2, g = 0;
     c.font = fontYap(L.agirlik, L.boyut);
-    c.textAlign = hizaAl(o.hiza);
+    c.textAlign = hizaK7(c, L, o, x);
     c.textBaseline = 'middle';
     c.fillStyle = renkSay(o.renk, 'fg');
     var y0 = y - (L.satirlar.length - 1) * lh / 2;
@@ -397,10 +408,11 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     if (o.buyuk) yazi = yazi.toLocaleUpperCase(LOC);
     if (!yazi) return { w: 0, h: 0 };
     var L = yerlesim(c, yazi, o), lh = L.boyut * 1.15, hiz = sayi(o.hiz) && o.hiz > 0 ? o.hiz : 4;
-    var x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.h / 2, hiza = hizaAl(o.hiza);
+    var x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.h / 2, hiza;
     var stil = o.stil === 'olcek' || o.stil === 'sil' ? o.stil : 'yukari', renk = renkSay(o.renk, 'fg');
     var bas = sayi(o.baslangic) ? o.baslangic : 0, k = 0, bosluk;
     c.font = fontYap(L.agirlik, L.boyut);
+    hiza = hizaK7(c, L, o, x);
     c.textAlign = 'left';
     c.textBaseline = 'middle';
     bosluk = c.measureText(' ').width;

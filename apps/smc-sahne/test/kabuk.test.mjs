@@ -2993,8 +2993,8 @@ test('k7: k6 kaynağı aynen içinde; değişen satırlar yalnız listelenenler,
   const a = SURUMLER[4].HTML.split('\n'), b = SURUMLER[5].HTML.split('\n'), yok = [];
   let j = 0;
   for (const s of a) { const i = b.indexOf(s, j); if (i < 0) yok.push(s.trim()); else j = i + 1; }
-  assert.equal(yok.length, 5, yok.join('\n'));
-  for (const [i, bas] of ['/* SMC AI Video sahne kabuğu k6', 'function minBoyut()', 'return _dondur({', '});', 'var t = g + (b.sure - g)'].entries()) assert.ok(yok[i].startsWith(bas), yok[i]);
+  assert.equal(yok.length, 7, yok.join('\n'));
+  for (const [i, bas] of ['/* SMC AI Video sahne kabuğu k6', 'function minBoyut()', 'c.textAlign = hizaAl(o.hiza);', 'var x = sayi(o.x) ? o.x : Y.w / 2, y = sayi(o.y) ? o.y : Y.h / 2, hiza = hizaAl(o.hiza);', 'return _dondur({', '});', 'var t = g + (b.sure - g)'].entries()) assert.ok(yok[i].startsWith(bas), yok[i]);
 });
 
 test('k7: işaret yoksa ya da geçersizse her kare k6 ile aynı işlemler (üç oran, dört an)', async () => {
@@ -3005,6 +3005,27 @@ test('k7: işaret yoksa ya da geçersizse her kare k6 ile aynı işlemler (üç 
   for (const [i, g] of govdeler.entries()) for (const [w, h] of [[1080, 1920], [1080, 1080], [1920, 1080]]) {
     const o = { t: [0, 0.7, 2.3, 3.99], w, h, denetim: 1 }, beklenen = await k7Ciz(g, { ...o, kabuk: K6, veri: veriler[0] });
     for (const veri of (w === h ? veriler : veriler.slice(0, 1))) assert.deepEqual(await k7Ciz(g, { ...o, veri }), beklenen, 'gövde ' + i + ' ' + w + 'x' + h);
+  }
+});
+
+test('k7 v2: hizasız ve kenarda ortalanınca taşan yazı o kenara yaslanır; açık hiza, orta x, sığan yazı ve işaretsiz kare değişmez', async () => {
+  const Y = '"Otelde boş kalan oda her gece para kaybettirir"', sol = async (cagri, ek = {}) => {
+    const ops = (await k7Ciz(ZEMIN7 + cagri, { w: 1920, h: 1080, ...ek }))[0], f = ops.filter((o) => o[0] === 'fillText');
+    assert.ok(f.length, cagri);
+    return Math.min(...f.map((o) => o[2] + ctm(o)[4]));
+  };
+  const m = (o) => `y.metin(c, ${Y}, ${o});`, k = (o) => `y.kinetik(c, ${Y}, 9, ${o});`, esit = async (a, b, ek) => assert.equal(await sol(a, ek), await sol(b, ek), a);
+  for (const f of [m, k]) {
+    const o = (x, h = '') => f(`{ x: y.w * ${x}, y: 400, boyut: 90, maxGenislik: y.w * 0.42${h} }`);
+    await esit(o(0.06), o(0.06, ', hiza: "sol"'));
+    await esit(o(0.94), o(0.94, ', hiza: "sag"'));
+    await esit(o(0.3), o(0.3, ', hiza: "orta"'));
+    assert.ok(Math.abs(await sol(o(0.06)) - 1920 * 0.06) < 1, 'sol kenar');
+  }
+  const o6 = '{ x: y.w * 0.06, y: 400, boyut: 90, maxGenislik: y.w * 0.42 }';
+  for (const g of [m(o6), k(o6), m(o6.replace(' }', ', hiza: "orta" }'))]) {
+    const e = { w: 1920, h: 1080, veri: { baslik: 'x' } };
+    assert.deepEqual(await k7Ciz(ZEMIN7 + g, e), await k7Ciz(ZEMIN7 + g, { ...e, kabuk: K6 }), 'işaretsiz = k6');
   }
 });
 

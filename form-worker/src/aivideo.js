@@ -18,7 +18,7 @@
 
 import { sayiDuzelt } from "./aivideo-sayi.js";
 export { sayiDuzelt };
-import { K7_KABUK, K7_YAR_SURUM, K7_VIRAL_YAR_SURUM, K7_FIKIR_SURUM, KADRAJ, k7Acik, k7Semalar, k7Kayit, k7Son, k7Palet, karakterIstegi, konuAgirlik, anlatiTemiz, sahneK7Temizle } from "./aivideo-k7.js";  // F6: yalnız v.k7 yolunda
+import { K7_KABUK, K7_YAR_SURUM, K7_VIRAL_YAR_SURUM, K7_FIKIR_SURUM, KADRAJ, k7Acik, k7Semalar, k7Kayit, k7Son, icNotSil, k7KulMetin, k7Palet, karakterIstegi, konuAgirlik, anlatiTemiz, sahneK7Temizle } from "./aivideo-k7.js";  // F6: yalnız v.k7 yolunda
 import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, SISTEM_YAR7_BLOK, istemSistemiYar7, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemSistemiYar, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js"; import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai)
@@ -1350,7 +1350,7 @@ export async function plan(c, a, v, secenek = {}) {
     // F11c §1.2: üst sınırı aşan sahneler temizlemeden ÖNCE kırpılır (ilk ve kapanış korunur); tohum verilmez (bpm 88–140, tarz aralığı
     // bağlam sayılır); modelin tarzı yok sayılır; F11d-5: v.tarz hep oto → film.tarz nötr "minimal" (yalnız yedek çizim/müzik). n < alt kabul edilir, yalnız uyarı.
     // F11d §4b: yaratici: true → sade sahneler (tur/bolum/teknik alanlar sunucuda türer, akis/doruk yok).
-    const yTemizle = (oo, ku) => k7Son(v, aivideoTemizle(oo.obj && typeof oo.obj === "object" ? { ...oo.obj, sahneler: yaraticiKirp(oo.obj.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : oo.obj,
+    const yTemizle = (oo, ku, ob = v.k7 ? icNotSil(oo.obj, k7KulMetin(v), ku) : oo.obj) => k7Son(v, aivideoTemizle(ob && typeof ob === "object" ? { ...ob, sahneler: yaraticiKirp(ob.sahneler, v.yapi.ust, ku), tarz: undefined, yonetim: v.yonetim } : ob,
       { sure: v.sure, dil: v.dil, palet: v.paletSec ? k7Palet(oo.obj?.palet, v.konu) : v.palet, tarz: v.tarz, kacin: v.kacin, renkler: v.renkler, kaynakli: Boolean(v.kaynakli_rakam), yaratici: true, ...(v.kutuphane ? { varlik: true } : {}), ...(v.k7 ? { k7: true } : {}), platform: v.platform }));
     let ku = [];
     temiz = yTemizle(o, ku);
