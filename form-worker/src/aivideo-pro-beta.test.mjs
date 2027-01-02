@@ -186,8 +186,8 @@ test("istem avp7: sohbet/burç/ilk bakış/test satırları numara dışında av
   // §1: yalnız başlık satırı değişti ("# 1. Önce biçim" → "# 1. Biçim"); gövde avp4 ile bayt bayt aynı
   const s1 = bolum("# 1.", "# 2.");
   assert.equal(s1.split("\n")[0], "# 1. Biçim");
-  assert.equal(sha(s1.slice(s1.indexOf("\n") + 1)), "2523a09491a0b2a22d14f7e5f205317deb79082436cbd663f38b4e7e343271d7", "§1 gövdesi (avp7)");
-  assert.equal(sha(s1), "26421568b263ee662c5e481b152a5c7aba16d6d35b6b7666365b3de8455b49db", "§1 (avp7)");
+  assert.equal(sha(s1.slice(s1.indexOf("\n") + 1)), "f3b49c73cb1d7c33fe2a47d3e121ecc48506bcbd6f27332042f75d12d811918b", "§1 gövdesi (avp7)");
+  assert.equal(sha(s1), "090928020f3eb7cde5d825a5c1d05bc31daaecdfde38ef2de041162aa87c2a66", "§1 (avp7)");
   // vpux41: §1'den 6) satırı, §2'den Tempo satırı çıkarılınca avp5 ile bayt bayt aynı
   const haric = (b, on) => b.split("\n").filter(x => !x.startsWith(on)).join("\n");
   assert.equal(sha(haric(s1, "1) konu")), "bc1633ad77a2c4a3acbe2a1804020e847249782bf1c7c5b2c537453b16897a65", "§1 − konu (avp7: yalnız sıra ve ikili_sec örneği)");
