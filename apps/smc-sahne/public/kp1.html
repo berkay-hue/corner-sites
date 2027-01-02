@@ -3014,7 +3014,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       hat: koyu, goz: '#ffffff', bebek: koyu, dil: '#e9705f', dis: '#ffffff', kon: koyu, konTen: koyu, esya: proKaris(ik, fg, 0.25), esya2: v, kirmizi: '#f0604d', golge: koyu };
     if (lumOran(R.ust, R.alt) < 1.25) R.alt = ayir(proTon(R.alt, pLum(R.ust) > 0.2 ? -0.35 : 0.35), bg, 1.5);
     if (st.tek) {
-      R.ust = ro ? ayir(duzHex(ro), bg, 1.5) : ayir(v, bg, 1.5); R.alt = gece ? proKaris(fg, bg, 0.12) : proKaris(fg, bg, 0.06); R.ayak = gece ? fg : koyu; R.sac = ayir(gece ? K.sac : proKaris(K.sac, fg, 0.5), bg, 1.6); R.dil = v; R.esya = ayir(ik, bg, 1.25);
+      R.ust = ro ? ayir(duzHex(ro), bg, 1.5) : ayir(KR.acik && K.rk % 2 ? proKaris(ik, fg, 0.3) : v, bg, 1.5); R.alt = gece ? proKaris(fg, bg, 0.12) : proKaris(fg, bg, 0.06); R.ayak = gece ? fg : koyu; R.sac = ayir(gece ? K.sac : proKaris(K.sac, fg, 0.5), bg, 1.6); R.dil = v; R.esya = ayir(ik, bg, 1.25);
       if (lumOran(R.ust, R.alt) < 1.3) R.alt = ayir(proKaris(fg, bg, 0.35), bg, 1.5);
     } else if (st.bos) {
       var z = bg; R.ten = z; R.sac = z; R.ust = z; R.alt = z; R.ic = z; R.ayak = z; R.taban = z; R.hat = fg; R.goz = z; R.bebek = fg; R.dil = z; R.dis = z; R.kon = fg; R.konTen = fg; R.konUst = ayir(v, bg, 1.8); R.esya = z; R.esya2 = z; R.kirmizi = v;
@@ -3319,7 +3319,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       var V = pozVek(p0, t, K.faz, aci), ab = sayi(o.abarti) ? kis(o.abarti) : 0.35;
       if (p1 !== p0 && g > 0) { var V1 = pozVek(p1, t, K.faz, aci), ge = g * g * (3 - 2 * g); for (i = 0; i < V.length; i++) V[i] = araV(V[i], V1[i], ge); V[25] += 0.05 * _Math.sin(_Math.PI * g); }
       var pa = g > 0.5 ? p1 : p0, el = POZ_EL[pa], elA = el[0], elB = el[1];
-      if (V[22] < 0.5) V[22] = 0;
+      if (V[22] < 0.5 || o.tabure === false) V[22] = 0; /* tabure:false: kişi sahnenin kendi koltuğuna oturur */
       /* ifade */
       var fi = _diziMi(o.ifade) ? o.ifade : [o.ifade, o.ifade], f0 = IFV[fi[0]] ? fi[0] : 'notr', f1 = IFV[fi[1]] ? fi[1] : f0, fg = sayi(o.gec) ? kis(o.gec) : 1, F = [];
       for (i = 0; i < 15; i++) { var v = araV(IFV[f0][i], IFV[f1][i], _diziMi(o.ifade) ? fg : 0), nt = IFV.notr[i]; F[i] = nt + (v - nt) * (i < 3 ? 0.8 + ab * 0.9 : i === 3 ? 0.8 + ab : i === 10 ? 0.75 + ab * 0.6 : 0.85 + ab * 0.35); }
@@ -3597,8 +3597,8 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       var cik = [], VZ = [proKaris(Y.pal.bg, Y.pal.vurgu, pLum(Y.pal.bg) > 0.4 ? 0.2 : 0.26), proKaris(Y.pal.bg, Y.pal.ikincil, 0.7), proKaris(Y.pal.bg, Y.pal.fg, 0.1), proKaris(Y.pal.bg, Y.pal.vurgu, 0.12)];
       proSak(c, S); c.fillStyle = st.kon && !st.bos && !st.neon ? '#1d1f23' : Y.pal.bg; zeminDer++; try { c.fillRect(A.x, A.y, A.w, A.h); } finally { zeminDer--; } proGeri(c, S);
       for (i = 0; i < n; i++) {
-        var B = R[i][0], P = R[i][1], pi = sayi(sr[i]) ? ease.out(kis((KR.t - sr[i]) / 0.4)) : 1, px = _Math.max(B[0], gv0.x), py = _Math.max(B[1], gv0.y), ic = br() * 0.03;
-        var kb = { x: B[0], y: B[1], w: B[2], h: B[3] }, gx0 = _Math.max(B[0] + ic, gv0.x), gy0 = _Math.max(B[1] + ic + _Math.abs(kn) * (dik ? 1 : 0), gv0.y), gx1 = _Math.min(B[0] + B[2] - ic, gv0.x + gv0.w), gy1 = _Math.min(B[1] + B[3] - ic - _Math.abs(kn) * (dik ? 1 : 0), gv0.y + gv0.h);
+        var B = R[i][0], P = R[i][1], s0 = sayi(sr[i]) ? KR.acik ? _Math.min(sr[i], 0.15 * i) : sr[i] : 0, pi = sayi(sr[i]) ? ease.out(kis((KR.t - s0) / (KR.acik ? 0.3 : 0.4))) : 1, px = _Math.max(B[0], gv0.x), py = _Math.max(B[1], gv0.y), ic = br() * 0.03;
+        var kb = { x: B[0], y: B[1], w: B[2], h: B[3] }, ky0 = dik ? 0 : _Math.abs(kn), gx0 = _Math.max(B[0] + ic + (i ? ky0 : 0), gv0.x), gy0 = _Math.max(B[1] + ic + _Math.abs(kn) * (dik ? 1 : 0), gv0.y), gx1 = _Math.min(B[0] + B[2] - ic - (i < n - 1 ? ky0 : 0), gv0.x + gv0.w), gy1 = _Math.min(B[1] + B[3] - ic - _Math.abs(kn) * (dik ? 1 : 0), gv0.y + gv0.h);
         if (gx1 - gx0 < B[2] * 0.3) { gx0 = B[0] + ic; gx1 = B[0] + B[2] - ic; } if (gy1 - gy0 < B[3] * 0.3) { gy0 = B[1] + ic; gy1 = B[1] + B[3] - ic; }
         if (o.baslik) { var bh5 = _Math.min(sayi(o.baslik) && o.baslik > 1 ? o.baslik : br() * 0.08, (gy1 - gy0) * 0.3); kb.baslik = _dondur({ x: gx0, y: gy0, w: gx1 - gx0, h: bh5 }); gy0 += bh5 + br() * 0.014; }
         kb.guvenli = _dondur({ x: gx0, y: gy0, w: gx1 - gx0, h: gy1 - gy0 }); kb.cx = (gx0 + gx1) / 2; kb.cy = (gy0 + gy1) / 2; kb.zemin = _Math.min(B[1] + B[3] - _Math.abs(kn) - B[3] * 0.05, gy1 + _Math.max(0, B[1] + B[3] - gy1) * 0.3); kb.ilerleme = pi; kb.boy = _Math.max(1, (kb.zemin - gy0) * (o.baslik ? 0.9 : 0.96));
@@ -3660,9 +3660,9 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         for (i = 0; i < 4; i++) { var h = (t * 1.1 + i / 4) % 1, q2 = b * (0.16 + 0.3 * h) * _Math.min(1, (1 - h) * 2.6), x5 = x - yon * b * (0.2 + h * 1.5), y5 = y - q2 * (0.7 + h * 0.5); c.beginPath(); c.arc(x5, y5, q2, 0, TAM_TUR); c.moveTo(x5 + yon * q2 * 1.1 + q2 * 0.6, y5 + q2 * 0.35); c.arc(x5 + yon * q2 * 1.1, y5 + q2 * 0.35, q2 * 0.6, 0, TAM_TUR); if (kon) { c.strokeStyle = hat; c.lineWidth = kon * 2; c.stroke(); } c.fillStyle = r; c.fill(); }
       } else {
         r = r || (st.bos || st.neon ? Y.pal.vurguMetin : ayir('#f0a500', Y.pal.bg, 1.6));
-        c.strokeStyle = r; c.lineWidth = _Math.max(br() * 0.007, b * 0.13);
-        var nb = 0.92 + 0.08 * _Math.sin(t * 9);
-        for (i = 0; i < 3; i++) { var a = (-90 + yon * (i * 34 - 8)) * DER, r0 = b * 0.28, r1 = b * (i === 1 ? 0.95 : 0.74) * nb; c.beginPath(); c.moveTo(x + _Math.cos(a) * r0, y + _Math.sin(a) * r0); c.lineTo(x + _Math.cos(a) * r1, y + _Math.sin(a) * r1); c.stroke(); }
+        /* koyu alt çizgi: işaret hangi eşyanın önüne düşerse düşsün seçilir */
+        var nb = 0.92 + 0.08 * _Math.sin(t * 9), nk = _Math.max(br() * 0.009, b * 0.16), na = st.neon || st.bos ? Y.pal.bg : PRO_KOYU;
+        for (i = 0; i < 6; i++) { c.strokeStyle = i < 3 ? na : r; c.lineWidth = i < 3 ? nk * 1.9 : nk; var a = (-90 + yon * (i % 3 * 34 - 8)) * DER, r0 = b * 0.28, r1 = b * (i % 3 === 1 ? 0.95 : 0.74) * nb; c.beginPath(); c.moveTo(x + _Math.cos(a) * r0, y + _Math.sin(a) * r0); c.lineTo(x + _Math.cos(a) * r1, y + _Math.sin(a) * r1); c.stroke(); }
       }
       proGeri(c, S);
       return _dondur({ x: x, y: y });
