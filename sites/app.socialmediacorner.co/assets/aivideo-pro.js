@@ -28,6 +28,7 @@
      yerel süresinin %20–%80'indeki karelerde sayılır (giriş/çıkış animasyonu ihlal değil).
    - video3 F2 (?v=p21): KAYNAK kp1?v=5 (yalnız ekleme; eski işler aynı kabukta oynar).
    - video3 F3 (?v=p22): beklenti_gercek yapısı (işaret sunucuyla aynı, karsilastirma'dan önce; otomatik daraltma konu'ya).
+   - video3 kp6 (?v=p23): KAYNAK kp1?v=6 (balon, kaynak satırı, karakter ve veri çizimi düzeltmeleri; v4 ve öncesi sahneler piksel piksel aynı).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -39,9 +40,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=5';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum); v=3 (vpux43): saat, zamanCizgisi, ortam;
+  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=6';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum); v=3 (vpux43): saat, zamanCizgisi, ortam;
   // v=4 (vpux45): zamanCizgisi saat yuvası + ölçüm ekleri (kontrastDusuk, ustCakisma, ctaKucuk); v3 çizimleri piksel piksel aynı
   // v=5 (video3 F2): gövdeli karakter, çizgi roman kareleri, kamera, veri göstergeleri; yalnız ekleme, eski sahneler aynı çizilir. Sürücü bu sürümü /pro/yonet'e bildirir
+  // v=6 (video3 kp6): v5 işlevlerinin çizim düzeltmeleri + y.grup; hazırlık kuralları yalnız veri.pro.kabuk 6 olan sahnede açılır
   const SURUM = 'pro1';
   const PRO_SAHNE_MAX = 24, AKTIF_IFRAME = 3, VERI_MAX = 16384, KOD_MAX = 12288, TOPLAM_MAX = 40960;
   const SAYFA = Object.freeze({ w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
