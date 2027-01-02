@@ -280,7 +280,7 @@ test("?v: palet.js f27 → ust-hesap.js f45 (43 sayfa, TR + EN); aivideo.js f88 
     assert.ok(!/ust-hesap\.js\?v=f3[123]"/.test(h), p);
     assert.ok(!/aivideo\.js\?v=f8[567]"/.test(h), p);
     uh += (h.match(/\/assets\/ust-hesap\.js\?v=f59"/g) || []).length;
-    av += (h.match(/\/assets\/aivideo\.js\?v=f104"/g) || []).length;
+    av += (h.match(/\/assets\/aivideo\.js\?v=f105"/g) || []).length;
   }
   assert.equal(uh, 45); assert.equal(av, 2);
 });

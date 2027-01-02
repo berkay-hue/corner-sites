@@ -89,9 +89,9 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     "studyo-kurgu-yayin.js": "f55", "studyo-linkedin-yayin.js": "f36",
     /* F18-6: platform kuralları tablosu (yayın kartından hemen önce) */
     "aivideo-platform.js": "f2", "studyo-blog-yayin.js": "f23",
-    "aivideo.js": "f104", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f2", "aivideo-taslak-liste.js": "f10", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f75", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f11", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
-    "aivideo-mux.js": "f2", "aivideo-ses.js": "f5", "aivideo-seslendir.js": "f8", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f32", "aivideo-akis.js": "f9", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
-    "aivideo-sahne-host.js": "f15", "aivideo-ozel.js": "f16",
+    "aivideo.js": "f105", "aivideo-paylas.js": "f2", "aivideo-asama.js": "f4", "aivideo-taslak-yaz.js": "f5", "aivideo-taslak-db.js": "f3", "aivideo-taslak-liste.js": "f10", "aivideo-sahne-kart.js": "f2", "aivideo.css": "f75", "aivideo-projeler.js": "f5", "aivideo-palet.js": "f2", "aivideo-sema.js": "f12", "aivideo-motor.js": "f12", "aivideo-hareket.js": "f1", "aivideo-kompozitor.js": "f4",
+    "aivideo-mux.js": "f2", "aivideo-ses.js": "f5", "aivideo-seslendir.js": "f8", "aivideo-altyazi.js": "f1", "aivideo-arayuz.js": "f33", "aivideo-akis.js": "f10", "aivideo-disa.js": "f13", "video-kodla.js": "f2",
+    "aivideo-sahne-host.js": "f16", "aivideo-ozel.js": "f17",
     /* E1r: AI Video sekme şeridi (AI Video | Viral Pro) + "Editörde düzenle" aktarımı (yalnız AI Video sayfalarında) */
     "aivideo-sekme.js": "f1", "aivideo-editore.js": "f7",
     /* E1a: Editör sayfası (editor.html + en/editor.html) */
@@ -119,7 +119,7 @@ test("c) ?v=: değişen css/js her HTML'de (TR + en/) tek ve güncel sürüm", (
     /* UX bölüm 9: düzenleyici sol sütun sekmeleri (Görünüm · Ses · Dışa aktar) + kısa Seslendirme satırı (aivideo.js öncesi) */
     "aivideo-ayar-sekme.js": "f2",
     /* F13-1: puan bileşeni + etiket kataloğu */
-    "aivideo-puan.js": "f13", "aivideo-puan-etiket.js": "f1",
+    "aivideo-puan.js": "f14", "aivideo-puan-etiket.js": "f1",
     /* F14: Pexels klip katmanı (sema sonrası) + klip arayüzü (brif sonrası) */
     "aivideo-klip.js": "f7", "aivideo-viral-puan.js": "f4", "aivideo-klip-arayuz.js": "f52",
     "aivideo-paket/kayit.js": "f1", "aivideo-paket/neon.js": "f2", "aivideo-paket/editoryal.js": "f2", "aivideo-paket/brutal.js": "f2", "aivideo-paket/sinematik.js": "f2",
