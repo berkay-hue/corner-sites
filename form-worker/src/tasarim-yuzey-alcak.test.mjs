@@ -24,3 +24,9 @@ test("yükleyen on iki sayfa (TR+EN) aynı sürümü ister", () => {
   assert.equal(s.length, 12); assert.equal(s.filter(x => x[0].startsWith("en/")).length, 6);
   assert.deepEqual([...new Set(s.map(x => x[1]))], ["f2"]);
 });
+
+test("Chatbot › Gelen: sahne satırı içerikle uzamaz, kırpılmak yerine kendi içinde kayar", () => {
+  const c = oku("assets/tasarim-chatbot.css");
+  assert.ok(c.includes(".cb-kok .cb-gelen:has(>.cb-gelen-iki){grid-template-rows:minmax(0,1fr)}"));
+  assert.match(c, /\.cb-kok \.cb-gelen-detay\{[^}]*min-height:0;[^}]*overflow:auto/);
+});

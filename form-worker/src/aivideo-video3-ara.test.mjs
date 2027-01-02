@@ -82,3 +82,30 @@ test("örnek ve çip metinlerinde süre yazmaz: seçilen süreyle çelişmez (TR
   for (const m of metin()) assert.doesNotMatch(m, sure, m);
   for (const h of ["ai-video.html", "en/ai-video.html"]) assert.doesNotMatch(oku(h), /30 saniyede anlat|in 30 seconds/i, h);
 });
+
+test("aivideo.js: Yaratıcıda plan alınınca kayıt silinir ve çıkarken yeniden yazılmaz; hazırlık durursa geri yazılır", () => {
+  const plan = JS.indexOf("planAlindi=true;ID.sil()");
+  assert.ok(plan > JS.indexOf("if(!yar){ac('');return}") && plan < JS.indexOf("OZ.kodlar(r.film,y,pid"), "kredi harcandıktan sonra, sahne hazırlığından önce");
+  assert.match(JS, /istemYaz=function\(\)\{if\(f\.isConnected&&!planAlindi\)ID\.yaz\(brifAl\(\)\)\}/);
+  assert.match(JS, /function bitir\(\)\{mesgul=false;if\(planAlindi\)\{planAlindi=false;(?:\/\*[^*]*\*\/)?if\(!gidiyor\)istemYaz\(\)\}/, "durma, hata ve bfcache dönüşü bitir()'den geçer; ac() bundan sonra siler");
+  /* sayfadan çıkınca OZ.iptal() hazırlığı keser ve bitir() çalışır: bayrak ondan önce kalkmalı, yoksa silinen yazı geri yazılır */
+  assert.ok(JS.includes("istemYaz=null,gidiyor=false;"), "bayrak tanımlı");
+  const git = JS.indexOf("'pagehide',function(){gidiyor=true;");
+  assert.ok(git > 0 && git < JS.indexOf("'pagehide',function(){OZ.iptal()}"));
+  assert.ok(JS.includes("'pageshow',function(e){if(e.persisted){gidiyor=false;if(istemYaz)istemYaz()}}"));
+});
+
+test("istemDepo: 300 sınırında bölünen emojinin yarısı kalmaz", () => {
+  const o = kur("a1"), d = AR.istemDepo(o);
+  d.yaz({ ...B, konu: "a".repeat(299) + "😀" });
+  assert.equal(d.oku().konu, "a".repeat(299));
+  d.yaz({ ...B, konu: "a".repeat(298) + "😀" });
+  assert.equal(d.oku().konu, "a".repeat(298) + "😀");
+});
+
+test("Viral Pro örnek istemlerinde de süre yazmaz (TR/EN)", () => {
+  const VP = oku("assets/aivideo-pro-arayuz.js");
+  const m = [...VP.matchAll(/\bornek_\w+: (['"])((?:\\.|(?!\1).)*)\1/g)].map(x => x[2]);
+  assert.ok(m.length >= 12, String(m.length));
+  for (const x of m) assert.doesNotMatch(x, /\d+\s*(sn|saniye|sec|second)/i, x);
+});

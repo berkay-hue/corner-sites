@@ -1169,7 +1169,7 @@
       let k = null; try { const s = dep(); k = s ? JSON.parse(s.getItem(ISTEM_K) || 'null') : null; } catch (_) { k = null; }
       const b = k && typeof k === 'object' && k.brif, yas = b ? Date.now() - Number(k.t) : NaN;
       if (!b || typeof b !== 'object' || typeof b.konu !== 'string' || !b.konu.trim() || !(yas < ISTEM_MS) || k.sahip !== sahip()) { sil(); return null; }
-      b.konu = b.konu.slice(0, 300); return b;
+      b.konu = b.konu.slice(0, 300).replace(/[\uD800-\uDBFF]$/, ''); return b;   // sınırda bölünen emojinin yarısı atılır
     }
     return { yaz, oku, sil };
   }

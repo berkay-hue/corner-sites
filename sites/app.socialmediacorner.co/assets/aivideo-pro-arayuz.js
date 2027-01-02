@@ -1068,7 +1068,7 @@
       try { o = depoS ? JSON.parse(depoS.getItem(TASLAK_ANAHTAR) || 'null') : null; } catch (e) { o = null; }
       taslakSil();
       if (!o || typeof o !== 'object' || !(Date.now() - Number(o.t) < TASLAK_MS) || typeof o.istem !== 'string' || (o.sahip || '') !== sahipOku()) return false;
-      sonIstem = o.istem.slice(0, ISTEM_MAX);
+      sonIstem = o.istem.slice(0, ISTEM_MAX).replace(/[\uD800-\uDBFF]$/, '');   // sınırda bölünen emojinin yarısı atılır
       sonBicim = typeof o.bicim === 'string' ? o.bicim : null;
       sonSure = typeof o.sure === 'number' && isFinite(o.sure) ? o.sure : null;
       sonMarka = typeof o.marka === 'boolean' ? o.marka : null;
