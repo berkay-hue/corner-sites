@@ -71,16 +71,16 @@ test('EN eşliği: iki sayfanın id, name ve yüklenen dosyaları aynı; gövde 
 
 test('?v pinleri ve yükleme sırası; paket sabit', () => {
   for (const s of [TR, EN]) {
-    const yer = ['chatbot.css?v=f51', 'tasarim-yuzey.css?v=f1', 'tasarim-chatbot.css?v=f2'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const yer = ['chatbot.css?v=f51', 'tasarim-yuzey.css?v=f2', 'tasarim-chatbot.css?v=f2'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(yer.every((x) => x > 0) && yer[0] < yer[1] && yer[1] < yer[2], String(yer));
     assert.ok(s.includes('/assets/chatbot.js?v=f69"'));
     assert.ok(s.includes('/assets/chatbot-paket.js?v=p7"'));
   }
 });
 
-test('tasarim-yuzey.css makettekiyle bayt bayt aynı (ortak dosya, burada değişmez)', () => {
+test('tasarim-yuzey.css ortak dosyanın onaylı hâliyle bayt bayt aynı (v=f2; burada değişmez)', () => {
   const h = crypto.createHash('sha1').update(fs.readFileSync(new URL('assets/tasarim-yuzey.css', K))).digest('hex');
-  assert.equal(h, '51cf591f6c78babe8c442688f72f873762d9f7a6');
+  assert.equal(h, 'd089eb739da736067e08ebe46679e7a71d9e33e2');
 });
 
 test('≥1024: sahne solda, panel sağda; sayfa değil sahne ve panel kayar; Kaydet panelin altında', () => {

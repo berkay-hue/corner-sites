@@ -131,7 +131,7 @@ test('örtüler forced-colors altında metni kapatmaz', () => {
 
 // sürüm en az bu fazınki; sonraki fazlar artırabilir, TR ve EN hep aynı sürümü yükler
 test('?v: değişen dosyalar TR ve EN sayfada aynı ve en az bu fazın sürümü', () => {
-  const V = { 'chatbot.js': 69, 'cms.js': 48, 'tasarim-blog.css': 2, 'tasarim-otoblog.css': 2, 'tasarim-kuyruk.css': 2, 'tasarim-chatbot.css': 2 };
+  const V = { 'chatbot.js': 69, 'cms.js': 48, 'tasarim-blog.css': 2, 'tasarim-otoblog.css': 3, 'tasarim-kuyruk.css': 2, 'tasarim-chatbot.css': 2 };
   const SAH = { 'chatbot.js': 'chatbot', 'cms.js': 'otoblog', 'tasarim-blog.css': 'blog', 'tasarim-otoblog.css': 'otoblog', 'tasarim-kuyruk.css': 'kuyruk', 'tasarim-chatbot.css': 'chatbot' };
   for (const [d, en] of Object.entries(V)) {
     const s = SAYFA[SAH[d]].map((p) => { const m = oku(p).match(new RegExp('/' + d.replace('.', '\\.') + '\\?v=f(\\d+)"')); assert.ok(m, p + ' ' + d); return +m[1]; });

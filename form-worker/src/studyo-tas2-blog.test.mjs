@@ -90,9 +90,9 @@ test("dokunma ve okuma: Vazgeç ≥ 44; yazı satırı 520 px; hareket yalnız o
 });
 
 test("?v ve kaynak: tasarim-yuzey.css ortak dosyayla bayt bayt aynı; yeni dosyalar f1; css sırası yuzey › blog, studyo-blog.css'ten sonra", () => {
-  assert.equal(createHash("sha1").update(YZ).digest("hex"), "51cf591f6c78babe8c442688f72f873762d9f7a6");
+  assert.equal(createHash("sha1").update(YZ).digest("hex"), "d089eb739da736067e08ebe46679e7a71d9e33e2");
   for (const h of [TR, EN]) {
-    sira(h, ["/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f1", "/assets/tasarim-blog.css?v=f2"], "css");
+    sira(h, ["/assets/studyo-blog.css?v=f58", "/assets/tasarim-yuzey.css?v=f2", "/assets/tasarim-blog.css?v=f2"], "css");
     for (const x of ["/assets/studyo-blog.js?v=f44", "/assets/studyo-blog-yayin.js?v=f23", "/assets/tasarim-blog.js?v=f1"]) assert.equal(h.split(x).length, 2, x);
   }
   for (const h of [OT, OE]) assert.ok(h.includes("/assets/studyo-blog.css?v=f58"));
