@@ -156,9 +156,11 @@ y.karakter(kim, {x, y, h, poz, gec, ifade, abarti, bakis, tut, yon, aci, giysi, 
   tut: kutu, telefon, dosya, kahve, tablet, tabela, buyutec, canta, kupa. giysi: ceket, tisort, kazak, onluk.
 y.balon(yazi, kisi, {tur, yon, boyut, w, bas, ilerleme}) ya da y.balon(yazi, x, y, {uc: [x, y]}) -> {x, y, w, h}
   kisi = y.karakter'in döndüğü değer. tur: konusma, dusunce, bagirma. bas: giriş saniyesi. Önce bütün kişileri, sonra balonları çiz.
+  Söz en çok 6 kelime, aynı karede en çok 1 balon; kişinin yanında ya da üstünde balona boş yer bırak.
 y.kareler(n, {yon, oran, bosluk, egim, alan, zemin, sira, baslik}, function(k, i){…})
-  Çizgi roman kareleri: n 2..4, yon 'dikey' ya da 'yatay', egim -0.12..0.12, sira: karelerin giriş saniyeleri, baslik: 1 (kare başlığına yer ayırır).
-  k: {x, y, w, h, guvenli: {x, y, w, h}, cx, cy, zemin, ilerleme, baslik: {x, y, w, h}}; çizim kareye kırpılır, k.zemin ayak çizgisidir.
+  Çizgi roman kareleri: n 2..4, yon 'dikey' ya da 'yatay', egim -0.12..0.12, sira: karelerin giriş saniyeleri, oran: kare boyları ([1, 1.6]), baslik: kare başlıkları dizisi (kabuk yazar; kare üstüne ayrıca y.metin koyma).
+  k: {x, y, w, h, guvenli: {x, y, w, h}, cx, cy, zemin, boy, ilerleme}; çizim kareye kırpılır, k.zemin ayak çizgisi, k.boy sığan kişi boyudur.
+  Kareler birbirinin aynısı olmasın: birinde tam boy (h: k.boy * 0.8), ötekinde yakın plan (h: k.boy * 1.3, y: k.zemin + k.boy * 0.6).
 y.etki(tur, kisi ya da x, y, {boy, yon, t}): ter, hiz, toz, unlem. Karede en çok 2.
 y.kamera({yakin: 1..3, x, y, kayX, kayY}): yalnız c.save() ile c.restore() arasında.
 
@@ -167,9 +169,12 @@ y.veri.pro.veriler yoksa ya da boşsa bunları hiç çağırma. Kutu {x, y, w, h
 y.buyukSayi(id, {x, y, w, h, hiza, renk})   tek çarpıcı rakam
 y.yuzluk(id, {adet: 10 ya da 100, sekil: 'kisi', 'kare' ya da 'daire', x, y, w, h})   yüzde, 100 kişide kaç
 y.halka(id, {x, y, w, h})   yüzde halkası
-y.yaris([2..6 id], {one: id, x, y, w, h})   aynı birimde çubuk yarışı
+y.yaris([2..6 id], {one: id, tur: 'sutun', x, y, w, h})   aynı birim ve dönemde yarış (tur verilmezse yatay çubuk)
 y.olcek([id, id], {sekil: 'daire' ya da 'kare', x, y, w, h})   alanı değerle orantılı iki şekil
-y.seri([3..12 id], {tur: 'sutun', x, y, w, h})   dönemlere göre değişim (tur verilmezse çizgi)
+y.seri([3..12 id], {tur: 'sutun', x, y, w, h})   aynı etiketin farklı dönemleri (tur verilmezse çizgi)
 y.kaynak(id, {x, y, w})   kaynak satırının yerini seçer (çağrılmazsa kabuk yazar)
+  Gösterge ekranın asıl öğesidir: kutusu en az g.w * 0.8 eninde, büyük sayı ve yarışta en az g.h * 0.35 boyunda; altında 90 * u kaynak payı bırak.
+  Kişi, ikon ve süs şekli bu kutuya girmez. Rakamı ayrıca y.metin ile yazma. Kayıtlar uymazsa (birim ya da dönem farklı) kabuk tek büyük sayı çizer.
 
-Örnek (iki kare): y.kareler(2, {baslik: 1, egim: 0.05, sira: [0, 0.9]}, function(k, i){ var G = k.guvenli; var a = y.karakter('deniz', {x: G.x + G.w * 0.3, y: k.zemin, h: G.h * 0.9, poz: i ? 'cokmus' : 'seviniyor', ifade: i ? 'uzgun' : 'gulen', abarti: 0.6}); if (a) y.balon(m[i], a, {tur: i ? 'bagirma' : 'konusma', bas: i ? 1.3 : 0.4}); });`;
+Örnek (veri): y.metin(c, m[0], {x: g.x + g.w / 2, y: g.y + 60 * u, boyut: 84 * u, agirlik: 900, maxGenislik: g.w}); y.buyukSayi('v1', {x: g.x, y: g.y + 200 * u, w: g.w, h: 520 * u}); y.karakter('deniz', {x: g.x + g.w * 0.5, y: g.y + g.h, h: 480 * u, poz: 'isaret', aci: 60, ifade: 'mutlu'});
+Örnek (iki kare): y.kareler(2, {baslik: [m[0], m[1]], oran: [1, 1.5], sira: [0, 0.9]}, function(k, i){ var a = y.karakter('deniz', {x: k.cx - k.guvenli.w * 0.15, y: k.zemin + (i ? k.boy * 0.5 : 0), h: k.boy * (i ? 1.2 : 0.8), poz: i ? 'omuzsilk' : 'seviniyor', ifade: i ? 'saskin' : 'gulen', abarti: 0.6}); if (a) y.balon(m[i + 2], a, {tur: i ? 'bagirma' : 'konusma', bas: i ? 1.3 : 0.4}); });`;
