@@ -107,7 +107,7 @@ test("AIVIDEO_F18.k7: boş/bilinmeyen kapalı, yonetim yalnız yönetici, acik h
   assert.equal(await K.k7Acik({ env: { AIVIDEO_F18: JSON.stringify({ k7: "acik" }) } }, 1, () => false), true);
   for (const d of [undefined, "", "{bozuk", "null", "3", "[]"]) assert.equal(K.k7Kip({ AIVIDEO_F18: d }), "", String(d));
   const wr = read("../wrangler.toml");
-  assert.equal(K.k7Kip({ AIVIDEO_F18: wr.match(/^AIVIDEO_F18 = '(.+)'$/m)[1] }), "", "varsayılan kapalı");
+  assert.equal(K.k7Kip({ AIVIDEO_F18: wr.match(/^AIVIDEO_F18 = '(.+)'$/m)[1] }), "yonetim", "yalnız yöneticilere açık; müşteriye (acik) geçiş ayrı karar");
   assert.doesNotMatch(wr, /^AIVIDEO_K7\b/m, "ayrı değişken 64 sınırını aşar");
 });
 
