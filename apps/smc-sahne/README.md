@@ -55,7 +55,8 @@ Geri alma: yalnız worker geri alınır, site v5'te kalır.
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.
 video3 kp6 (`kp1?v=6`): k7'de sınanan düzeltmeler kp1'de. Çizim düzeltmeleri (balon yazısının tabanı ve kuyruğu, neon kartta ten karşıtlığı,
-yan yana kişilerin gömlek ayrımı, veri işlevlerinin sıralaması, milyon eki ve kaynak denetimi) v5 kök işlevlerinde her zaman geçerlidir;
+yan yana kişilerin gömlek ayrımı, veri işlevlerinin sıralaması, milyon eki, kaynak denetimi, kişinin baş/gövde oranı ve
+şaşkın ağzı) v5 kök işlevlerinde her zaman geçerlidir: v5 ile üretilmiş karikatür sahnesi açılınca kişi aynı kişidir, çizgileri biraz değişir;
 v2–v4 `y.pro.*` çizimleri aynıdır. Karenin tümüne uygulanan kurallar (balon ve kaynak satırının sahne boyunca sabit yeri, boş kare atlama,
 rol adlı kişinin (`musteri`, `garson`) saç ve aksesuarının adından gelmesi,
 en ince çizgi 6 px, en küçük yazı, `y.grup`, `y.kareler` `sira` gecikmesinin panel başına en çok 0,15 sn olması) yalnız `veri.pro.kabuk` sayısı 6 ya da üstüyse açılır;
