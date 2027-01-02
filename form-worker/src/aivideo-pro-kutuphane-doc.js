@@ -14,19 +14,23 @@ export const PRO_KABUK = "kp1";
 // vpux213 (Y6): kabuk sürümü. İstemci kabuğu https://smc-sahne.pages.dev/kp1?v=4 adresinden yükler (assets/aivideo-pro.js KAYNAK; parite
 // testi aivideo-pro-liste.test.mjs). Yeni iş girdi.kabuk = PRO_KABUK_KAYIT yazar; kp1 değişen faz bu sayıyı da artırır, eski işin kaydı
 // eski sürümü gösterir (Projeler açılışında "yeniden çizilemiyor" kararı istemcide).
-export const PRO_KABUK_V = "5";   // video3 F2: v=5 gövdeli karakter, çizgi roman kareleri, kamera ve veri göstergeleri; v=4/3/2 işleri aynı dosyada aynen oynar (yalnız ekleme)
+export const PRO_KABUK_V = "6";   // video3 kp6: v=6 balon, kaynak satırı, karakter ve veri çizimi düzeltmeleri + pro.kabuk işaretli sahnede hazırlık; v=5/4/3/2 işleri aynı dosyada oynar
 export const PRO_KABUK_KAYIT = `${PRO_KABUK}?v=${PRO_KABUK_V}`;
 // video3 F2: kabuk sürümünü bildirmeyen (önbellekteki eski sayfa) ya da v5'ten eski bildiren istemcinin işi bu kayıtla açılır; belge, sahne verisi ve
-// istemler o işte bayt bayt v4 dönemindeki gibidir. Geri alma: kabukSec yalnız PRO_KABUK_ESKI döndürür (istemci ve kp1 v5'te kalır).
+// istemler o işte bayt bayt v4 dönemindeki gibidir. Geri alma: kabukSec yalnız PRO_KABUK_ESKI döndürür (istemci ve kp1 yeni sürümde kalır).
 export const PRO_KABUK_ESKI = `${PRO_KABUK}?v=4`;
-export const PRO_KUTUPHANE_SURUM = "pro3";
+export const PRO_KUTUPHANE_SURUM = "pro4";
 const KABUK_V_RE = /^kp1\?v=([0-9]{1,4})$/;
-// kayıtlı ya da bildirilen kabuk v5 eklerini tanıyor mu (girdi.kabuk dizgisi; başka her değer false)
-export const kabukYeni = k => { const m = typeof k === "string" ? KABUK_V_RE.exec(k) : null; return !!m && Number(m[1]) >= 5; };
+// kayıtlı ya da bildirilen kabuğun sürüm sayısı (girdi.kabuk dizgisi; başka her değer 0)
+export const kabukNo = k => { const m = typeof k === "string" ? KABUK_V_RE.exec(k) : null; return m ? Number(m[1]) : 0; };
+// v5 eklerini tanıyor mu
+export const kabukYeni = k => kabukNo(k) >= 5;
 // istemcinin bildirdiği kabuk → işe yazılacak kayıt. Sunucunun bildiğinden yeni sürüm bu sürüme iner; bozuk değer hata vermez (eski belge).
-export const kabukSec = k => (kabukYeni(k) ? PRO_KABUK_KAYIT : PRO_KABUK_ESKI);
+// video3 kp6: v5 bildiren sayfa (önbellekte kalan istemci) v5 kaydı alır; kayıt istemcinin gerçekten yüklediği kabuğu söyler
+export const kabukSec = k => (kabukYeni(k) ? `${PRO_KABUK}?v=${Math.min(kabukNo(k), Number(PRO_KABUK_V))}` : PRO_KABUK_ESKI);
 // iş satırı → kayıtlı kabuk yeni mi (girdi JSON'u; bozuk ya da saklama sonrası boş girdi: eski)
-export const isKabukYeni = is => { try { return kabukYeni(JSON.parse(is?.girdi ?? "null")?.kabuk); } catch { return false; } };
+export const isKabukNo = is => { try { return kabukNo(JSON.parse(is?.girdi ?? "null")?.kabuk); } catch { return 0; } };
+export const isKabukYeni = is => isKabukNo(is) >= 5;
 
 // y.pro işlevleri (kp1 PRO nesnesindeki sırayla)
 export const PRO_AD = Object.freeze(["karakter", "balon", "kafes", "kapak", "sohbet", "skor", "gecis", "burc", "burcIzgara", "ilkGor", "mum", "saat", "zamanCizgisi", "ortam"]);
@@ -148,21 +152,23 @@ y.veri.pro (yalnız kp1): sahneler arası durum (ör. kim konuşuyor, skor, sohb
 export const PRO_DOC_V5_EK = `KABUK v5 EKLERİ — hepsi y. altında (y.pro değil; ilk argüman c DEĞİL). Renk, çizgi ve doku videonun kartından ve paletinden gelir; stil seçme.
 Ölçüler tuval pikselidir (u ile çarp). Yanlış argüman çizmez ve undefined döner: dönen değeri kullanmadan önce denetle. Noktalar [x, y] dizisidir.
 
-y.karakter(kim, {x, y, h, poz, gec, ifade, abarti, bakis, tut, yon, aci, giysi, renk, konus, t}) -> {x, y, w, h, bas, tepe, agiz, sagEl, solEl, r, esya}
+y.karakter(kim, {x, y, h, poz, gec, ifade, abarti, bakis, tut, yon, aci, giysi, renk, tabure, konus, t}) -> {x, y, w, h, bas, tepe, agiz, sagEl, solEl, r, esya}
   Tam gövdeli insan; (x, y) ayak altının ortası, h boy. Aynı kim bütün sahnelerde aynı kişidir (yüz, saç, yapı, giysi).
   poz: ayakta, yuruyor, kosuyor, oturuyor, yaziyor, tasiyor, isaret (aci -45..70 kolun açısı), omuzsilk, cokmus, seviniyor.
   ifade: notr, mutlu, gulen, uzgun, saskin, kizgin, dusunceli, utangac. Değişim: poz: ['a', 'b'], ifade: ['c', 'd'], gec: 0..1.
   abarti 0..1 (varsayılan 0.35). bakis: sol, sag, kamera, yukari, asagi ya da [x, y]. yon: 1 sağa, -1 sola.
   tut: kutu, telefon, dosya, kahve, tablet, tabela, buyutec, canta, kupa. giysi: ceket, tisort, kazak, onluk.
+  Kendi çizdiğin koltuğa oturan kişide tabure: false; koltuk kişinin renginde olmasın.
 y.balon(yazi, kisi, {tur, yon, boyut, w, bas, ilerleme}) ya da y.balon(yazi, x, y, {uc: [x, y]}) -> {x, y, w, h}
   kisi = y.karakter'in döndüğü değer. tur: konusma, dusunce, bagirma. bas: giriş saniyesi. Önce bütün kişileri, sonra balonları çiz.
   Söz en çok 6 kelime, aynı karede en çok 1 balon; kişinin yanında ya da üstünde balona boş yer bırak.
 y.kareler(n, {yon, oran, bosluk, egim, alan, zemin, sira, baslik}, function(k, i){…})
-  Çizgi roman kareleri: n 2..4, yon 'dikey' ya da 'yatay', egim -0.12..0.12, sira: karelerin giriş saniyeleri, oran: kare boyları ([1, 1.6]), baslik: kare başlıkları dizisi (kabuk yazar; kare üstüne ayrıca y.metin koyma).
+  Çizgi roman kareleri: n 2..4, yon 'dikey' ya da 'yatay', egim -0.12..0.12, oran: kare boyları ([1, 1.2]), baslik: kare başlıkları dizisi (kabuk yazar; kare üstüne ayrıca y.metin koyma).
   k: {x, y, w, h, guvenli: {x, y, w, h}, cx, cy, zemin, boy, ilerleme}; çizim kareye kırpılır, k.zemin ayak çizgisi, k.boy sığan kişi boyudur.
-  Kareler birbirinin aynısı olmasın: birinde tam boy (h: k.boy * 0.8), ötekinde yakın plan (h: k.boy * 1.3, y: k.zemin + k.boy * 0.6).
+  Kareler birbirinin aynısı olmasın: birinde tam boy (h: k.boy * 0.95), ötekinde yakın plan (h: k.boy * 1.3, y: k.zemin + k.boy * 0.6).
 y.etki(tur, kisi ya da x, y, {boy, yon, t}): ter, hiz, toz, unlem. Karede en çok 2.
 y.kamera({yakin: 1..3, x, y, kayX, kayY}): yalnız c.save() ile c.restore() arasında.
+Birkaç şekilden kurduğun eşyayı (koltuk, tabela, makine) tek parça tut: (y.grup || function(f){ f(); })(function(){ … }); kabuk parçalarını ayırmaz ya da kırpmaz. Yazıyı şekle değdirme.
 
 VERİ GÖSTERGELERİ: ilk argüman y.veri.pro.veriler içindeki bir kaydın id değeridir (sayı değil); değer, birim, etiket ve kaynak satırını kabuk kayıttan yazar.
 y.veri.pro.veriler yoksa ya da boşsa bunları hiç çağırma. Kutu {x, y, w, h} verilir; ilerleme verilmezse kendi girer (bas, sure saniye).
@@ -177,4 +183,4 @@ y.kaynak(id, {x, y, w})   kaynak satırının yerini seçer (çağrılmazsa kabu
   Kişi, ikon ve süs şekli bu kutuya girmez. Rakamı ayrıca y.metin ile yazma. Kayıtlar uymazsa (birim ya da dönem farklı) kabuk tek büyük sayı çizer.
 
 Örnek (veri): y.metin(c, m[0], {x: g.x + g.w / 2, y: g.y + 60 * u, boyut: 84 * u, agirlik: 900, maxGenislik: g.w}); y.buyukSayi('v1', {x: g.x, y: g.y + 200 * u, w: g.w, h: 520 * u}); y.karakter('deniz', {x: g.x + g.w * 0.5, y: g.y + g.h, h: 480 * u, poz: 'isaret', aci: 60, ifade: 'mutlu'});
-Örnek (iki kare): y.kareler(2, {baslik: [m[0], m[1]], oran: [1, 1.5], sira: [0, 0.9]}, function(k, i){ var a = y.karakter('deniz', {x: k.cx - k.guvenli.w * 0.15, y: k.zemin + (i ? k.boy * 0.5 : 0), h: k.boy * (i ? 1.2 : 0.8), poz: i ? 'omuzsilk' : 'seviniyor', ifade: i ? 'saskin' : 'gulen', abarti: 0.6}); if (a) y.balon(m[i + 2], a, {tur: i ? 'bagirma' : 'konusma', bas: i ? 1.3 : 0.4}); });`;
+Örnek (iki kare): y.kareler(2, {baslik: [m[0], m[1]], oran: [1, 1.2], sira: [0, 0.15]}, function(k, i){ var a = y.karakter('deniz', {x: k.cx - k.guvenli.w * 0.15, y: k.zemin + k.boy * (i ? 0.6 : 0.1), h: k.boy * (i ? 1.3 : 0.95), poz: i ? 'omuzsilk' : 'seviniyor', ifade: i ? 'saskin' : 'gulen', abarti: 0.6}); if (a) y.balon(m[i + 2], a, {tur: i ? 'bagirma' : 'konusma', bas: i ? 0.9 : 0.3}); });`;

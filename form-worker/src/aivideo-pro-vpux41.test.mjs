@@ -396,7 +396,7 @@ test("vpux41 rakam: an saatleri (06:45) ve an sayısı yapısal; saatli başlık
 
 // ---------------------------------------------------------------- sahne yazarı avps4 ----------------------------------------------------------------
 test("vpux41 sahne avps4 (vpux43: avps5): göreli ölçü, kod bütçesi satırı yalnız konuda (n=8 → 4608, n=24 → 1194), J–M yalnız konu, kadro ve yerleşim, an düzeni; açı veride değil ≤ 16 KB", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps8", "vpux43: anlatı primitifleri + öneri satırları; vpux45: hap zaman çizgisinin yuvasında, N kapanış, O kontrast");
+  assert.equal(PRO_SAHNE_SURUM, "avps9", "vpux43: anlatı primitifleri + öneri satırları; vpux45: hap zaman çizgisinin yuvasında, N kapanış, O kontrast");
   for (const k of ["Bütün ölçüler göreli: var u = y.w / 1080", "sabit piksel yazma", "Kullanıcı mesajında kod bütçesi varsa", "yoksa KURALLAR 8 (en çok 12 KB, hedef 10 KB)", "İKON ADLARI",
     "J–M yalnız y.veri.pro.bicim \"konu\" iken geçerlidir", "elle yol çizerek insan, ekran, masa yapma", "y.pro.karakter(c, k.kim, x, y, boy, {renk: k.renk",
     "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "y.veri.pro.yerlesim verildiyse uygula", "gorsel_ust", "gorsel_alt", "yakin_plan",

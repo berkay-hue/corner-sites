@@ -45,12 +45,12 @@ const pv = (p, id) => proSahneVeri(p, id).veri;
 const user = (p, id) => sahneIstem(p, id, pv(p, id)).user;
 
 test("vpux43 avps5: A/K/M anlatı primitiflerini anar (saat hapı, ortam ilk çizim, zaman çizgisi; elle saat/masa/ekran yok); PRO_DOC kp1 v3 belgesi; vpux41 maddeleri kalır", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps8", "vpux45: M hapı zaman çizgisinin yuvasına çizdirir");
+  assert.equal(PRO_SAHNE_SURUM, "avps9", "vpux45: M hapı zaman çizgisinin yuvasına çizdirir");
   for (const k of ["saat (analog, dijital, hap), zaman çizgisi ve mekân (ortam: masa, ofis, ev, kafe, sahne, sehir)", "y.pro.ortam ile ilk çizim", "kullanıcı mesajında önerilen ortam varsa o",
     "Kullanıcı mesajında önerilen ikonlar varsa nesneleri o adlarla çiz", "y.pro.saat(c, ust, x, y, boy, {tur: 'hap', onceki: y.veri.pro.onceki_saat", "y.veri.pro.isik verildiyse {isik}",
     "y.pro.zamanCizgisi(c, duraklar, y.veri.pro.durak", "ortamın ust bandında", "baslik ve alt ortamın bos alanında", "Saati, masayı, ekranı elle çizme.", "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "rol \"ust\" metni üstte küçük hap",
     "zemin paleti aynı kalır"]) assert.ok(PRO_SAHNE_EK.includes(k), k);
-  assert.equal(PRO_KABUK_V, "5", "vpux45: v4 (v3 primitifleri aynen)");
+  assert.equal(PRO_KABUK_V, "6", "vpux45: v4 (v3 primitifleri aynen)");
   assert.deepEqual([...PRO_ORTAM], ["masa", "ofis", "ev", "kafe", "sahne", "sehir"]);
   for (const a of ["saat", "zamanCizgisi", "ortam"]) { assert.ok(PRO_AD.includes(a), a); assert.ok(PRO_DOC.includes("y.pro." + a + "("), "PRO_DOC y.pro." + a); }
   assert.ok(PRO_DOC.length <= 9000, "PRO_DOC ≤ 9000 karakter: " + PRO_DOC.length);

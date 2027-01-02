@@ -28,8 +28,8 @@ const yamaIstem = o => JSON.stringify(o.body.messages[0].content);
 
 // ============================================================ istemler ============================================================
 test("avps6: M kuralı hapı zaman çizgisinin kendi yuvasına çizdirir (alan yok, elle konum yok); N kapanış hiyerarşisi; O okunur kontrast; PRO_DOC örneği o.saat ile, kabuk v4", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps8");
-  assert.equal(PRO_KABUK_V, "5");
+  assert.equal(PRO_SAHNE_SURUM, "avps9");
+  assert.equal(PRO_KABUK_V, "6");
   for (const k of ["{t: t, saat: ust, onceki: y.veri.pro.onceki_saat, akis: …}", "hapı kendi yuvasına çizer (alan verme; hapı ayrıca y.pro.saat ile çizme, konumunu elle hesaplama; ikisi üst üste binmez)",
     "duraklar yoksa hap y.pro.saat(c, ust, x, y, boy, {tur: 'hap'", "zaman çizgisinin döndürdüğü alt sınırın altında",
     "N. duzen \"kapanis\": rol \"cta\" sahnenin en baskın yazısıdır (en büyük ve en kalın, 72–96 * u, ağırlık 800",

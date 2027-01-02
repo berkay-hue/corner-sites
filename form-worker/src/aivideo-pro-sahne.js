@@ -33,7 +33,8 @@ import { GORSEL_KOD } from "./aivideo-gorsel-dil.js";
 // kapakta soluk pembe alt yazı): M kuralı hapı zaman çizgisinin kendi yuvasına çizdirir (o.saat; konum elle hesaplanmaz); N kapanış hiyerarşisi
 // (cta en baskın yazı, not ondan açıkça küçük); O okunur kontrast (küçük yazı 4,5:1, büyük 3:1; yazı globalAlpha ile soldurulmaz). kp1 bunları
 // ölçer (kontrastDusuk, ustCakisma, ctaKucuk) ve ihlal kalite kapısında sahneyi yeniden yazdırır (aivideo-pro-kapi.js).
-export const PRO_SAHNE_SURUM = "avps8";
+// avps9 (video3 kp6, kp1?v=6): yan kişiler ana karakterden ayrı giyinir (T), kişinin arkası düz duvar kalmaz (U); belge pro4 (tabure, dengeli iki kare).
+export const PRO_SAHNE_SURUM = "avps9";
 export const SAHNE_MAX_TOKENS = 8000;   // plan §2.1 e
 export const SAHNE_DENEME_MAX = 3;      // 1 yazım + en çok 2 yeniden yazım; sonra kütüphane sahnesi (yedek)
 export { SAHNE_KOD_SEMA };
@@ -177,7 +178,8 @@ P. Sahnede insan gerekiyorsa tam gövdeli y.karakter çiz: duruş ve yüz olayı
 Q. Karşıtlık (beklenti/gerçek, önce/sonra, yanlış/doğru) iki kareyle en güçlü anlatılır: y.kareler, aynı kişi, birbirinden açıkça farklı duruş ve ifade; kare başlıkları ve balonlar y.veri metinleridir. Her sahneyi karelere bölme: karşıtlık ya da sıralı olay yoksa tek büyük görüntü.
 R. Mizah işin kendisinden gelir (plan ile sonuç arasındaki fark); kişi, meslek, görünüş ya da kimlik küçük düşürülmez.
 S. Sayı ana fikirse büyük göster: y.veri.pro.veriler varsa veri göstergeleriyle (yüzde → y.yuzluk ya da y.halka, kıyas → y.yaris ya da y.olcek, zaman → y.seri, tek değer → y.buyukSayi); bir sahnede tek gösterge. veriler yoksa sayıyı y.veri metninden yaz, ölçek ya da grafik uydurma.
-T. Kişiler arası en az 0.2 * tuval genişliği; kalabalıkta isaret pozu kullanma; balon yazıların ve yüzlerin üstüne gelmez.`;
+T. Kişiler arası en az 0.2 * tuval genişliği; kalabalıkta isaret pozu kullanma; balon yazıların ve yüzlerin üstüne gelmez. Yan kişilerin giysi ve renk değeri ana karakterinkinden farklı olsun.
+U. Kişinin arkası düz duvar kalmasın: olayın geçtiği yeri en az iki büyük eşyayla göster (pencere, raf, tezgâh, kapı); eşya yazının ve balonun arkasına girmez.`;
 
 const ustAl = x => kes(dizi(x?.metinler).find(m => m && m.rol === "ust" && typeof m.metin === "string")?.metin, 24).trim();
 
@@ -199,7 +201,8 @@ export function veriKayitlari(liste) {
 }
 // v4 alanları ve kırpma sırası değişmeden önce kurulur; ekler kalan paya sığdığı kadar girer (sığmayan veri kaydı sondan düşer)
 // video3 F3: dil ve kart kırpmadan önce yazılır (v5Kimlik), yoksa sınırdaki sahnenin verisi sonradan payı aşardı
-function v5Kimlik(proje, pro) {
+function v5Kimlik(proje, pro, no) {
+  if (no >= 6) pro.kabuk = 6;   // video3 kp6: kp1 v6 hazırlığı (sabit balon ve kaynak yeri, boş kare atlama) yalnız bu işaretle açılır; v5 işinin verisi aynı kalır
   pro.dil = proje.dil === "en" ? "en" : "tr";
   if (GORSEL_KOD.has(proje.kart)) pro.kart = proje.kart;
 }
@@ -212,8 +215,9 @@ function v5Alanlari(proje, veri) {
   if (!pro.veriler.length) delete pro.veriler;
 }
 
-// → { id, sure (sn), veri } ya da null (sahne yok). yeni (video3 F2): işin kabuğu kp1?v=5 ya da üstü; değilse veri bayt bayt eskisi
-export function proSahneVeri(proje, sahneId, yeni = false) {
+// → { id, sure (sn), veri } ya da null (sahne yok). yeni (video3 F2): işin kabuk sürümü (sayı; true = 5). 5 ve üstünde v5 alanları, 6 ve üstünde ayrıca pro.kabuk; değilse veri bayt bayt eskisi
+export function proSahneVeri(proje, sahneId, kabukS = 0) {
+  const no = kabukS === true ? 5 : Number(kabukS) || 0, yeni = no >= 5;
   const L = dizi(proje?.sahneler);
   const i = L.findIndex(s => s && s.id === sahneId);
   if (i < 0) return null;
@@ -269,7 +273,7 @@ export function proSahneVeri(proje, sahneId, yeni = false) {
     etiketler: secenekler.slice(0, 8).map(x => kes(x.etiket, METIN_MAX)),
     pro,
   };
-  if (yeni) v5Kimlik(proje, pro);
+  if (yeni) v5Kimlik(proje, pro, no);
   // güvenlik payı: proDenetle proje boyunu zaten ≤16 KB tutar; yine de aşarsa önce karakter, sonra seçenek ayrıntısı düşer
   if (utf8(JSON.stringify(veri)) > VERI_MAX - 1024) pro.karakterler = [];
   if (utf8(JSON.stringify(veri)) > VERI_MAX - 1024) pro.secenekler = [];
