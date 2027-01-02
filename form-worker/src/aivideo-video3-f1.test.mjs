@@ -10,7 +10,7 @@ import { otoIsaret } from "./aivideo-pro-oto.js";
 const SITE = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const require = createRequire(import.meta.url);
 const yol = (p) => new URL("assets/" + p, SITE).pathname;
-const A = require(yol("aivideo-pro-arayuz.js")), P = require(yol("aivideo-pro.js")), AR = require(yol("aivideo-arayuz.js")), S = require(yol("aivideo-pro-surucu.js"));
+const A = require(yol("aivideo-pro-arayuz.js")), P = require(yol("aivideo-pro.js")), AR = require(yol("aivideo-arayuz.js")), S = require(yol("aivideo-pro-surucu.js")), SE = require(yol("aivideo-sema.js"));
 
 const DIL = ["tr", "en"];
 const OYUN = ["ikili_sec", "ilk_ne_gordun", "burc_izgara", "test"];
@@ -40,7 +40,7 @@ test("Viral Pro çipleri: her örnek istem TR ve EN'de istemcide ve sunucuda bek
 test("AI Video örnekleri: kısa etiket görünür, istemin kendisi değil; istem ≤300; yapılar beklenen (önce/sonra, serbest tanıtım, karşılaştırma)", () => {
   const BEK = ["once_sonra", null, "karsilastirma"];
   assert.equal(AR.ORNEKLER.length, 3);
-  assert.deepEqual(AR.ORNEKLER.map((o) => [o[3], o[4]]), [["Önce ve sonra", "Before and after"], ["Ürün 30 saniyede", "Product in 30 seconds"], ["Karşılaştırma", "Side by side"]]);
+  assert.deepEqual(AR.ORNEKLER.map((o) => [o[3], o[4]]), [["Önce ve sonra", "Before and after"], ["İşini 30 saniyede anlat", "Your business in 30 sec"], ["Karşılaştırma", "Side by side"]]);
   AR.ORNEKLER.forEach((o, i) => {
     for (const [istem, etiket] of [[o[1], o[3]], [o[2], o[4]]]) {
       assert.ok(istem.length >= 60 && istem.length <= 300, etiket + " " + istem.length);
@@ -49,12 +49,30 @@ test("AI Video örnekleri: kısa etiket görünür, istemin kendisi değil; iste
       assert.deepEqual([...otoIsaret(istem).guclu], [], etiket);
     }
   });
+  /* kartın ikinci satırı: dolu, kısa, istemin ve etiketin kopyası değil; Viral Pro sekmesiyle aynı istem iki yerde durmaz */
+  for (const o of AR.ORNEKLER) for (const [oz, istem, etiket] of [[o[5], o[1], o[3]], [o[6], o[2], o[4]]]) {
+    assert.ok(oz && oz.length <= 45 && oz !== istem && oz !== etiket, oz);
+  }
+  for (const [dil, i] of [["tr", 1], ["en", 2]]) {
+    const vp = new Set(A.ORNEK_SIRA.map((o) => A.METIN[dil]["ornek_" + o.id]));
+    for (const o of AR.ORNEKLER) assert.ok(!vp.has(o[i]), o[i]);
+  }
+});
+
+test("örnek önizleme: bir işletmenin önce/sonra filmi; gerçek şema uyarısız kurar, oyun sözü ve rakam iddiası yok (TR/EN)", () => {
+  for (const dil of DIL) {
+    const d = AR.ORNEK_FILM[dil], r = SE.sablonUret("once-sonra", d, { dil, sure: 30 });
+    assert.equal(r.ok, true, dil); assert.ok(!(r.uyarilar || []).length, dil);
+    const metin = JSON.stringify(r.film);
+    for (const x of Object.values(d)) { assert.ok(metin.includes(x), x); assert.ok(!OYUN_SOZ.test(x) && !IDDIA.test(x) && !x.includes("'"), x); }
+  }
+  assert.ok(readFileSync(yol("aivideo-arayuz.js"), "utf8").includes("S.sablonUret('once-sonra', EN ? ORNEK_FILM.en : ORNEK_FILM.tr"));
 });
 
 test("ilk ekran: çiplerde, örnek istemlerde ve varsayılan örnekte oyun adı yok; kaynaksız rakam iddiası yok; düz kesme yok (TR/EN)", () => {
   for (const dil of DIL) {
     const M = A.METIN[dil], gorunen = [M.ornek_konu, ...A.ORNEK_SIRA.flatMap((o) => [M["cip_" + o.id], M["ornek_" + o.id]]),
-      ...AR.ORNEKLER.flatMap((o) => (dil === "en" ? [o[2], o[4]] : [o[1], o[3]]))];
+      ...AR.ORNEKLER.flatMap((o) => (dil === "en" ? [o[2], o[4], o[6]] : [o[1], o[3], o[5]]))];
     for (const x of gorunen) {
       assert.ok(x && !OYUN_SOZ.test(x), dil + ": " + x);
       assert.ok(!IDDIA.test(x), "iddia " + dil + ": " + x);
@@ -101,7 +119,12 @@ test("burç ilerleme cümlesi yalnız burç biçiminde; konu, yazışma ve biçi
       for (const yapi of [undefined, ...Object.values(YAPI)])
         for (const adim of ["sahne", "elestiri", "tur", "yonetmen"]) {
           const l = S.mesajListe(adim, b, en, yapi);
-          if (l) assert.ok(!/burç|12 signs|zodiac/i.test(l.join(" ")), [adim, b, yapi, en].join(" "));
+          const ad = [adim, b, yapi, en].join(" ");
+          if (b === "konu" || b === "sohbet") {
+            if (adim === "sahne") assert.ok(Array.isArray(l) && l.length, ad + " cümlesi var");
+            if (l) assert.ok(!OYUN_SOZ.test(l.join(" ")), ad);
+          }
+          if (l) assert.ok(!/burç|12 signs|zodiac/i.test(l.join(" ")), ad);
         }
   }
 });
@@ -117,7 +140,7 @@ test("önceki sürümün örnek metinleri tanınır: alanda kalan eski örnek ku
 test("sayfalar: yeni sürümler iki dilde yükleniyor; kapı arayüzü p80 ile çağırır", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = readFileSync(new URL(p, SITE), "utf8");
-    for (const s of ['/assets/aivideo-arayuz.js?v=f31"', '/assets/aivideo-vp-kapi.js?v=p105"']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['/assets/aivideo.js?v=f103"', '/assets/aivideo.css?v=f74"', '/assets/aivideo-arayuz.js?v=f31"', '/assets/aivideo-vp-kapi.js?v=p105"']) assert.ok(h.includes(s), p + " " + s);
   }
   assert.ok(readFileSync(yol("aivideo-vp-kapi.js"), "utf8").includes("VA = 'p80'"));
 });

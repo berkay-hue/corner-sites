@@ -298,7 +298,9 @@
 .av-ornek{display:flex;align-items:center;gap:var(--s2b);width:100%;min-width:0;min-height:var(--dokunma);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--ink);font:var(--t-13);text-align:start;cursor:pointer;transition:border-color var(--sure-hizli) var(--egri),background-color var(--sure-hizli) var(--egri)}
 .av-ornek::after{content:"→";content:"→"/"";flex:none;margin-inline-start:auto;color:var(--ink3)}
 .av-ornek-ikon{color:var(--av-isaret)}
-.av-ornek-yazi{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.av-ornek-yazi{display:grid;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.av-ornek-ad{font-weight:var(--w-600)}
+.av-ornek-ozet{color:var(--ink2);font:var(--t-12)}
 .av-ornek:focus-visible{outline:var(--odak-kalin) solid var(--focus);outline-offset:var(--odak-aralik)}
 @media (hover:hover) and (pointer:fine){.av-ornek:not(:disabled):hover{border-color:var(--av-isaret);background:var(--av-zemin-soft)}}
 .av-ornek-onizleme{display:grid;gap:var(--s2);width:100%;min-width:0;margin:0}

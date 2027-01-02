@@ -78,7 +78,7 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
   for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
-    const i = h.indexOf('<script src="/assets/aivideo.js?v=f102" defer></script>');
+    const i = h.indexOf('<script src="/assets/aivideo.js?v=f103" defer></script>');
     const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p105" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
@@ -4077,7 +4077,8 @@ test("vpux29 N4.2 + inceleme 1/7: 'Aynı istemle başka biçim' — form istemi 
   assert.equal(D.baslat.at(-1).bicim, "konu", "istek önceki biçim ya da 'oto' değil (vpux31a: ilk seçilebilir Konu odaklı)");
   assert.equal(D.baslat.at(-1).istem, "Kahve mi çay mı, iki seçenekli");
   const A_ = oku("assets/aivideo-pro-arayuz.js");
-  assert.ok(A_.includes("cipSecti && bSec === cipSecti && secilebilir(OTO) ? OTO : ''"), "çip pasif kipte Otomatik'e döndürmez");
+  const dol = A_.slice(A_.indexOf("const doldur = o =>"), A_.indexOf("(cipler.length ? cipler"));
+  assert.ok(dol.length > 50 && !/bicimSecildi|radyolar|OTO/.test(dol) && !A_.includes("cipSecti"), "çip biçime hiç dokunmaz (video3 F1): Otomatik'e de döndürmez");
 });
 
 test("vpux29 Diğer › Kapak görselini indir: paylaşım kartıyla aynı 1080×1920 JPEG, '-viral-pro-kapak.jpg', durum satırı; kapak çıkmazsa tek cümle (TR/EN)", async () => {

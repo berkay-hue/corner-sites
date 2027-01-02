@@ -1202,21 +1202,11 @@
       cs.setAttribute('role', 'group'); cs.setAttribute('aria-label', M.ornekGrup);
       const cipGoster = () => { cs.hidden = !!ta.value.trim() && !ornekMi(ta.value); };
       let niyetYaz = () => '';   // aşağıda biçim satırı kurulunca gerçek süzgece bağlanır (çip ve biçim değişikliği hemen çalıştırır)
-      /* inceleme 3 (vpux27): deneme aşamasındaki biçimin çipi o biçimi de seçer — Otomatik deneme biçimlerini seçmez (§4-K13), Otomatik'te
-         kalsa kendi örneğimiz hemen "geç" kutusu alır ve hazır bir biçimle üretilirdi. Hazır biçimin çipi biçime dokunmaz; yalnız bir önceki
-         çipin seçtiği biçim (kişi elle değiştirmediyse) Otomatik'e döner. Biçim değişikliği örnekle aynı duyuruda söylenir. */
-      let cipSecti = '';
+      /* örnek çipi biçime dokunmaz: yalnız metni yazar, yapı istemden anlaşılır (video3 F1; satırdaki altı örneğin biçimi de hazır) */
       const doldur = o => {
         const b = o.bicim;
         ta.value = M['ornek_' + o.id] || ornek(b); say(); cipGoster();
         ah.hidden = true; ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
-        const hedef = bicimVar && bicimler.indexOf(b) >= 0 && betaMi(b, B, P) && secilebilir(b) ? b : cipSecti && bSec === cipSecti && secilebilir(OTO) ? OTO : '';
-        if (hedef && hedef !== bSec) {
-          radyolar.forEach(i => { i.checked = i.value === hedef; });
-          cipSecti = hedef === OTO ? '' : hedef;
-          bicimSecildi(hedef, [M.ornekYazildi, f(M.bicimGecti, { b: bAd(hedef) })]);
-          return;
-        }
         const n = niyetYaz();
         duyur(M.ornekYazildi + (n ? ' ' + n : ''));   // tek duyuru: örnek + (varsa) öneri kutusu
       };
@@ -1308,7 +1298,7 @@
           i.setAttribute('aria-disabled', 'true'); ky.textContent = b === OTO ? M.otoPasif : M.oncekiBicim; k.setAttribute('data-pasif', '');
           i.addEventListener('click', e => { if (e && typeof e.preventDefault === 'function') e.preventDefault(); });
         }
-        i.addEventListener('change', () => { if (i.checked && !pasif) { cipSecti = ''; bicimSecildi(b); } });
+        i.addEventListener('change', () => { if (i.checked && !pasif) bicimSecildi(b); });
         k.appendChild(i); k.appendChild(ka); k.appendChild(ky); if (ks.textContent) k.appendChild(ks);
         kap.appendChild(k); radyolar.push(i);
       };
@@ -1450,7 +1440,6 @@
          (basılan düğme kutuyla birlikte kalkar) */
       function bicimeGec(b) {
         radyolar.forEach(i => { i.checked = i.value === b; });
-        cipSecti = '';
         bicimSecildi(b, [f(M.bicimGecti, { b: bAd(b) })]);
         try { bsm.focus(); } catch (e) { /* yok */ }
       }
