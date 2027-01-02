@@ -35,13 +35,20 @@ export const YAPI_ISARET = Object.freeze([
   // video3 F3: beklenti/gerçek, karşılaştırmadan ("expectation vs reality" içinde vs var) ve gün akışından önce. "Beklentileri aşan …", "gerçekçi",
   // "gerçek zamanlı" işaret değil; karikatür tek başına yapı değildir (karikaturIstek), beklenti ile birlikte bu yapıdır.
   satir("beklenti_gercek", [
-    "\\bbeklenti\\w* ?(?:ve|ile|vs\\.?|/|-|,|:)? ?(?:\\w+ ){0,2}gerce(?:k|kler|kleri|klik|kligi|kte|gi|gini)\\b(?! (?:zaman|hayat|kisi|musteri|veri))",
-    "\\bgerce(?:k|kler|klik) ?(?:ve|ile|vs\\.?|/) ?beklenti\\w*", "\\bbeklentide\\b[^]{0,160}?\\bgercekte\\b", "\\bbeklenti ?:[^]{0,160}?\\bgercek ?:",
-    "\\bne (?:bekl|um)\\w+[^.!?]{0,30}\\bne (?:bul|al|gor|gel|cik|yas)\\w+", "\\bhayal (?:edilen|ettig\\w*)\\b[^.!?]{0,30}\\b(?:gelen|gercek|gercegi|cikan|aldig\\w*)\\b",
-    "\\bsiparis (?:edilen|ettig\\w*)\\b[^.!?]{0,30}\\bgelen\\b", "\\bexpect(?:ations?|ed|ing)? ?(?:vs\\.?|versus|and|or|/|meets?|-) ?(?:the )?(?:reality|actual)\\b",
-    "\\bexpect(?:ations?|ed) ?:[^]{0,160}?\\breality ?:", "\\binstagram (?:vs\\.?|versus) reality\\b",
-    "\\bwhat (?:\\w+ ){1,3}expect\\w*[^.!?]{0,30}\\bwhat (?:\\w+ ){1,3}(?:get|gets|got|receive|receives|find|finds)\\b",
-    "\\b(?:karikatur|cartoon)[^.!?]{0,60}\\bbeklen(?:ti|en)\\w*\\b(?! (?:as|yonet))", "\\bbeklen(?:ti|en)\\w*\\b(?! (?:as|yonet))[^.!?]{0,60}\\bkarikatur",
+    "\\bbekle?nti\\w{0,12} ?(?:ve|ile|vs\\.?|/|-|,|:)? ?(?:\\w{1,20} ){0,2}gerce(?:k|kler|kleri|klik|kligi|kte|gi|gini|gimiz)\\b(?! (?:zaman|hayat\\w|kisi|musteri|veri|bir\\b|getiri|teslim|piyasa|fiyat|maliyet|ihtiyac|neden|vaka|hikaye))",
+    "\\bgerce(?:k|kler|klik) ?(?:ve|ile|vs\\.?|/) ?bekle?nti\\w{0,12}\\b", "\\bbeklentide\\b[^]{0,160}?\\bgercekte\\b", "\\bbeklenti ?:[^]{0,160}?\\bgercek ?:",
+    "\\bbeklenen ?(?:ve|ile|vs\\.?|/|-) ?(?:gelen|gerceklesen|cikan|bulunan|alinan)\\b(?! (?:rakam|oran|deger|veri))",
+    "\\b(?:bekledig|umdug|hayal ettig|sandig)\\w{0,8}\\b[^.!?]{0,30}?(?: (?:ve|ile|vs\\.?|ama) |/ ?|, ?)[^.!?]{0,30}?\\b(?:aldig|buldug|gordug|yasadig|karsilastig|gercekte|gercegi|gelen)\\w{0,8}\\b",
+    "\\bne (?:bekl(?:iyor|en|er|ed)|um(?:uyor|ar|du))\\w{0,8}[^.!?]{0,30}\\bne (?:bul(?:uyor|du|ur)|al(?:iyor|di|ir)|gor(?:uyor|du|ur)|gel(?:iyor|di|ir)|cik(?:iyor|ti|ar)|yas(?:iyor|adi|ar))\\w{0,6}\\b",
+    "\\bne (?:san|bekli|umu)\\w{1,10}[^.!?]{0,30}[ ,]gercekte\\b", "\\bhayal(?:ler|leri|lerimiz)? ?(?:ve|ile|vs\\.?|/|,|-) ?(?:gercek(?:ler|leri|lik|te)?|hayatlar)\\b(?! (?:ol|bir\\b|zaman|hikaye))",
+    "\\bhayal (?:edilen|ettig\\w{0,6})\\b[^.!?]{0,30}\\b(?:gelen|gercek|gercegi|cikan|aldig\\w{0,6})\\b", "\\bsiparis (?:edilen|ettig\\w{0,6})\\b[^.!?]{0,30}\\bgelen\\b",
+    "\\b(?:aldig\\w{0,5}|reklamda(?:ki)?|fotografta(?:ki)?|internetteki|katalogdaki|kafa\\w{0,6}daki|umdug\\w{0,5}|bekledig\\w{0,5}) (\\w{2,20}) (?:ve|ile|vs\\.?) (?:gelen|gercekteki|gercek|yasadig\\w{0,6}|buldug\\w{0,6}) \\1",
+    "\\b(?:fotografta|reklamda|katalogda|internette|kagitta|kagit uzerinde|gozunde)(?: \\w{1,20}){0,2} (?:ve|ile|vs\\.?) gercekte\\b",
+    "\\bexpect(?:ations?|ed|ing)? ?(?:vs\\.?|versus|and|or|/|meets?|-) ?(?:the )?(?:real{1,2}ity|actual)\\b", "\\breality ?(?:vs\\.?|versus|and|/) ?(?:the )?expectations?\\b",
+    "\\bexpect(?:ations?|ed) ?:[^]{0,160}?\\breality ?:", "\\b(?:instagram|dreams?|fantasy) (?:vs\\.?|versus) reality\\b",
+    "\\bwhat (?:\\w{1,15} ){1,3}(?:expect|order|want)\\w{0,3}\\b[^.!?]{0,30}\\bwhat (?:\\w{1,15} ){1,3}(?:get|gets|got|receive|receives|find|finds)\\b(?! (?:ready|started))",
+    "\\b(?:thinks?|thought|imagined?)\\b[^.!?]{0,40}\\b(?:vs\\.?|versus|and) (?:how|what) [^.!?]{0,20}\\b(?:really|actually)\\b",
+    "\\b(?:kari?katur|cartoon)[^.!?]{0,60}\\bbeklen(?:ti|en|il)\\w{0,12}\\b(?! (?:as|yonet))", "\\bbeklen(?:ti|en|il)\\w{0,12}\\b(?! (?:as|yonet))[^.!?]{0,60}\\bkari?katur",
     "\\bcartoon[^.!?]{0,60}\\bexpectations?\\b", "\\bexpectations?\\b[^.!?]{0,60}\\bcartoon"]),
   satir("gun_akisi", [
     // "Day traderın bir günü", "Bir emlak danışmanının bir günü", "trader'ın günü", "bir günüm"; çıplak "bir gün" değil
@@ -78,7 +85,8 @@ export const YAPI_ISARET = Object.freeze([
 const SAYILI_RE = new RegExp(["\\b\\d{1,2} (?:hata|ipucu|yol|madde|kural|sey|taktik|yontem|aliskanlik|soru|neden|isaret|arac)",
   "\\b\\d{1,2} (?:mistakes|tips|ways|things|rules|habits|reasons|signs|tools|questions)\\b", "\\btop \\d{1,2}\\b",
   "\\b\\d{1,2} adim(?:da)?\\b", "\\b\\d{1,2} steps?\\b"].join("|"));
-const SAYI_EZER = new Set(["gun_akisi", "perde_arkasi"]);
+// video3 F3: beklenti/gerçek de sayıya yenilir ("… arasında düşülen 5 hata" listedir); çizgi/karikatür açıkça istenmişse yapı kalır.
+const SAYI_EZER = new Set(["beklenti_gercek", "gun_akisi", "perde_arkasi"]), CIZIM_RE = /\b(?:kari?katur|cartoon|caricatur|cizgi film|comic)/;
 
 // istem → { yapi, guclu, celiski }. guclu: işareti tutan bütün yapılar (öncelik sırası); celiski: birden çok yapı (bilgi). Hiç fırlatmaz.
 export function yapiIsaret(istem) {
@@ -86,14 +94,18 @@ export function yapiIsaret(istem) {
   const tutan = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
   // video3 F3: "expectation vs reality" içindeki vs ayrı bir karşılaştırma isteği değil; beklenti/gerçek onu kapsar
   const guclu = tutan.includes("beklenti_gercek") ? tutan.filter(y => y !== "karsilastirma") : tutan;
-  const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) ? guclu.find(y => y === "liste" || y === "adim") : null;
+  const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) && !(guclu[0] === "beklenti_gercek" && CIZIM_RE.test(s)) ? guclu.find(y => y === "liste" || y === "adim") : null;
   return { yapi: sayili || guclu[0] || null, guclu, celiski: guclu.length > 1 };
 }
 
 // video3 F3: karikatür isteği yapıdan bağımsız tanınır (görsel dil kartı değişmez; yalnız çizim tonu). Olumsuz istek ("karikatür olmasın", "not a
 // cartoon") kapatır; karikatürün kendisi konuysa (karikatürist, karikatür dergisi, Cartoon Network) istek sayılmaz. true | false | null (söz yok).
-const KARIKATUR_RE = /\b(?:karikatur(?!ist|cu)\w*(?! (?:muze|dergi|yarisma|sergi|kursu|tarih))|cartoon(?!ist|s? network|s? (?:museum|magazine|contest))\w*|caricature\w*|cizgi film (?:gibi|tarzi|olsun|seklinde|havasinda))\b/;
-const KARIKATUR_YOK_RE = /\b(?:karikatur\w*|cizgi film) (?:\w+ ){0,2}(?:olmasin|istemi\w+|yapma\w*|kullanma\w*|degil|olmadan)\b|\b(?:no|not|without|avoid|don't|isn't) (?:\w+ ){0,3}(?:cartoon|caricature)/;
+const KARIKATUR_RE = new RegExp(["\\bkari?katur(?!ist|cu|suz)\\w{0,14}\\b(?! (?:muze|dergi|yarisma|sergi|kurs|tarih|atolye|portre|sanatc|studyo|satan|satiyor|satis|cizen|cizer\\b(?! mi)|ciziyor))",
+  "\\bcartoon(?!ists?\\b)\\w{0,8}\\b(?! (?:network|museum|magazine|contest|studio|artist|shop|store|class))", "\\bcaricature(?!ist)\\w{0,4}\\b(?! (?:artist|studio|shop|class))",
+  "\\bcizgi film(?:le|i? (?:gibi|tarz\\w{0,5}|tadinda|olsun|seklinde|havasinda|stilinde))\\b", "\\bcomic(?: book| strip)?[- ]style\\b"].join("|"));
+// yalnız açık ret: "karikatür olmasın / istemiyorum / yapma"; "karikatür yapmak istiyorum" ve "karikatür çok komik olmasın" ret değildir
+const KARIKATUR_YOK_RE = new RegExp(["\\b(?:kari?katur\\w{0,8}|cizgi film\\w{0,4}) (?:(?:gibi|tarzi|tarzinda|falan|seklinde|videosu|hic|asla|kesinlikle) ){0,2}(?:olmasin|istemiyor(?:um|uz|lar)?|istemem|istemez|yapma(?:yin|yalim)?|kullanma(?:yin|yalim)?|degil|olmadan)\\b",
+  "\\bkari?katursuz\\b", "(?<!why )\\b(?:no|not|without|avoid|don't|isn't) (?!only )(?:\\w{1,12} ){0,3}(?:cartoon|caricature)"].join("|"));
 export function karikaturIstek(istem) {
   const s = otoMetni(istem);
   return KARIKATUR_YOK_RE.test(s) ? false : KARIKATUR_RE.test(s) ? true : null;

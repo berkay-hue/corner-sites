@@ -43,7 +43,6 @@ const ciftKod = p => kod(proDenetle(p, { dil: "tr" })).filter(k => k.startsWith(
 /* ---- yeni yapı denetim listesi ---- */
 test("eşlik: zorunlu tabloların anahtarları PRO_YAPI ile birebir; kısmi tabloların eksikleri açık istisna", () => {
   const hepsi = kume(PRO_YAPI);
-  const K = V.KUTUPHANE || null;
   const zorunlu = { YAPI_KURAL: Object.keys(YAPI_KURAL), YAPI_SATIR: Object.keys(YAPI_SATIR), YAPI_KANCA: Object.keys(YAPI_KANCA), ARASTIR_YAPI_OLGU: Object.keys(ARASTIR_YAPI_OLGU),
     PRO_YAPI_AD, YAPI_SIRA, YAPI_ISARET: YAPI_ISARET.map(x => x.yapi), "istemci YAPI_SIRA": Pro.YAPI_SIRA, "istemci YAPI_ISARET": Pro.YAPI_ISARET.map(x => x.yapi) };
   for (const [ad, l] of Object.entries(zorunlu)) assert.deepEqual(kume(l), hepsi, ad);
@@ -59,7 +58,7 @@ test("eşlik: zorunlu tabloların anahtarları PRO_YAPI ile birebir; kısmi tabl
     assert.match(PRO_SISTEM_BLOK, new RegExp(`\\b${y}\\b`), "istem §1 " + y);
     assert.equal(YAPI_KANCA[y].length, KANCA_HAVUZ, y);
     for (const f of YAPI_KANCA[y]) assert.ok(PRO_KANCA.some(k => k.id === f), `${y} ${f}`);
-    for (const d of ["tr", "en"]) assert.ok(V.METIN[d]["yy_" + y] && V.METIN[d]["yapi_" + y] || V.METIN[d]["yy_" + y], `${d} ${y}`);
+    for (const d of ["tr", "en"]) assert.ok(V.METIN[d]["yy_" + y], `${d} ${y}`);
   }
   assert.ok(JSON.stringify(PRO_SEMA).includes('"beklenti_gercek"'));
 });
@@ -74,6 +73,31 @@ const TABLO = [
   ["Gerçek zamanlı stok takibi", null, false], ["Gerçekçi satış hedefi", null, false], ["Beklentiler ve gerçek zamanlı raporlar", null, false],
   ["Excel mi CRM mi? Karikatür gibi olsun", "karsilastirma", true], ["Day traderın bir günü, karikatür olsun", "gun_akisi", true], ["CRM neden gerekli, karikatür olmasın", null, false],
   ["Karikatürist bulmanın 3 yolu", "liste", false],
+  // inceleme: doğal cümleler, yazım yanlışları ve karşı örnekler
+  ["beklnti ve gerçek, restoran", "beklenti_gercek", false], ["karkatür gibi beklenti gerçek", "beklenti_gercek", true],
+  ["Reklamdaki burger ile gelen burger, komik olsun", "beklenti_gercek", false], ["İnternetten aldığın elbise vs gelen elbise", "beklenti_gercek", false],
+  ["Reklamdaki burger ve gerçekteki burger", "beklenti_gercek", false], ["Müşterinin umduğu ve bulduğu, emlak ofisi", "beklenti_gercek", false],
+  ["Umduğum ve bulduğum tatil", "beklenti_gercek", false], ["Kafamızdaki tatil ile yaşadığımız tatil", "beklenti_gercek", false],
+  ["Spor salonuna yazılınca hayaller ve gerçekler", "beklenti_gercek", false], ["Hayaller / hayatlar: girişimci olmak", "beklenti_gercek", false],
+  ["Girişimci olunca ne sanıyorsun, gerçekte ne oluyor", "beklenti_gercek", false], ["Karikatürle beklenileni yansıt: otel odası fotoğrafta ve gerçekte", "beklenti_gercek", true],
+  ["karikatür ile müşterilerin beklediğini ve sonunda ne aldığını gösteren bir video", "beklenti_gercek", true], ["müşterinin gözünde biz ve gerçekte biz", "beklenti_gercek", false],
+  ["Müşterinin beklentisi ve bizim gerçeğimiz", "beklenti_gercek", false], ["Online alışverişte beklenen ve gelen", "beklenti_gercek", false],
+  ["Beklenti ve gerçek hayat: ofiste ilk gün", "beklenti_gercek", false], ["Beklenen ile gerçekleşen arasındaki fark", "beklenti_gercek", false],
+  ["Expectation versus reallity: hiring your first employee", "beklenti_gercek", false], ["Reality vs expectation for home renovation", "beklenti_gercek", false],
+  ["What you order vs what you get, online furniture", "beklenti_gercek", false], ["What you ordered vs what you got", "beklenti_gercek", false],
+  ["What customers want vs what they get", "beklenti_gercek", false], ["Dream vs reality", "beklenti_gercek", false],
+  ["Funny cartoon: how customers think delivery works vs how it really works", "beklenti_gercek", true], ["Çizgi film tadında beklenti ve gerçek", "beklenti_gercek", true],
+  ["comic style expectation vs reality of online shopping", "beklenti_gercek", true], ["karikatürsüz beklenti gerçek", "beklenti_gercek", false],
+  ["Karikatür olsun: müşteride beklenti ve gerçek, 3 hata", "beklenti_gercek", true], ["Müşterilerin beklenti ve gerçek arasında düştüğü 5 hata", "liste", false],
+  ["Beklenti ve gerçekler hakkında 5 madde", "liste", false], ["Yatırımcı beklentisi ve gerçek getiri: 3 kural", "liste", false],
+  ["Beklenti yönetiminde gerçek bir vaka hikayesi", "hikaye", false], ["CRM'den ne beklemeli, ne almalı", null, false],
+  ["Yatırımcılar ne bekliyor, piyasa ne gelişmeler yaşıyor", null, false], ["What do customers expect from a dentist and what should they get ready", null, false],
+  ["Gayrimenkulde kira beklentisi ile gerçek piyasa fiyatı nasıl belirlenir", null, false], ["Enflasyon beklentisi ve gerçekleşen rakamlar", null, false],
+  ["Müşteri ne bekliyor, biz ne yapmalıyız?", null, false], ["Kargoda beklenen gecikmeler ve gerçek nedenleri", null, false],
+  ["Siz ne bekliyorsunuz? Hangi tatilcisin testi", null, false], ["Karikatür yapmak istiyorum, kahve dükkânı için", null, true], ["Karikatür kullanmak istiyorum", null, true],
+  ["Karikatür çok komik olmasın", null, true], ["Karikatür istemiyoruz, sade olsun", null, false], ["Lütfen karikatür yapma", null, false],
+  ["Karikatür atölyemizin tanıtımı", null, false], ["Karikatürleri satan dükkânımız", null, false], ["Karikatür portre siparişi alıyoruz", null, false],
+  ["Karikatür çizen sanatçı için atölye tanıtımı", null, false], ["We run a cartoon studio, show our services", null, false], ["Why not make it a cartoon", null, true],
 ];
 test("§2 cümleleri ve karşı örnekler: sunucu ile istemci aynı yapıyı görür; karikatür yapıdan bağımsız", () => {
   for (const [s, y, k] of TABLO) {
@@ -191,7 +215,8 @@ test("çip: yeni sunucu Beklenti ve gerçek'i gösterir; eski sunucuda (yapi bil
 /* ---- CPU ---- */
 test("yapiIsaret + karikaturIstek: 2000 kod noktalı kötü istemlerde ortanca ≤ 1 ms, p99 ≤ 8 ms", async () => {
   const d = s => s.repeat(Math.ceil(2000 / s.length)).slice(0, 2000);
-  const kotu = ["beklenti ", "beklenti ve ", "ne bekliyor ", "ne bekliyor ne ", "karikatür ", "cartoon ", "expect ", "what the client expect ", "beklenti: ", "beklentide ", "hayal edilen ", "sipariş edilen ", "expectation: ", "karikatür bir ", "not a "].map(d);
+  const kotu = ["beklenti ", "beklenti ve ", "ne bekliyor ", "ne bekliyor ne ", "karikatür ", "cartoon ", "expect ", "what the client expect ", "beklenti: ", "beklentide ", "hayal edilen ", "sipariş edilen ", "expectation: ", "karikatür bir ", "not a ", "bekledigi ve ", "aldigin urun ve ", "what you order ", "hayaller ve ", "think vs how "].map(d)
+    .concat(["beklenti", "karikatür", "hayal", "expect", "cartoon"].flatMap(k => [k + "i".repeat(1990), k + "\uFB03".repeat(1990)])); // boşluksuz uzun kuyruk: niceleyiciler sınırlı
   let i = 0;
   const { medyan, p99 } = await butceOlc(() => { const s = kotu[i++ % kotu.length]; yapiIsaret(s); karikaturIstek(s); }, { isinma: 60, ornek: 400, kosul: s => s.medyan <= 1 && s.p99 <= 8 });
   assert.ok(medyan <= 1, "ortanca " + medyan); assert.ok(p99 <= 8, "p99 " + p99);
