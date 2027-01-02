@@ -2098,7 +2098,7 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v5 */')).length, 13, 'on üç işaretli v5 satırı');
   s = s.split('\n').filter((l) => !l.includes('/* kp1-v5 */')).join('\n');
   // video3 kp6 (kp1?v=6): aynı kalıp, tam satır ekler
-  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v6 */')).length, 8, 'sekiz işaretli v6 satırı');
+  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v6 */')).length, 9, 'dokuz işaretli v6 satırı');
   s = s.split('\n').filter((l) => !l.includes('/* kp1-v6 */')).join('\n');
   s = s.split(', pro: PRO\n').join('\n');
   // vpux45 (kp1?v=4): ölçüm eklerinin k5 koduna çağrı satırları (yalnız tam satır, işaretli)
@@ -3177,4 +3177,25 @@ test('kp1 v6: büyük tutar milyon ekiyle okunur, tamama varmayan ilerleme veriy
   assert.ok(Math.abs(await cubuk('0.25') - await cubuk('1')) < 1, 'yarım çubuk');
   const [s] = await k6Ciz('y.seri(["a", "b", "c"], { x: 80, y: 300, w: 900, h: 700 });', { t: [3.9], veri: veri6(['Mart 2026', 'Ocak 2026', 'Şubat 2026'].map((d, i) => ['abc'[i], 10 + i * 20, 'adet', d, { etiket: 'Sipariş' }])) });
   assert.ok(yer7(s, /^Ocak/)[0] < yer7(s, /^Mart/)[0]);
+});
+
+test('kp1 v6: kişinin kolu veri yazısının kutusunda kesilmez; sahnenin kendi çizgisi kesilmeye devam eder', async () => {
+  const yaz = 'y.buyukSayi("s", { x: 80, y: 700, w: 900, h: 500 });', veri = veri6([['s', 68]]), al = { t: [3.9], veri };
+  const kisi = 'y.karakter("ayse", { x: 540, y: 1560, h: 1000 });', cizgi = 'c.strokeStyle = y.palet.vurgu; c.lineWidth = 20; c.beginPath(); c.moveTo(100, 600); c.lineTo(980, 1300); c.stroke();';
+  const [a] = await k6Ciz(kisi + yaz, al), [b] = await k6Ciz(cizgi + yaz, al), [c] = await k6Ciz(kisi + yaz, { t: [3.9], veri: v5veriKp1([['s', 68]]) });
+  assert.equal(eoKlip(a), 0, 'kişi kesilmez'); assert.ok(eoKlip(b) > 0, 'çizgi yazının altında kesilir (çözücü çalışıyor)'); assert.ok(eoKlip(c) > 0, 'işaretsiz sahnede eski davranış');
+});
+
+test('kp1 v6: karşılaştırmanın ilk karesi t=0 anında dolu, işaretsiz sahnede girişle gelir', async () => {
+  const g = 'y.kareler(2, { baslik: ["Beklenti", "Gerçek"], sira: [0, 0.15] }, function (k, i) { c.fillStyle = y.palet.vurgu; c.fillRect(k.cx, k.guvenli.y + 200, 77, 50); });';
+  const n = async (veri) => { const [o] = await k6Ciz(g, { veri, t: [0] }); return o.filter((u) => u[0] === 'fillRect' && u[3] === 77).length; };
+  assert.equal(await n(veri6([])), 1); assert.equal(await n(v5veriKp1([])), 0);
+});
+
+test('kp1 v6: çubukla yarışamayan sayılar (eksi değer, farklı ölçü) alt alta yazılır, hiçbiri düşmez', async () => {
+  for (const L of [[['a', -12, '%'], ['b', 30, '%']], [['a', 40, 'adet'], ['b', 65, '%']]]) {
+    const [o] = await k6Ciz('y.yaris(["a", "b"], { x: 80, y: 300, w: 900, h: 1000 });', { t: [3.9], veri: veri6(L) });
+    const a = yer7(o, new RegExp(String(Math.abs(L[0][1])))), b = yer7(o, new RegExp(String(L[1][1])));
+    assert.ok(a && b && b[1] - a[1] > 200, 'alt alta ' + a + ' / ' + b);
+  }
 });

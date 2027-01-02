@@ -143,7 +143,7 @@ Başka alan (ör. `olgu`, iç içe nesne) alınmaz; sonuç dondurulur. Genel sı
 sahne(function (c, t, y) {
   var p = y.palet, m = y.veri.metinler, dik = y.h > y.w * 1.2;
   c.fillStyle = p.bg; c.fillRect(0, 0, y.w, y.h);
-  y.kareler(2, { baslik: ['BEKLENTİ', 'GERÇEK'], yon: dik ? 'dikey' : 'yatay', sira: [0, 0.9] }, function (k, i) {
+  y.kareler(2, { baslik: ['BEKLENTİ', 'GERÇEK'], yon: dik ? 'dikey' : 'yatay', sira: [0, 0.15] }, function (k, i) {
     y.kutu(c, k.x - 20, k.zemin - 20, k.w + 40, y.h, { r: 0, dolgu: i ? p.ikincil : p.vurgu });
     var a = y.karakter('usta', { x: k.cx, y: k.zemin, h: k.boy * (dik ? 0.9 : 0.66), poz: i ? 'omuzsilk' : 'seviniyor', ifade: i ? 'saskin' : 'gulen' });
     if (i) y.etki('ter', a);
