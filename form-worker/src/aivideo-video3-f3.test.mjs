@@ -129,7 +129,7 @@ test("öteki 9 yapı ve yapısız plan çift kuralına girmez; bilinmeyen yapı 
 test("sahne iletisi: çift sahneleri değişen düzen ve duruş alır; dönüm ve çözüm tek kare; karikatür yalnız kural 4 işinde", () => {
   const p = TAM(), ileti = (id, g, yeni = true) => gov(sahneIstem(p, id, proSahneVeri(p, id, yeni).veri, "", null, yeni, g));
   const satir = id => beklentiSatirlari(p, p.sahneler.find(s => s.id === id))[0];
-  assert.match(satir("cift_1"), /çifti 1 .*yon 'dikey'/); assert.match(satir("cift_2"), /çifti 2 .*yon 'yatay'/);
+  assert.match(satir("cift_1"), /çifti 1 .*yon 'dikey'/); assert.match(satir("cift_2"), /çifti 2 .*yon 'yatay'.*egim 0\.04;/);
   assert.match(satir("donum"), /dönüm sahnesi/); assert.match(satir("cozum"), /çözüm sahnesi/);
   assert.equal(beklentiSatirlari(p, p.sahneler[0]).length, 0);
   for (const [g, v] of [[G, true], [JSON.stringify(G), true], [{ ...G, kural: 3 }, false], [{ ...G, karikatur: undefined }, false], [null, false], ["{bozuk", false]]) assert.equal(ileti("cift_1", g).includes("kullanıcı karikatür istedi"), v, String(g));

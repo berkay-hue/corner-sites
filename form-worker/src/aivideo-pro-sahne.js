@@ -290,7 +290,7 @@ const veriKacis = v => JSON.stringify(v).replace(/</g, "\\u003c");
 // art arda iki sahne aynı kare düzenini ve duruşu kullanmasın. Yalnız sabit metin; kullanıcı metni geçmez.
 const CIFT_DUZEN = Object.freeze([
   Object.freeze({ kare: "iki kare üst üste (y.kareler 2, yon 'dikey', oran [1, 1.5])", b: "seviniyor", g: "omuzsilk", s: "balon kişinin yanında (yon 'sag', w en az 420 * u), üst karede kişi solda ve en çok k.boy * 0.8" }),
-  Object.freeze({ kare: "iki kare yan yana (y.kareler 2, yon 'yatay', oran [1, 1.25], egim 0.08; kişi dar karede, yazı kısa)", b: "ayakta", g: "cokmus", s: "balon kişinin başının üstünde (en çok 3 kelime)" }),
+  Object.freeze({ kare: "iki kare yan yana (y.kareler 2, yon 'yatay', oran [1, 1.25], egim 0.04; kişi dar karede, yazı kısa)", b: "ayakta", g: "cokmus", s: "balon kişinin başının üstünde (en çok 3 kelime)" }),
   Object.freeze({ kare: "iki kare üst üste (y.kareler 2, yon 'dikey', oran [1, 2], egim 0.06; gerçek karesi baskın)", b: "oturuyor", g: "tasiyor", s: "balon kişinin yanında (yon 'sag', w en az 420 * u), üst karede kişi solda ve en çok k.boy * 0.8" }),
 ]);
 const TEK_DUZEN = "tek kare, tam ekran sahne (y.kareler kullanma)";
