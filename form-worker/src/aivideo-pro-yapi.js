@@ -35,11 +35,11 @@ export const YAPI_ISARET = Object.freeze([
   // video3 F3: beklenti/gerçek, karşılaştırmadan ("expectation vs reality" içinde vs var) ve gün akışından önce. "Beklentileri aşan …", "gerçekçi",
   // "gerçek zamanlı" işaret değil; karikatür tek başına yapı değildir (karikaturIstek), beklenti ile birlikte bu yapıdır.
   satir("beklenti_gercek", [
-    "\\bbekle?nti\\w{0,12} ?(?:ve|ile|vs\\.?|/|-|,|:)? ?(?:\\w{1,20} ){0,2}gerce(?:k|kler|kleri|klik|kligi|kte|gi|gini|gimiz)\\b(?! (?:zaman|hayat\\w|kisi|musteri|veri|bir\\b|getiri|teslim|piyasa|fiyat|maliyet|ihtiyac|neden|vaka|hikaye))",
+    "\\bbekle?nti\\w{0,12} ?(?:ve|ile|vs\\.?|/|-|,|:)? ?(?:\\w{1,20} ){0,2}gerce(?:k|kler|kleri|klik|kligi|kte|gi|gini|gimiz)\\b(?! (?:zaman|hayat\\w|kisi|mus[t]eri|veri|bir\\b|getiri|teslim|piyasa|fiyat|maliyet|ihtiyac|neden|vaka|hikaye))",
     "\\bgerce(?:k|kler|klik) ?(?:ve|ile|vs\\.?|/) ?bekle?nti\\w{0,12}\\b", "\\bbeklentide\\b[^]{0,160}?\\bgercekte\\b", "\\bbeklenti ?:[^]{0,160}?\\bgercek ?:",
     "\\bbeklenen ?(?:ve|ile|vs\\.?|/|-) ?(?:gelen|gerceklesen|cikan|bulunan|alinan)\\b(?! (?:rakam|oran|deger|veri))",
     "\\b(?:bekledig|umdug|hayal ettig|sandig)\\w{0,8}\\b[^.!?]{0,30}?(?: (?:ve|ile|vs\\.?|ama) |/ ?|, ?)[^.!?]{0,30}?\\b(?:aldig|buldug|gordug|yasadig|karsilastig|gercekte|gercegi|gelen)\\w{0,8}\\b",
-    "\\bne (?:bekl(?:iyor|en|er|ed)|um(?:uyor|ar|du))\\w{0,8}[^.!?]{0,30}\\bne (?:bul(?:uyor|du|ur)|al(?:iyor|di|ir)|gor(?:uyor|du|ur)|gel(?:iyor|di|ir)|cik(?:iyor|ti|ar)|yas(?:iyor|adi|ar))\\w{0,6}\\b",
+    "\\bne (?:bekl(?:iyor|en|er|ed)|um(?:uyor|ar|du))\\w{0,8}[^.!?]{0,30}\\bne (?:bul(?:uyor|du|ur)|al(?:iyor|di|ir)|gor(?:uyor|du|ur)|gel(?:iyor|di|ir)|c[i]k(?:iyor|ti|ar)|yas(?:iyor|adi|ar))\\w{0,6}\\b",
     "\\bne (?:san|bekli|umu)\\w{1,10}[^.!?]{0,30}[ ,]gercekte\\b", "\\bhayal(?:ler|leri|lerimiz)? ?(?:ve|ile|vs\\.?|/|,|-) ?(?:gercek(?:ler|leri|lik|te)?|hayatlar)\\b(?! (?:ol|bir\\b|zaman|hikaye))",
     "\\bhayal (?:edilen|ettig\\w{0,6})\\b[^.!?]{0,30}\\b(?:gelen|gercek|gercegi|cikan|aldig\\w{0,6})\\b", "\\bsiparis (?:edilen|ettig\\w{0,6})\\b[^.!?]{0,30}\\bgelen\\b",
     "\\b(?:aldig\\w{0,5}|reklamda(?:ki)?|fotografta(?:ki)?|internetteki|katalogdaki|kafa\\w{0,6}daki|umdug\\w{0,5}|bekledig\\w{0,5}) (\\w{2,20}) (?:ve|ile|vs\\.?) (?:gelen|gercekteki|gercek|yasadig\\w{0,6}|buldug\\w{0,6}) \\1",

@@ -851,8 +851,8 @@
     const satir = s => {
       const m = (Array.isArray(s.metinler) ? s.metinler : []).filter(x => x && typeof x.metin === 'string' && x.metin.trim());
       const x = PLAN_ROL.map(r => m.find(y => y.rol === r)).find(Boolean) || m.find(y => y.rol !== 'not');
-      const u = x && x.rol !== 'ust' ? m.find(y => y.rol === 'ust') : null;
-      return x ? kis((u ? u.metin.trim() + ' · ' : '') + x.metin) : '';
+      const u = x && x.rol !== 'ust' ? m.filter(y => y.rol === 'ust').map(y => y.metin.trim()).join(' / ') : ''; // iki etiketli sahne: "Beklenti / Gerçek · …"
+      return x ? kis((u ? u + ' · ' : '') + x.metin) : '';
     };
     const ms = Number(p.sure_ms) > 0 ? Number(p.sure_ms) : L.reduce((t, x) => t + (Number(x.sure_ms) > 0 ? Number(x.sure_ms) : 0), 0);
     return {

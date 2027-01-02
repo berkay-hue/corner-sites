@@ -675,27 +675,45 @@ export const saatDk = v => {
 const ONCE_RE = /^(?:once|before)\b/, SONRA_RE = /^(?:sonra|after)\b/;
 // gece yarısı sarması yalnız geç saatten (≥ 18:00) erken saate (< 06:00): 12:00 → 09:30 sarma değil, sıra hatasıdır
 const SARMA_ONCE = 18 * 60, SARMA_SONRA = 6 * 60;
-// video3 F3: beklenti/gerçek çiftleri. Taraf rol "ust" etiketinden okunur (katlanmış). Çift: iki etiket tek sahnede ya da Beklenti sahnesinin hemen ardından
-// Gerçek sahnesi. Son çiftten sonra etiketsiz an: kısa videoda (≤ 20 sn) 1 (dönüm ve çözüm birlikte), uzunda 2. Tek kod an_beklenti; neden sabit
-// kümeden (cift | sira | cozum | kisi). O(sahne × metin).
+// video3 F3: beklenti/gerçek çiftleri. Taraf rol "ust" etiketinden okunur (katlanmış; "/" iki etiketi ayırır). Açık söz (beklenti, hayal, gerçek,
+// gelen) önce; yoksa zayıf söz ("Sipariş", "Umduğun", "Bulduğun", "Ordered", "Got"). Çift: iki etiket tek sahnede ya da Beklenti sahnesinin hemen
+// ardından Gerçek sahnesi. En az iki çift kapandıktan sonra eşi olmayan etiket ("Gerçek çözüm", "Beklentiyi baştan yaz") çift değil, dönüm ya da
+// çözümdür. Son çiftten sonra an: kısa videoda (≤ 20 sn) en az 1 (dönüm ve çözüm birlikte), uzunda 2. Tek kod an_beklenti; neden sabit kümeden
+// (cift | sira | cozum | kisi). O(sahne × metin).
 export const CIFT_SAYI = Object.freeze([2, 3]);
 const BEKLENTI_RE = /\b(?:beklen|hayal|expect|imagin)/, GERCEK_RE = /\b(?:gerce[kg]|gelen\b|realit|actual)/;
-const ustMetin = sh => katla(sh.metinler.filter(m => m.rol === "ust").map(m => m.metin).join(" / "));
-export const ciftTaraf = sh => { const u = ustMetin(sh), b = BEKLENTI_RE.test(u), g = GERCEK_RE.test(u); return b && g ? "iki" : b ? "beklenti" : g ? "gercek" : ""; };
+const BEKLENTI_ZAYIF_RE = /\b(?:bekledi|siparis|umdu|umul|order|dream|reklamda|fotografta)/, GERCEK_ZAYIF_RE = /\b(?:buldu|bulun|aldigi|got\b|gets?\b|received)/;
+export const ciftTaraf = sh => {
+  let b = false, g = false;
+  for (const m of sh.metinler) if (m.rol === "ust") for (const p of katla(m.metin).split(/[/|]/)) {
+    const gb = BEKLENTI_RE.test(p), gg = GERCEK_RE.test(p);
+    if (gb || gg) { b ||= gb; g ||= gg; } else { b ||= BEKLENTI_ZAYIF_RE.test(p); g ||= GERCEK_ZAYIF_RE.test(p); }
+  }
+  return b && g ? "iki" : b ? "beklenti" : g ? "gercek" : "";
+};
+// Çift sayımının tek yeri: denetim ve sahne yazarının iletisi aynı sonucu okur. Girdi kapak ile kapanış arasındaki sahneler;
+// an[i] = { taraf: iki | beklenti | gercek | "" (dönüm/çözüm ya da an dışı), no: kaçıncı çift }.
+export function ciftAkisi(sahneler) {
+  const an = [], tr = sahneler.map(sh => sh.duzen === "an" ? ciftTaraf(sh) : "");
+  let cift = 0, acik = false, sira = true, son = 0;
+  sahneler.forEach((sh, i) => {
+    let t = tr[i];
+    if (!acik && cift >= CIFT_SAYI[0] && (t === "gercek" || (t === "beklenti" && tr[i + 1] !== "gercek"))) t = "";
+    if (acik && t !== "gercek") sira = false;
+    if (t === "gercek" && !acik) sira = false;
+    if (!t && sh.duzen === "an") son++;
+    if (t === "iki" || (t === "gercek" && acik)) { cift++; son = 0; }
+    acik = t === "beklenti" || (acik && sh.duzen !== "an");
+    an.push({ taraf: t, no: t === "beklenti" ? cift + 1 : cift });
+  });
+  return { an, cift, son, sira: sira && !acik };
+}
 function ciftDenetle(h, obj, sahneler) {
   const hata = neden => h.push({ yol: "sahneler", kod: "an_beklenti", neden });
-  let cift = 0, acik = false, sira = true, son = 0, ortak = null;
-  const kisi = sh => { ortak = ortak === null ? sh.karakterler.slice() : ortak.filter(x => sh.karakterler.includes(x)); };
-  for (const sh of sahneler.slice(1, -1)) {
-    const t = ciftTaraf(sh);
-    if (sh.duzen !== "an") { if (acik) sira = false; continue; }
-    if (!t || (t === "gercek" && !acik && cift >= CIFT_SAYI[0])) { if (acik) sira = false; son++; continue; }
-    kisi(sh);
-    if (t === "iki") { if (acik) sira = false; acik = false; cift++; son = 0; }
-    else if (t === "beklenti") { if (acik) sira = false; acik = true; }
-    else { if (acik) { cift++; son = 0; } else sira = false; acik = false; }
-  }
-  if (acik || !sira) hata("sira");
+  const ic = sahneler.slice(1, -1), { an, cift, son, sira } = ciftAkisi(ic);
+  let ortak = null;
+  ic.forEach((sh, i) => { if (an[i].taraf) ortak = ortak === null ? sh.karakterler.slice() : ortak.filter(x => sh.karakterler.includes(x)); });
+  if (!sira) hata("sira");
   else if (cift < CIFT_SAYI[0] || cift > CIFT_SAYI[1]) hata("cift");
   else if (son < (Number(obj.sure_ms) <= 20000 ? 1 : 2)) hata("cozum");
   if (ortak && !ortak.length) hata("kisi");

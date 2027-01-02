@@ -179,7 +179,7 @@ test("istem avp7: sohbet/burç/ilk bakış/test satırları numara dışında av
   assert.equal(sha([bul("4) burc_izgara"), bul("5) ilk_ne_gordun"), bul("6) test")].join("\n")), "9dd10ad989808b278ea73dc68c710918d56ecef551599333c9f84c43358ddb4f");
   // avp3'te gelen (vpux31a) ikili_sec satırı ve §1 girişi (emin değilsen konu) avp6'da aynen; 6) konu vpux41'de yapı iskeletleriyle yeniden yazıldı
   assert.equal(sha(bul("3) ikili_sec")), "006218ac68a524e6832a20a8b8e3a7980e8276e49f8683b3d1f89231de39ebe0");
-  assert.equal(sha(bul("1) konu")), "3fd865433788706a78841aa9a92177343b1dd0a3608f07d6239a23e735dbea63", "1) konu (avp7)");
+  assert.equal(sha(bul("1) konu")), "f119e3862643f3ad61a5523c025668124032f58bfa5c998daf2bb5534095b215", "1) konu (avp7)");
   assert.equal(sha(bul("Her video bir biçimle başlar.")), "de9856feac062fcd5eda75021614e88c7a611f85e86145ad0114e2e987332bfc");
   const bolum = (a, b) => PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf(a), b ? PRO_SISTEM_BLOK.indexOf(b) : undefined);
   assert.equal(sha(PRO_SISTEM_BLOK.slice(0, PRO_SISTEM_BLOK.indexOf("# 0."))), "8b43effde4f05a2bfc071b1534f329e20e6c9500c4183ae538c219fc37f245a9", "giriş");
@@ -279,7 +279,7 @@ test("istem avp5: beta satırları — burç simgesi yok, algı resmi motifleri,
 
 // ---- vpux25: sistem bloğu bayt bayt aynı; oto satırı izinli listeyi taşır; süre matrisi istemde ----
 test("vpux25 → vpux32b: PRO_SISTEM_BLOK tamamı sha256 sabit (avp5) ve PRO_ISTEM_SURUM avp5 — izinli liste yalnız kullanıcı mesajında", () => {
-  assert.equal(sha(PRO_SISTEM_BLOK), "7f57f8af8f8c9cf18ecd67943eb6b5a862d29725b2f323edfeab39d148898d67");
+  assert.equal(sha(PRO_SISTEM_BLOK), "13cf2e5386c6c4251d8fb8c4c77e0cfcac42f4a240b91aa8f97bd5e2104dafe5");
   assert.equal(PRO_ISTEM_SURUM, "avp7");
   assert.ok(!PRO_SISTEM_BLOK.includes("yalnız şunlar"), "izinli liste sistem bloğuna girmez");
   const a = proIstem({ istem: "konu", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 1, izinli: ["ikili_sec", "sohbet", "test"] });
@@ -309,7 +309,7 @@ test("vpux25 proIstem matris: burç 15 → 30, test 60 → 45 (eski kayıtlı gi
 // ---- vpux211 (B2.3): onarım bloğu yalnız kullanıcı mesajında ----
 test("vpux211 proIstem onarim: sistem bloğu ve sha aynı (avp5); onarımsız/boş/geçersiz liste kullanıcı mesajı bayt bayt eskisi; blok son yönergeden önce", async () => {
   const { onarimSatirlari, ONARIM_MAX } = await import("./aivideo-pro-istem.js");
-  assert.equal(sha(PRO_SISTEM_BLOK), "7f57f8af8f8c9cf18ecd67943eb6b5a862d29725b2f323edfeab39d148898d67");
+  assert.equal(sha(PRO_SISTEM_BLOK), "13cf2e5386c6c4251d8fb8c4c77e0cfcac42f4a240b91aa8f97bd5e2104dafe5");
   assert.equal(PRO_ISTEM_SURUM, "avp7");
   const g = { istem: "Pazarlama kutuları", bicim: "ikili_sec", dil: "tr", sure_sn: 30, tohum: 5 };
   const duz = proIstem(g);
@@ -359,7 +359,7 @@ test("vpux211 onarimSatirlari: kod başına tek satır (ilk yol + kaç yerde), �
 
 test("vpux220: niyet cevapları yalnız kullanıcı mesajında — PRO_SISTEM_BLOK sha256 aynı, cevapsız/boş/geçersiz niyette kullanıcı mesajı bayt bayt eskisi", async () => {
   const { niyetSatirlari, PRO_NIYET_SORU, NIYET_BRIF_KITLE } = await import("./aivideo-pro-istem.js");
-  assert.equal(sha(PRO_SISTEM_BLOK), "7f57f8af8f8c9cf18ecd67943eb6b5a862d29725b2f323edfeab39d148898d67");
+  assert.equal(sha(PRO_SISTEM_BLOK), "13cf2e5386c6c4251d8fb8c4c77e0cfcac42f4a240b91aa8f97bd5e2104dafe5");
   assert.equal(PRO_ISTEM_SURUM, "avp7");
   const g = { istem: "Müşteri tipleri", bicim: "oto", dil: "en", sure_sn: 30, tohum: 4 };
   const duz = proIstem(g);
@@ -396,7 +396,7 @@ test("vpux220: niyet cevapları yalnız kullanıcı mesajında — PRO_SISTEM_BL
 
 test("vpux219: marka sesi yalnız kullanıcı mesajında — PRO_SISTEM_BLOK sha256 aynı (avp5); markasız/boş/geçersiz markada kullanıcı mesajı bayt bayt eskisi; blok netleştirmeden sonra, konudan önce", async () => {
   const { markaSatirlari, markaSesiSuz, markaKelime, PRO_MARKA_TON, MARKA_YASAK_MAX, MARKA_TON_MAX } = await import("./aivideo-pro-istem.js");
-  assert.equal(sha(PRO_SISTEM_BLOK), "7f57f8af8f8c9cf18ecd67943eb6b5a862d29725b2f323edfeab39d148898d67");
+  assert.equal(sha(PRO_SISTEM_BLOK), "13cf2e5386c6c4251d8fb8c4c77e0cfcac42f4a240b91aa8f97bd5e2104dafe5");
   assert.equal(PRO_ISTEM_SURUM, "avp7");
   const g = { istem: "Müşteri tipleri", bicim: "oto", dil: "tr", sure_sn: 30, tohum: 4 };
   const duz = proIstem(g);
@@ -435,7 +435,7 @@ test("vpux310 palet ailesi: sistem bloğu sha256 avp5 aynı; satır yalnız yeni
   const { PRO_PALET_AILE, paletAilesi, paletSatiri } = await import("./aivideo-pro-istem.js");
   const gir = { istem: "Muhasebe ekiplerinin ay sonu hataları", bicim: "konu", dil: "tr", sure_sn: 30 };
   const yeni = proIstem({ ...gir, tohum: 123456789, kural: 2 }), eski = proIstem({ ...gir, tohum: 123456789 });
-  assert.equal(sha(yeni.system[0].text), "7f57f8af8f8c9cf18ecd67943eb6b5a862d29725b2f323edfeab39d148898d67", "sistem bloğu avp7");
+  assert.equal(sha(yeni.system[0].text), "13cf2e5386c6c4251d8fb8c4c77e0cfcac42f4a240b91aa8f97bd5e2104dafe5", "sistem bloğu avp7");
   assert.deepEqual(yeni.system, eski.system);
   assert.equal(PRO_ISTEM_SURUM, "avp7");
   const n = paletAilesi(123456789), a = PRO_PALET_AILE[n - 1];
