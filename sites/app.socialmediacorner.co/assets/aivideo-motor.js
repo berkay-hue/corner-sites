@@ -1400,11 +1400,12 @@
   }
 
   /* ---------- üst katman: rozet, kulp, güvenli alan çerçevesi ---------- */
-  function rozet(c, yazi) {
+  /* ust: k7 özel sahnesinde başlık güvenli alanın tepesinden başlar; rozet onun hemen üstünde durur, yazıya binmez. */
+  function rozet(c, yazi, ust) {
     const { ctx, P, G, u } = c;
     const px = u * 2.6, wt = 600;
     const gw = genislik(ctx, yazi, wt) * px, pw = gw + u * 3.2, ph = u * ROZET_YUK;  // ROZET_YUK = 2,6·1,9 (dışa aktarma logosu da bunu okur)
-    const x = G.x + G.w - pw, y = G.y;
+    const x = G.x + G.w - pw, y = ust ? Math.max(u, G.y - ph - u * 2) : G.y;
     ctx.fillStyle = rgba(P.zemin, 0.82);
     yuvarlak(ctx, x, y, pw, ph, ph / 2);
     ctx.fill();
@@ -1483,7 +1484,7 @@
       }
       ctx.globalAlpha = 1;
       if (!c.yaratici) ustCiz(c); // yaratıcıda yedek sahnenin kendi içinde (sahneCiz)
-      if (temsili) rozet(c, ROZET[c.dil]);
+      if (temsili) rozet(c, ROZET[c.dil], film.kabuk === 7 && film.sahneler[b.i].tur === 'ozel');
       if (typeof olcu.kulp === 'string' && olcu.kulp) kulp(c, olcu.kulp);
       if (olcu.onizleme) cerceve(c);
     } finally {
