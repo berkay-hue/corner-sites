@@ -2973,3 +2973,94 @@ test(KB + ': çakışma çözücü kişi, balon ve veri gruplarını yerinden oy
   assert.ok(s.includes('if (SABIT5[u0.g] === 1) hareket = false;'));
 });
 }
+
+// ================= k7'ye özgü (video3 F5): işaret, işaretsiz k6 eşitliği, sığdırma, boş kare atlama, eşikler =================
+// her çizim ve yol işlemine o anki dönüşümü ('M'), yazıya font boyunu ('F') ekler
+const K7_EK = `(function () { var P = globalThis.OffscreenCanvasRenderingContext2D.prototype;
+  ['fillText', 'strokeRect', 'fillRect', 'moveTo', 'lineTo', 'bezierCurveTo', 'arc', 'ellipse'].forEach(function (ad) { var o = P[ad];
+    P[ad] = function () { o.apply(this, arguments); this.__ops[this.__ops.length - 1].push('M', this.__m.slice(), 'F', +/([0-9.]+)px/.exec(this.__s.font)[1]); }; }); })();`;
+const k7Ciz = async (govde, { t = [1], w = 1080, h = 1920, veri = v5veriK7([]), sure = 4, kabuk: K = K7, denetim = 0 } = {}) => {
+  const k = K.kabuk({ onsozEk: GERCEK_CTX + K7_EK }), hz = await k.yukle([{ id: 'a', sure, kod: sahneK(govde), veri }], { palet: PAL8, tohum: 42 });
+  assert.deepEqual(sonuc(hz), { a: 'ok' });
+  return t.map((z, i) => { const r = k.kare(i + 1, 'a', z, w, h, denetim ? { denetim: 1 } : {}); assert.ok(r && r.m.bmp, 'kare hatası: ' + (r && r.m.hata)); return JSON.parse(JSON.stringify(r.m.bmp.ops)); });
+};
+const ZEMIN7 = 'c.globalAlpha = 1; c.fillStyle = y.palet.bg; c.fillRect(0, 0, y.w, y.h);';
+
+test('k7: k6 kaynağı aynen içinde; değişen satırlar yalnız listelenenler, gerisi ekleme', () => {
+  const a = SURUMLER[4].HTML.split('\n'), b = SURUMLER[5].HTML.split('\n'), yok = [];
+  let j = 0;
+  for (const s of a) { const i = b.indexOf(s, j); if (i < 0) yok.push(s.trim()); else j = i + 1; }
+  assert.equal(yok.length, 5, yok.join('\n'));
+  for (const [i, bas] of ['/* SMC AI Video sahne kabuğu k6', 'function minBoyut()', 'return _dondur({', '});', 'var t = g + (b.sure - g)'].entries()) assert.ok(yok[i].startsWith(bas), yok[i]);
+});
+
+test('k7: işaret yoksa ya da geçersizse her kare k6 ile aynı işlemler (üç oran, dört an)', async () => {
+  const govdeler = [K6_KUME_SAHNE, K6_E9_GOLGE, KART, BUYUK + T3_DAIRE, BISIKLET,
+    ZEMIN7 + 'y.doku(c, "kagit", { yogunluk: 0.3 }); c.lineWidth = 1; c.strokeStyle = y.palet.fg; c.strokeRect(-40, 300, 700, 300); y.metin(c, "Uzun başlık burada duruyor", { x: y.w / 2, y: 400, boyut: 20, maxGenislik: 600 }); y.halka(c, 300, 900, 90, y.ilerleme, { kalinlik: 18 });',
+    'if (t < 1) return; ' + ZEMIN7 + 'y.ikon(c, "roket", y.w / 2, y.h / 2, 300, { ilerleme: y.ilerleme });'];
+  const veriler = [{ baslik: 'x' }, { baslik: 'x', k7: null }, { baslik: 'x', k7: [1] }, { baslik: 'x', k7: { v: 2, kart: 'ng' } }, { baslik: 'x', k7: { v: '1' } }, { baslik: 'x', k7: 'v1' }];
+  for (const [i, g] of govdeler.entries()) for (const [w, h] of [[1080, 1920], [1080, 1080], [1920, 1080]]) {
+    const o = { t: [0, 0.7, 2.3, 3.99], w, h, denetim: 1 }, beklenen = await k7Ciz(g, { ...o, kabuk: K6, veri: veriler[0] });
+    for (const veri of (w === h ? veriler : veriler.slice(0, 1))) assert.deepEqual(await k7Ciz(g, { ...o, veri }), beklenen, 'gövde ' + i + ' ' + w + 'x' + h);
+  }
+});
+
+test('k7: işaret yokken kök adlar ve veri.k7 yok; işaretle temizlenip dondurulur', async () => {
+  const oku = async (k7) => JSON.parse(yazilarP((await k7Ciz('c.fillText("@" + JSON.stringify([y.veri.k7 === undefined ? "yok" : y.veri.k7, typeof y.karakter, typeof y.grup, Object.isFrozen(y.veri.k7 || {}) && Object.isFrozen((y.veri.k7 || { veriler: [] }).veriler)]), 0, 0);', { veri: { baslik: 'x', k7 } }))[0])[0].slice(1));
+  for (const kotu of [undefined, null, [], 'x', 1, { v: 2 }, { v: '1' }, {}]) assert.deepEqual((await oku(kotu)).slice(0, 3), ['yok', 'undefined', 'undefined'], JSON.stringify(kotu));
+  const [b, ...ad] = await oku({ v: 1, kart: 'yokboyle', dil: 'de', fazla: { a: 1 } });
+  assert.deepEqual([b, ...ad], [{ v: 1, kart: 'vr', dil: 'tr', veriler: [] }, 'function', 'function', true]);
+  const K = { kaynak: 'istem', deger: 5, birim: '%', etiket: 'E' }, [s] = await oku({ v: 1, kart: 'ng', dil: 'en', veriler: [
+    { ...K, id: 'a', birim: 'x'.repeat(99), etiket: 'y'.repeat(200) + '\n', donem: 'd'.repeat(99), kaynakAd: 'k'.repeat(99), yil: 2026.4, olgu: 7, ek: { z: 1 } },
+    { ...K, id: 'a', deger: 9 }, { ...K, id: 'kötü id' }, { ...K, id: 'x'.repeat(33) }, { ...K, id: 'b', deger: '5' }, { ...K, id: 'c', deger: 1e16 }, { ...K, id: 'd', kaynak: 'uydurma' }, null, [K], { ...K, id: 'e', deger: -1e15, kaynak: 'hesap' }] });
+  assert.deepEqual([s.kart, s.dil, s.veriler.map((v) => v.id)], ['ng', 'en', ['a', 'e']]);
+  const a = s.veriler[0];
+  assert.deepEqual([a.deger, a.birim.length, a.etiket.length, a.donem.length, a.kaynakAd.length, a.yil, 'olgu' in a, 'ek' in a], [5, 24, 90, 40, 60, '2026', false, false]);
+  const [cok] = await oku({ v: 1, veriler: Array.from({ length: 60 }, (_, i) => ({ ...K, id: 'n' + i })) });
+  assert.equal(cok.veriler.length, 24);
+});
+
+test('k7: en küçük yazı 34 px ve en ince çizgi 6 px yalnız işaretle (16:9\'da yazı 44 px)', async () => {
+  const g = ZEMIN7 + 'c.fillStyle = y.palet.fg; c.strokeStyle = y.palet.fg; c.lineWidth = 1; c.strokeRect(200, 300, 400, 300); y.metin(c, "Küçük not", { x: y.w / 2, y: 800, boyut: 12, maxGenislik: 700 });';
+  const olc = (ops) => { let lw = 1, c = null, y = null; for (const o of ops) { if (o[0] === '=lineWidth') lw = o[1]; if (o[0] === 'strokeRect' && o[1] === 200) c = lw; if (o[0] === 'fillText') y = o[o.length - 1] * ctm(o)[0]; } return { c, y }; };
+  for (const [w, h, en] of [[1080, 1920, 34], [1080, 1080, 34], [1920, 1080, 44]]) {
+    const v = olc((await k7Ciz(g, { w, h }))[0]), e = olc((await k7Ciz(g, { w, h, veri: { baslik: 'x' } }))[0]);
+    assert.ok(v.y >= en && v.y < en + 1.5, w + 'x' + h + ' yazı ' + v.y); assert.ok(v.c >= 6, 'çizgi ' + v.c); assert.equal(e.c, 1, 'işaretsiz çizgi');
+  }
+});
+
+test('k7: y.grup kare dışına taşarsa bütün olarak içeri kayar, büyükse küçülür; hareketi korunur, saklanmış grup yerinde kalır', async () => {
+  const g = (x, w) => ZEMIN7 + 'y.grup(function (c) { c.fillStyle = y.palet.vurgu; c.fillRect(' + x + ', 600, ' + w + ', 300); c.fillRect(' + x + ' + 40, 560, 60, 40); });';
+  const sol = async (x, w, t = [1, 3]) => (await k7Ciz(g(x, w), { t })).map((ops) => { const o = ops.filter((u) => u[0] === 'fillRect')[1]; const M = ctm(o); return [M[0] * o[1] + M[4], M[0] * (o[1] + o[3]) + M[4], M[0]]; });
+  for (const [a, b, o] of await sol(800, 400)) { assert.ok(o === 1 && b <= 1080 && a >= 0 && Math.abs(b - a - 400) < 1, a + ' ' + b); }
+  for (const [a, b, o] of await sol(-100, 1280)) { assert.ok(o < 1 && o >= 0.6 && a >= 0 && b <= 1080, a + ' ' + b + ' ' + o); }
+  for (const [a] of await sol(1000, 400)) assert.ok(Math.abs(a - 1000) < 0.01, 'yarıdan çoğu dışarıda: dokunulmaz ' + a);
+  for (const [a] of await sol(200, 400)) assert.ok(Math.abs(a - 200) < 0.01, 'sığan grup oynamaz');
+  const h = await sol('(200 + t * 100)', 400, [0.5, 1, 2]); assert.ok(Math.abs(h[1][0] - h[0][0] - 50) < 0.5 && Math.abs(h[2][0] - h[1][0] - 100) < 0.5, JSON.stringify(h));
+});
+
+test('k7: tek kişi yana taşmaz, ayağı zeminde kalır', async () => {
+  const g = ZEMIN7 + 'var k = y.karakter("ayse", { x: 1040, y: 1500, h: 900 }); c.fillText("@" + k.h, 0, 0);';
+  const en = (ops) => Math.max(...ops.filter((o) => ['lineTo', 'moveTo'].includes(o[0])).map((o) => { const M = ctm(o); return M[0] * o[1] + M[2] * o[2] + M[4]; }));
+  const ayak = (ops) => Math.max(...ops.filter((o) => ['lineTo', 'moveTo'].includes(o[0])).map((o) => { const M = ctm(o); return M[1] * o[1] + M[3] * o[2] + M[5]; }));
+  const [a] = await k7Ciz(g), [b] = await k7Ciz(g.replace('x: 1040', 'x: 540'));
+  assert.ok(en(a) > 800 && en(a) <= 1080, 'sağ uç ' + en(a)); assert.ok(Math.abs(ayak(a) - ayak(b)) < 0.01, 'ayak ' + ayak(a) + ' ' + ayak(b));
+});
+
+test('k7: boş baş, orta ve son atlanır; yazılı kare boş sayılmaz; işaretsiz sahne değişmez', async () => {
+  const g = ZEMIN7 + 'if (t > 1 && t < 1.8 || t > 2.2 && t < 3.4) { c.fillStyle = y.palet.vurgu; c.fillRect(150, 400, 780, 900); }';
+  const T = Array.from({ length: 80 }, (_, i) => i * 0.05), dolu = (L) => L.map((o) => o.some((u) => u[0] === 'fillRect' && u[1] === 150));
+  assert.deepEqual(dolu(await k7Ciz(g, { t: T })).map((d, i) => d ? -1 : T[i]).filter((z) => z >= 0), [], 'boş kare kaldı');
+  assert.ok(dolu(await k7Ciz(g, { t: T, veri: { baslik: 'x' } })).includes(false));
+  const y = await k7Ciz(ZEMIN7 + 'c.fillStyle = y.palet.fg; c.font = "120px sans-serif"; if (t < 1.5) { c.fillText("Önce yazı", 200, 700); return; } c.fillRect(150, 400, 780, 900);', { t: [0.2, 1.4, 1.7] });
+  assert.deepEqual(y.map((o) => yazilarP(o).length), [1, 1, 0], 'yalnız yazılı açılış korunur');
+});
+
+test('k7: kaynak satırı ve balon sahne boyunca aynı yerde durur (hareketli kişi)', async () => {
+  const g = ZEMIN7 + 'var a = y.karakter("ayse", { x: 300 + t * 90, y: 1560, h: 800, poz: "yuruyor" }); y.balon("Bugün yetişir", a); y.buyukSayi("s", { x: 80, y: 220, w: 900, h: 420 });';
+  const L = await k7Ciz(g, { t: [1, 1.5, 2, 2.5, 3, 3.9], veri: v5veriK7([['s', 68]]) });
+  for (const re of [/^Kaynak/, /^Bugün/]) {
+    const P = L.map((o) => { const u = o.find((z) => z[0] === 'fillText' && re.test(z[1])); assert.ok(u, re); const M = ctm(u); return [M[0] * u[2] + M[4], M[3] * u[3] + M[5]]; });
+    for (const p of P) assert.ok(Math.abs(p[0] - P[0][0]) < 1 && Math.abs(p[1] - P[0][1]) < 1, re + ' ' + JSON.stringify(P));
+  }
+});
