@@ -74,7 +74,7 @@ test('EN eşliği: iki sayfanın id, name, sınıf ve yüklenen dosyaları aynı
 
 test('?v pinleri ve yükleme sırası: eski css, ortak yüzey, sayfanın tasarımı en sonda', () => {
   for (const s of [TR, EN]) {
-    const yer = ['rakip-radar.css?v=f16', 'tasarim-yuzey.css?v=f1', 'tasarim-radar.css?v=f1'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const yer = ['rakip-radar.css?v=f16', 'tasarim-yuzey.css?v=f2', 'tasarim-radar.css?v=f1'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(yer.every((x) => x > 0) && yer[0] < yer[1] && yer[1] < yer[2], String(yer));
     assert.ok(s.lastIndexOf('rel="stylesheet"') < yer[2] + 60 && s.indexOf('rel="stylesheet"', yer[2] + 60) < 0);
     assert.ok(s.indexOf('/assets/rakip-radar-ornek.js?v=f2"') > 0 && s.indexOf('/assets/rakip-radar-ornek.js?v=f2"') < s.indexOf('/assets/rakip-radar.js?v=f28"'));
@@ -83,7 +83,7 @@ test('?v pinleri ve yükleme sırası: eski css, ortak yüzey, sayfanın tasarı
 
 test('tasarim-yuzey.css ortak dosyadır, burada değişmez; rakip-radar.js 900 satırı aşmaz', () => {
   const h = crypto.createHash('sha1').update(fs.readFileSync(new URL('assets/tasarim-yuzey.css', K))).digest('hex');
-  assert.equal(h, '51cf591f6c78babe8c442688f72f873762d9f7a6');
+  assert.equal(h, 'd089eb739da736067e08ebe46679e7a71d9e33e2');
   assert.ok(JS.split('\n').length <= 901);
 });
 

@@ -550,8 +550,8 @@
     ['diagram', 'Eski bir dükkânın ferah bir kafeye dönüşümünü önce ve sonra olarak anlat. Aradaki adımları da göster: plan, tadilat, açılış günü.',
       'Show a tired old shop becoming a bright cafe, before and after. Include the steps in between: the plan, the refit, opening day.', 'Önce ve sonra', 'Before and after',
       'Eski bir dükkândan ferah bir kafeye', 'From a tired shop to a bright cafe'],
-    ['grid', 'Ofislere düzenli temizlik hizmeti veriyoruz. 30 saniyede anlat: sabaha hazır ofis, sabit ekip, kolay planlama. Sonda teklif alma çağrısı olsun.',
-      'We clean offices on a regular schedule. Explain it in 30 seconds: an office ready each morning, a steady team, easy planning. End with a call to request a quote.', 'İşini 30 saniyede anlat', 'Your business in 30 sec',
+    ['grid', 'Ofislere düzenli temizlik hizmeti veriyoruz. Kısaca anlat: sabaha hazır ofis, sabit ekip, kolay planlama. Sonda teklif alma çağrısı olsun.',
+      'We clean offices on a regular schedule. Explain it briefly: an office ready each morning, a steady team, easy planning. End with a call to request a quote.', 'İşini kısaca anlat', 'Your business in brief',
       'Ofis temizliği: hazır ofis, sabit ekip', 'Office cleaning: steady team, easy planning'],
     ['data', 'Hazır mutfak mı, ölçüye özel mutfak mı? Karşılaştırma yap: fiyat, teslim süresi, kullanım. Hangisinin kime uygun olduğunu söyle.',
       'Ready-made vs custom kitchens: compare price, delivery time and daily use. Say who each one suits.', 'Karşılaştırma', 'Side by side',
@@ -1149,5 +1149,30 @@
     return { bar, sekmeler, liste, dialog, gelistirPanel, benzerPanel, hataMetni, hataYaz, gdAd, etiket, fiyat, PLANLAR };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ORNEK_FILM, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay };
+  /* video3 ara: başlangıç formunun yazısı sayfa yenilenince geri gelsin. istemDepo({w}) → { yaz(brif), oku(), sil() }; brif = "Taslaklar'dan
+     Geri" ile aynı nesne (aivideo.js brifAl). Yalnız bu sekme (sessionStorage), en çok 1 saat; "studyo-son-" öneki çıkışta hesap
+     temizliğine girer (ust-hesap.js / smc-hesap.js YEREL_ON). Kayıt hesap etiketini taşır: etiket değiştiyse (çıkış, başka hesap) ne okunur
+     ne yazılır, silinir. Form açıkken etiket bir kez öğrenilir; sonradan değişirse formdaki yazı yeni hesaba yazılmaz. Depo kapalı ya da
+     doluysa sessizce kayıtsız devam. */
+  const ISTEM_K = 'studyo-son-aivideo-istem', ISTEM_MS = 3600000;
+  function istemDepo(o) {
+    const w = o.w, dep = () => { try { return w.sessionStorage || null; } catch (_) { return null; } };
+    const sahip = () => { try { return w.localStorage.getItem('smc-yerel-sahip') || ''; } catch (_) { return ''; } };
+    let ilk = sahip();
+    const sil = () => { try { const s = dep(); if (s) s.removeItem(ISTEM_K); } catch (_) { /* kapalı */ } };
+    function yaz(b) {
+      const sh = sahip(); if (!ilk) ilk = sh;
+      if (sh !== ilk || !b || typeof b.konu !== 'string' || !b.konu.trim()) { sil(); return false; }
+      try { const s = dep(); if (!s) return false; s.setItem(ISTEM_K, JSON.stringify({ t: Date.now(), sahip: sh, brif: b })); return true; } catch (_) { return false; }
+    }
+    function oku() {
+      let k = null; try { const s = dep(); k = s ? JSON.parse(s.getItem(ISTEM_K) || 'null') : null; } catch (_) { k = null; }
+      const b = k && typeof k === 'object' && k.brif, yas = b ? Date.now() - Number(k.t) : NaN;
+      if (!b || typeof b !== 'object' || typeof b.konu !== 'string' || !b.konu.trim() || !(yas < ISTEM_MS) || k.sahip !== sahip()) { sil(); return null; }
+      b.konu = b.konu.slice(0, 300).replace(/[\uD800-\uDBFF]$/, ''); return b;   // sınırda bölünen emojinin yarısı atılır
+    }
+    return { yaz, oku, sil };
+  }
+
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ORNEK_FILM, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay, istemDepo };
 });

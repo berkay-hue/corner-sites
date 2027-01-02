@@ -149,7 +149,7 @@
 
 /* --- 7) ≥1024: 57 px başlık şeridi, sahne + panel, sayfa kaymaz --- */
 @media (min-width:1024px){
-  #icerik.to{display:flex;flex-direction:column;box-sizing:border-box;width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:560px;margin:0;padding:0;overflow:hidden;background:var(--ts-zemin)}
+  #icerik.to{display:flex;flex-direction:column;box-sizing:border-box;width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:400px;margin:0;padding:0;overflow:hidden;background:var(--ts-zemin)}
   #icerik.to :is(.ana,.kol,[data-ekran=ana],#cms):not([hidden]){display:contents}
   #icerik .ana>#not:empty{display:none}
   #icerik .ekran-bas{flex:none;display:flex;align-items:center;gap:var(--s4);box-sizing:border-box;width:100%;height:var(--ts-bas);margin:0;padding:0 var(--s6);border-bottom:1px solid var(--line);background:var(--surface)}

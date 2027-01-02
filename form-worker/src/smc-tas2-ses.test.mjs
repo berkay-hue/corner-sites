@@ -139,7 +139,7 @@ test('kalkan kurallar geri gelmez; paylaşılan dosyalar bu sayfayı yerleştirm
 
 test('?v pinleri ve yükleme sırası', () => {
   for (const s of [TR, EN]) {
-    for (const x of ['smc-hesap.css?v=f76', 'tasarim-yuzey.css?v=f1', 'tasarim-ses.css?v=f1', 'smc-hesap.js?v=f122', 'tasarim-ses.js?v=f1']) assert.equal(s.split('/assets/' + x + '"').length, 2, x);
+    for (const x of ['smc-hesap.css?v=f76', 'tasarim-yuzey.css?v=f2', 'tasarim-ses.css?v=f1', 'smc-hesap.js?v=f122', 'tasarim-ses.js?v=f1']) assert.equal(s.split('/assets/' + x + '"').length, 2, x);
     const i = ['smc-hesap.css', 'tasarim-yuzey.css', 'tasarim-ses.css', 'smc-hesap.js', 'tasarim-ses.js'].map((x) => s.indexOf('/assets/' + x)); assert.deepEqual(i, [...i].sort((a, b) => a - b));
   }
   const html = []; const gez = (d) => { for (const x of fs.readdirSync(new URL(d, K), { withFileTypes: true })) { if (x.isDirectory()) { if (!/^(kit|assets|\.)/.test(x.name)) gez(d + x.name + '/'); } else if (x.name.endsWith('.html')) html.push(d + x.name); } }; gez('./');

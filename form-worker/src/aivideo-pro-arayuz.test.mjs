@@ -78,8 +78,8 @@ test("kapı: ai-video sayfaları Pro dosyası yüklemez, yalnız küçük yükle
   for (const sayfa of ["ai-video.html", "en/ai-video.html"]) {
     const h = oku(sayfa);
     assert.equal(h.includes("aivideo-pro"), false, sayfa);
-    const i = h.indexOf('<script src="/assets/aivideo.js?v=f103" defer></script>');
-    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p105" defer></script>');
+    const i = h.indexOf('<script src="/assets/aivideo.js?v=f104" defer></script>');
+    const k = h.indexOf('<script src="/assets/aivideo-vp-kapi.js?v=p106" defer></script>');
     assert.ok(i > 0 && k > i, sayfa);
     assert.equal(h.split("aivideo-vp-kapi.js").length - 1, 1, sayfa);
   }
@@ -147,14 +147,14 @@ test("yükleyici: aivideo_pro varsa 1 stil + 6 betik sırayla (async=false), bir
   const o = ortam({ hak });
   o.window.smcHak.av({ aivideo_pro: PRO });
   o.window.smcHak.av({ aivideo_pro: PRO });
-  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p58"]]);
+  assert.deepEqual(o.head.map(e => [e.tag, e.rel, e.href]), [["link", "stylesheet", "/assets/aivideo-pro.css?v=p59"]]);
   assert.deepEqual(o.body.map(e => [e.tag, e.src, e.async]), [
     ["script", "/assets/aivideo-pro.js?v=p20", false],
     ["script", "/assets/aivideo-pro-surucu.js?v=p54", false],
     ["script", "/assets/aivideo-pro-projeler.js?v=p14", false],
     ["script", "/assets/aivideo-pro-devam.js?v=p14", false],
     ["script", "/assets/aivideo-pro-ses.js?v=p4", false],
-    ["script", "/assets/aivideo-pro-arayuz.js?v=p80", false],
+    ["script", "/assets/aivideo-pro-arayuz.js?v=p81", false],
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(o.window.SmcAvProBilgi)), PRO);
   assert.equal(Object.isFrozen(o.window.SmcAvProBilgi), true);
@@ -2475,8 +2475,8 @@ test("vpux21 CSS (p24): kart AI Video görünümünde; iç içe gölge/amber üs
   assert.ok(!/z-index|!important|url\(|accent/.test(b.replace(/\/\*[^]*?\*\//g, "")));
   assert.ok(oku("assets/aivideo.css").includes(".av-yy-kart:empty,.av-yy-kuyruk[hidden]{display:none}"), "boş kart görünmez (aivideo.css)");
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("VC = 'p58', VA = 'p80'"));
-  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p105" defer></script>'), h);
+  assert.ok(kapi.includes("VC = 'p59', VA = 'p81'"));
+  for (const h of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(h).includes('<script src="/assets/aivideo-vp-kapi.js?v=p106" defer></script>'), h);
 });
 
 // ---- vpux23 (Y4 / B2.1 / B2.2): denetim taslağı güvenli ekran + taslakta ücretsiz deneme ----
@@ -3863,7 +3863,7 @@ function sonIstemYaz(D, x) {
 
 test("vpux214 → vpux33 ?v: vp-kapi V p35 / VC p53 / VA p64 / VK p11 / VJ p6 / VD p7 / VS p4 (Projeler, devam ve ses arayüzden önce), HTML p75; KP'de dosya adı birleştirilerek kalır", () => {
   const kapi = oku("assets/aivideo-vp-kapi.js");
-  assert.ok(kapi.includes("var V = 'p54', VC = 'p58', VA = 'p80', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4'"));
+  assert.ok(kapi.includes("var V = 'p54', VC = 'p59', VA = 'p81', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4'"));
   assert.ok(kapi.indexOf("'-ses.js?v=' + VS") > kapi.indexOf("'-devam.js?v=' + VD") && kapi.indexOf("'-ses.js?v=' + VS") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-devam.js?v=' + VD") > kapi.indexOf("'-projeler.js?v=' + VJ") && kapi.indexOf("'-devam.js?v=' + VD") < kapi.indexOf("'-arayuz.js?v=' + VA"));
   assert.ok(kapi.indexOf("'-projeler.js?v=' + VJ") > kapi.indexOf("'-surucu.js?v=' + V") && kapi.indexOf("'-projeler.js?v=' + VJ") < kapi.indexOf("'-arayuz.js?v=' + VA"));
@@ -5381,7 +5381,7 @@ test("vpux219 CSS: Ayrıntılar satırı Süre'ye bitişik, iç düzen yerel avp
 // ---------------------------------------------------------------- vpux219 inceleme ----------------------------------------------------------------
 /* sekme deposu (sessionStorage) gerçek Map; localStorage boş kalır */
 const seDepo = (ilk = {}) => { const m = new Map(Object.entries(ilk)); return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); } }; };
-const TASLAK_K = "smc-avp-form-taslak";
+const TASLAK_K = "studyo-son-avp-taslak";
 
 test("vpux219 inceleme 1: Düzenle/Tanımla'ya basınca istem + biçim + süre + marka seçimi sekme deposuna yazılır; yeniden yüklenen sayfa formu onlarla açar ve kaydı siler; 1 saatten eski kayıt yok sayılır; bfcache dönüşü kaydı siler (TR/EN)", async () => {
   for (const lang of ["tr", "en"]) {
@@ -6746,5 +6746,57 @@ test("vpux42 aşama: arayüz planın yapısını sürücünün mesajListe'sine v
     assert.deepEqual([son[1], son[3] || null], ["konu", yapi || null], lang + " " + yapi);
     assert.deepEqual(SUR.mesajListe(...son), yapi ? SUR.MESAJ_AN[lang] : SUR.MESAJ_BICIM[lang].konu, lang);
     assert.equal(sinifli(D.panel, "avp-mesaj")[0].textContent, (yapi ? SUR.MESAJ_AN[lang] : SUR.MESAJ_BICIM[lang].konu)[0], "satırda listenin ilk cümlesi " + lang);
+  }
+});
+
+/* ---- video3 ara: yazılmış istem yenilemede geri gelir ---- */
+const TAS_K = "studyo-son-avp-taslak";
+const gercekDepo = (ilk = {}) => { const m = new Map(Object.entries(ilk)); return { m, getItem: k => (m.has(k) ? m.get(k) : null), setItem(k, v) { m.set(k, String(v)); }, removeItem(k) { m.delete(k); } }; };
+const yenileDom = (lang, ses, yerel, ek) => canliDom(lang, { bekleyen: false, ek: (w, D) => { w.sessionStorage = ses; w.localStorage = yerel; D.gider = []; w.addEventListener = (t, fn) => { if (t === "pagehide") D.gider.push(fn); }; if (ek) ek(w, D); } });
+const alanV = D => bul(formu(D), x => x.tag === "textarea")[0];
+
+test("video3 ara: yazı yazarken sekme deposuna girer, yenilemede geri gelir; silince kayıt da gider; başka hesapta gelmez (TR/EN)", () => {
+  for (const lang of ["tr", "en"]) {
+    const ses = gercekDepo(), yerel = gercekDepo({ "smc-yerel-sahip": "a1" }), D = yenileDom(lang, ses, yerel);
+    assert.equal(ses.getItem(TAS_K), null, "boş form kayıt bırakmaz");
+    yazT(alanV(D), "Kahve mi çay mı");
+    assert.equal(JSON.parse(ses.getItem(TAS_K)).istem, "Kahve mi çay mı", lang);
+    const D2 = yenileDom(lang, ses, yerel);
+    assert.equal(alanV(D2).value, "Kahve mi çay mı", "yenilemede geri gelir " + lang);
+    for (const fn of D2.gider) fn();
+    assert.equal(alanV(yenileDom(lang, ses, yerel)).value, "Kahve mi çay mı", "ikinci yenilemede de " + lang);
+    yazT(alanV(D2), "   ");
+    assert.equal(ses.getItem(TAS_K), null, "silinen yazı geri gelmez");
+    yazT(alanV(D2), "A hesabının yazısı");
+    yerel.setItem("smc-yerel-sahip", "b2");
+    for (const fn of D2.gider) fn();
+    assert.equal(ses.getItem(TAS_K), null, "hesap değişince formdaki yazı yazılmaz, kayıt silinir");
+    ses.setItem(TAS_K, JSON.stringify({ t: Date.now(), sahip: "a1", istem: "A hesabının yazısı" }));
+    assert.equal(alanV(yenileDom(lang, ses, yerel)).value || "", "", "başka hesabın yazısı gelmez " + lang);
+  }
+});
+
+test("video3 ara: istek gidince kayıt durur, üretim kabul edilince ('arka' ya da 'is') silinir", () => {
+  for (const [tip, veri] of [["arka", {}], ["is", { id: "is-1" }]]) {
+    const ses = gercekDepo(), D = yenileDom("tr", ses, gercekDepo());
+    yazT(alanV(D), "Kahve mi çay mı, iki seçenekli");
+    gonderForm(D);
+    assert.equal(D.baslat.length, 1);
+    assert.ok(ses.getItem(TAS_K), "kabulden önce yazı elde (bağlantı koparsa yenilemede gelir)");
+    D.olay(tip, veri);
+    assert.equal(ses.getItem(TAS_K), null, tip + ": silindi");
+    for (const fn of D.gider) fn();
+    assert.equal(ses.getItem(TAS_K), null, tip + ": sayfadan çıkış geri yazmaz");
+  }
+});
+
+test("video3 ara: depo kapalıysa ya da doluysa form bugünkü gibi çalışır", () => {
+  const kapali = () => { throw new Error("SecurityError"); };
+  for (const ses of [{ getItem: kapali, setItem: kapali, removeItem: kapali }, { getItem: () => null, setItem: kapali, removeItem() {} }]) {
+    const D = yenileDom("tr", ses, ses);
+    yazT(alanV(D), "Kahve mi çay mı, iki seçenekli");
+    for (const fn of D.gider) fn();
+    gonderForm(D);
+    assert.equal(D.baslat.length, 1);
   }
 });

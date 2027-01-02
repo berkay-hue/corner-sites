@@ -77,7 +77,7 @@ test('EN eşliği: iki sayfanın id, name, data, sınıf ve yüklenen dosyaları
 
 test('?v pinleri ve yükleme sırası: eski css, ortak yüzey, sayfanın tasarımı en sonda', () => {
   for (const s of [TR, EN]) {
-    const yer = ['studyo-kuyruk.css?v=f46', 'tasarim-yuzey.css?v=f1', 'tasarim-kuyruk.css?v=f2'].map((x) => s.indexOf('/assets/' + x + '"'));
+    const yer = ['studyo-kuyruk.css?v=f46', 'tasarim-yuzey.css?v=f2', 'tasarim-kuyruk.css?v=f2'].map((x) => s.indexOf('/assets/' + x + '"'));
     assert.ok(yer.every((x) => x > 0) && yer[0] < yer[1] && yer[1] < yer[2], String(yer));
     assert.equal(s.lastIndexOf('rel="stylesheet"'), s.indexOf('rel="stylesheet"', s.lastIndexOf('<link', yer[2])));
     assert.ok(s.includes('/assets/studyo-kuyruk.js?v=f55"'));
@@ -86,7 +86,7 @@ test('?v pinleri ve yükleme sırası: eski css, ortak yüzey, sayfanın tasarı
 
 test('tasarim-yuzey.css ortak dosyadır, burada değişmez', () => {
   const h = crypto.createHash('sha1').update(fs.readFileSync(new URL('assets/tasarim-yuzey.css', K))).digest('hex');
-  assert.equal(h, '51cf591f6c78babe8c442688f72f873762d9f7a6');
+  assert.equal(h, 'd089eb739da736067e08ebe46679e7a71d9e33e2');
 });
 
 test('≥1024: sahne solda, panel sağda; ikisi ayrı kayar, sayfa kaymaz', () => {

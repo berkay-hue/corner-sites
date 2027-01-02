@@ -3,13 +3,14 @@
 :root{--ts-bas:57px;--ts-panel:360px;--ts-zemin:var(--ck-surface-3,var(--sunken));--ts-golge:color-mix(in srgb,var(--sahne-bg) 35%,transparent);--ts-cizgi:color-mix(in srgb,var(--ink) 18%,transparent)} /* lint-izin: sahne tonları --ink'ten türer */
 @media (min-width:1340px){:root{--ts-panel:400px}}
 @media (min-width:1800px){:root{--ts-panel:440px}}
-.ty-ornek-ad.ty-ornek-ad{align-self:flex-start;width:max-content;margin:0;padding:2px var(--s2);border:1px solid var(--edge);border-radius:var(--ck-r-sm);background:var(--surface);color:var(--ink);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:0;text-transform:none}
-#icerik#icerik:is(.ty,.tc) h1{font-weight:700;letter-spacing:-.025em}
+.ty-ornek-ad.ty-ornek-ad{align-self:flex-start;width:max-content;margin:0;padding:var(--s0) var(--s2);border:1px solid var(--edge);border-radius:var(--ck-r-sm);background:var(--surface);color:var(--ink);font:var(--w-600) var(--ck-fs-12)/var(--ck-lh-12) var(--govde);letter-spacing:0;text-transform:none}
+#icerik#icerik:is(.ty,.tc) h1{font-weight:700;letter-spacing:-.025em} /* lint-izin: sayfa başlığı 700, onaylı dil */
 /* alan adları: küçük büyük-harf yerine düz 13/600 */
 #icerik#icerik.ty :is(.st-etiket,legend.st-etiket){font:var(--t-13-k);letter-spacing:0;text-transform:none;color:var(--ink)}
 #icerik#icerik.ty .st-etiket .zor{font:var(--t-12);color:var(--ink2)}
 @media (min-width:1024px){
-  #icerik#icerik.ty{display:flex;flex-wrap:wrap;align-content:flex-start;box-sizing:border-box;width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:560px;margin:0;padding:0;overflow:clip}
+  /* taban 400: alçak ekranda (1280×560) çerçeve ekrana sığar, eylem bandı görünür kalır; daha alçakta sayfa kayar */
+  #icerik#icerik.ty{display:flex;flex-wrap:wrap;align-content:flex-start;box-sizing:border-box;width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:400px;margin:0;padding:0;overflow:clip}
   #icerik#icerik.ty>*{flex:0 0 100%;box-sizing:border-box;min-width:0}
   #icerik#icerik.ty>.st-bas{position:static;display:flex;align-items:center;height:var(--ts-bas);min-height:0;margin:0;padding:0 var(--s6);border-bottom:1px solid var(--line);background:var(--surface)}
   #icerik#icerik.ty>.st-bas>div{display:flex;align-items:baseline;gap:var(--s3);min-width:0}
@@ -46,10 +47,10 @@
 body[data-masa] #icerik#icerik :is(.st-bas,.st-sayfa-bas) h1{font-weight:700;letter-spacing:-.025em} /* lint-izin: sayfa başlığı 700, onaylı dil */
 .tm-etiket{display:inline-block;flex:none;padding:var(--s0) var(--s2);border:1px solid var(--edge);border-radius:var(--ck-r-sm);color:var(--ink);font:var(--t-12-k)}
 /* günün cevabı: her yüzeyin en büyük yazısı */
-.tm-cevap{margin:0;color:var(--ink);font:650 var(--tm-soru)/1.16 var(--baslik);letter-spacing:-.025em;text-wrap:balance}
+.tm-cevap{margin:0;color:var(--ink);font:650 var(--tm-soru)/1.16 var(--baslik);letter-spacing:-.025em;text-wrap:balance} /* lint-izin: günün cevabı 650, yüzeyin en büyük yazısı; onaylı dil */
 .tm-cevap-alt{margin:var(--s2) 0 0;max-width:60ch;color:var(--ink2);font:var(--t-13);text-wrap:pretty}
 @media (min-width:1024px){
-  body[data-masa] #icerik#icerik{display:flex;flex-direction:column;box-sizing:border-box;width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:560px;margin:0;padding:0;overflow:clip}
+  body[data-masa] #icerik#icerik{display:flex;flex-direction:column;box-sizing:border-box;width:auto;max-width:none;height:calc(100dvh - var(--st-ust) - var(--cerez-h,0px));min-height:400px;margin:0;padding:0;overflow:clip}
   body[data-masa] #icerik#icerik>*{flex:none;box-sizing:border-box}
   body[data-masa] #icerik#icerik>.tm-bas{position:static;display:flex;align-items:center;gap:var(--s4);width:auto;max-width:none;height:var(--tm-bas);margin:0;padding:0 var(--s6);border:0;border-bottom:1px solid var(--line);background:var(--surface)}
   body[data-masa] #icerik#icerik>.tm-bas>div{display:flex;align-items:baseline;gap:var(--s3);min-width:0}
@@ -62,6 +63,6 @@ body[data-masa] #icerik#icerik :is(.st-bas,.st-sayfa-bas) h1{font-weight:700;let
   body[data-masa] #icerik .ana>section:not([hidden]):has(>.kol>.ck-durum){display:flex;flex:1;flex-direction:column;width:auto;max-width:none;min-height:0;margin:0;padding:0}
   body[data-masa] #icerik .ana>section>.kol:has(>.ck-durum){display:flex;flex:1;flex-direction:column;box-sizing:border-box;width:auto;max-width:none;min-height:0;margin:0;padding:0;background:var(--ts-zemin)}
   body[data-masa] #icerik .kol:has(>.ck-durum)>.ekran-bas{display:flex;flex:none;align-items:center;box-sizing:border-box;height:var(--tm-bas);margin:0;padding:0 var(--s6);border-bottom:1px solid var(--line);background:var(--surface)}
-  body[data-masa] #icerik .kol:has(>.ck-durum)>.ekran-bas h1{margin:0;font-weight:700;letter-spacing:-.025em} /* lint-izin */
+  body[data-masa] #icerik .kol:has(>.ck-durum)>.ekran-bas h1{margin:0;font-weight:700;letter-spacing:-.025em} /* lint-izin: durum kartı başlığı 700, onaylı dil */
   body[data-masa] #icerik .kol>.ck-durum{width:min(560px,100% - 48px);margin:auto}
 }

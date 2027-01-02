@@ -210,7 +210,7 @@
   video3 F1 (p104→p105): VA p79→p80 (örnek çipleri müşteri işine göre, oyun biçimleri sonda ayrı grupta). */
 (function (w, d) {
   'use strict';
-  var V = 'p54', VC = 'p58', VA = 'p80', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p54', VC = 'p59', VA = 'p81', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {

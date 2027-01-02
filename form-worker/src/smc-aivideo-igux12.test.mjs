@@ -76,8 +76,8 @@ test('otoAc: edOto yalnız istenen proje bulunup açıldıktan sonra (acTaslak s
   assert.ok(/acTaslak\(t,true,function\(\)\{[^}]*r\.ed&&edOto\(P\)[^}]*\}\)/.test(o), 'proje yüklendikten sonra (acTaslak geri çağrısında)');
   assert.ok(/if\(!\(r\.ed&&edOto\(P\)\)\)otoNot\(m,t\)/.test(o), 'pencere açıldıysa "Proje açıldı" bildirimi yok (inert bölgede duyurulmaz); açılmadıysa bildirim aynen');
   assert.equal(o.split('edOto(').length - 1, 1, 'tek çağrı');
-  assert.ok(o.indexOf('if(!t){baslangic();') < o.indexOf('edOto('), 'proje yoksa başlangıç formu, pencere yok');
-  assert.ok(/if\(ptBekle\|\|r\.yeni\|\|!r\.var_\|\|!w\.indexedDB\)\{baslangic\(\);/.test(o), 'erken dönüş yolları aynen');
+  assert.ok(o.indexOf('if(!t){dondur();') < o.indexOf('edOto('), 'proje yoksa başlangıç formu, pencere yok');
+  assert.ok(/if\(ptBekle\|\|r\.yeni\|\|!r\.var_\|\|!w\.indexedDB\)\{dondur\(\);/.test(o), 'erken dönüş yolları aynen');
   assert.ok(o.startsWith('function otoAc(){if(otoYapildi){baslangic();return}otoYapildi=true;'), 'sayfa başına bir kez');
   assert.ok(JS.includes("if(!EDA)edY.hidden=true;else P.edB=EDA.kok.querySelector('.av-ed-dugme');"), 'düğme disaPanel EDA kökünden');
   assert.ok(EDS.includes("var b=el('button','btn btn-cizgi av-ed-dugme',M.dugme)"), 'aivideo-editore.js düğme sınıfı (değişmedi)');
@@ -182,9 +182,9 @@ test('uçtan uca: editore=1 → gerçek "Editör’de düzenle" penceresi 1 kez 
 test('kapsam: aivideo-editore.js f5 aynen (içerik ve ?v), hak-cip.js/kabuk dokunulmadı; edOto yalnız aivideo.js açılışında; dize ve satır içi stil yok', () => {
   assert.ok(EDS.startsWith('/* aivideo-editore.js?v=f7 '));
   for (const [ad, H] of [['ai-video.html', oku('ai-video.html')], ['en/ai-video.html', oku('en/ai-video.html')]]) {
-    assert.equal(H.split('<script src="/assets/aivideo.js?v=f103" defer></script>').length - 1, 1, ad);
+    assert.equal(H.split('<script src="/assets/aivideo.js?v=f104" defer></script>').length - 1, 1, ad);
     assert.ok(!H.includes('/assets/aivideo.js?v=f85"'), ad + ' eski');
-    assert.ok(H.includes('/assets/aivideo-editore.js?v=f7"') && H.indexOf('/assets/aivideo-editore.js?v=f7"') < H.indexOf('/assets/aivideo.js?v=f103"'), ad + ' sıra');
+    assert.ok(H.includes('/assets/aivideo-editore.js?v=f7"') && H.indexOf('/assets/aivideo-editore.js?v=f7"') < H.indexOf('/assets/aivideo.js?v=f104"'), ad + ' sıra');
   }
   const e = islev('edOto');
   assert.ok(!/innerHTML|style\.|T\(|'[^']*\s[^']*'/.test(e.replaceAll("'.av-ed-dugme'", '').replaceAll("'dialog[open]'", '').replaceAll("'smc:editor'", '').replaceAll("'function'", '')), 'kullanıcı metni / stil yok');
