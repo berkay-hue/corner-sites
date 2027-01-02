@@ -178,7 +178,7 @@
   const POZ = Object.freeze(['ayakta', 'yuruyor', 'kosuyor', 'oturuyor', 'yaziyor', 'tasiyor', 'isaret', 'omuzsilk', 'cokmus', 'seviniyor']);
   const IFADE = Object.freeze(['notr', 'mutlu', 'gulen', 'uzgun', 'saskin', 'kizgin', 'dusunceli', 'utangac']);
   const K7_ISARET_MAX = 8192;
-  const katla = x => String(x == null ? '' : x).normalize('NFC').replace(/[İI]/g, 'i').toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const katla = x => String(x == null ? '' : x).normalize('NFC').replace(/[İI]/g, 'i').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();   // lint-izin: karşılaştırma anahtarı, sunucu katla ile birebir
   const seciliKod = (x, L) => (typeof x === 'string' && L.includes(x.trim().toLowerCase()) ? x.trim().toLowerCase() : undefined);   // lint-izin: ASCII kod, sunucu ile birebir
   const adTemiz = x => Array.from(String(typeof x === 'string' ? x : '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>{}"'`\\]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 24).join('').trim();
