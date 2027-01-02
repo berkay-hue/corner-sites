@@ -40,7 +40,7 @@ test("Viral Pro çipleri: her örnek istem TR ve EN'de istemcide ve sunucuda bek
 test("AI Video örnekleri: kısa etiket görünür, istemin kendisi değil; istem ≤300; yapılar beklenen (önce/sonra, serbest tanıtım, karşılaştırma)", () => {
   const BEK = ["once_sonra", null, "karsilastirma"];
   assert.equal(AR.ORNEKLER.length, 3);
-  assert.deepEqual(AR.ORNEKLER.map((o) => [o[3], o[4]]), [["Önce ve sonra", "Before and after"], ["İşini 30 saniyede anlat", "Your business in 30 sec"], ["Karşılaştırma", "Side by side"]]);
+  assert.deepEqual(AR.ORNEKLER.map((o) => [o[3], o[4]]), [["Önce ve sonra", "Before and after"], ["İşini kısaca anlat", "Your business in brief"], ["Karşılaştırma", "Side by side"]]);
   AR.ORNEKLER.forEach((o, i) => {
     for (const [istem, etiket] of [[o[1], o[3]], [o[2], o[4]]]) {
       assert.ok(istem.length >= 60 && istem.length <= 300, etiket + " " + istem.length);
@@ -137,10 +137,10 @@ test("önceki sürümün örnek metinleri tanınır: alanda kalan eski örnek ku
   }
 });
 
-test("sayfalar: yeni sürümler iki dilde yükleniyor; kapı arayüzü p80 ile çağırır", () => {
+test("sayfalar: yeni sürümler iki dilde yükleniyor; kapı arayüzü p81 ile çağırır", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = readFileSync(new URL(p, SITE), "utf8");
-    for (const s of ['/assets/aivideo.js?v=f103"', '/assets/aivideo.css?v=f74"', '/assets/aivideo-arayuz.js?v=f31"', '/assets/aivideo-vp-kapi.js?v=p105"']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['/assets/aivideo.js?v=f104"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f32"', '/assets/aivideo-vp-kapi.js?v=p106"']) assert.ok(h.includes(s), p + " " + s);
   }
-  assert.ok(readFileSync(yol("aivideo-vp-kapi.js"), "utf8").includes("VA = 'p80'"));
+  assert.ok(readFileSync(yol("aivideo-vp-kapi.js"), "utf8").includes("VA = 'p81'"));
 });

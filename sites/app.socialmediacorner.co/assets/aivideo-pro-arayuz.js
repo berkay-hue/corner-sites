@@ -1048,19 +1048,26 @@
     let sonMarka = null;   // vpux219: "Marka sesimi kullan" seçimi (null = varsayılan açık); forma dönüşte gelir, Yeni Pro video sıfırlar
     /* vpux219 inceleme 1: formdan Marka sesi sayfasına (aynı sekme) giderken istem ve seçimler sekme deposuna yazılır; sayfa önbellekten
        (bfcache) dönmez de yeniden yüklenirse açılışta bir kez okunur ve silinir (1 saatten eskisi yok sayılır). Önbellekten dönüşte
-       form zaten yerinde: kayıt silinir. Yalnız bu sekme (sessionStorage); istem sunucuya ya da kalıcı depoya gitmez. */
-    const TASLAK_ANAHTAR = 'smc-avp-form-taslak', TASLAK_MS = 3600000;
+       form zaten yerinde: kayıt silinir. Yalnız bu sekme (sessionStorage); istem sunucuya ya da kalıcı depoya gitmez.
+       video3 ara: aynı kayıt yazarken ve sayfadan çıkarken de tutulur (G.tut), yenilemede yazı geri gelir; üretim kabul edilince ('arka' /
+       'is') silinir. "studyo-son-" öneki çıkışta hesap temizliğine girer; kayıt hesap etiketini taşır, etiket değiştiyse ne okunur ne yazılır. */
+    const TASLAK_ANAHTAR = 'studyo-son-avp-taslak', TASLAK_MS = 3600000;
     let depoS = null;
     try { depoS = w.sessionStorage || null; } catch (e) { depoS = null; }
+    const sahipOku = () => { try { return w.localStorage.getItem('smc-yerel-sahip') || ''; } catch (e) { return ''; } };
+    let sahipIlk = sahipOku();   // sayfadaki yazının hesabı; sonradan değişirse (çıkış, başka hesap) yazı o hesaba yazılmaz
     function taslakYaz(o) {
-      try { if (depoS) depoS.setItem(TASLAK_ANAHTAR, JSON.stringify({ t: Date.now(), istem: String(o.istem || '').slice(0, ISTEM_MAX), bicim: o.bicim, sure: o.sure, marka: o.marka })); } catch (e) { /* dolu ya da kapalı */ }
+      const sahip = sahipOku();
+      if (!sahipIlk) sahipIlk = sahip;
+      if (sahip !== sahipIlk) { taslakSil(); return; }
+      try { if (depoS) depoS.setItem(TASLAK_ANAHTAR, JSON.stringify({ t: Date.now(), sahip, istem: String(o.istem || '').slice(0, ISTEM_MAX), bicim: o.bicim, sure: o.sure, marka: o.marka })); } catch (e) { /* dolu ya da kapalı */ }
     }
     function taslakSil() { try { if (depoS) depoS.removeItem(TASLAK_ANAHTAR); } catch (e) { /* yok */ } }
     function taslakOku() {
       let o = null;
       try { o = depoS ? JSON.parse(depoS.getItem(TASLAK_ANAHTAR) || 'null') : null; } catch (e) { o = null; }
       taslakSil();
-      if (!o || typeof o !== 'object' || !(Date.now() - Number(o.t) < TASLAK_MS) || typeof o.istem !== 'string') return false;
+      if (!o || typeof o !== 'object' || !(Date.now() - Number(o.t) < TASLAK_MS) || typeof o.istem !== 'string' || (o.sahip || '') !== sahipOku()) return false;
       sonIstem = o.istem.slice(0, ISTEM_MAX);
       sonBicim = typeof o.bicim === 'string' ? o.bicim : null;
       sonSure = typeof o.sure === 'number' && isFinite(o.sure) ? o.sure : null;
@@ -1181,6 +1188,7 @@
         if (y && !yakin) duyur(n >= ISTEM_MAX ? M.sayacTam : f(M.sayacSinir, { n: ISTEM_MAX - n }));   // yapıştırma sınırı doldurursa "0 kaldı" denmez
         yakin = y;
         if (n >= ISTEM_MAX) sy.setAttribute('data-tam', ''); else sy.removeAttribute('data-tam');   // sınırda kalın (renk değil, ağırlık)
+        if (G.ta === ta) G.tut();   // video3 ara: yazı ve çip sekme deposuna
       };
       ta.addEventListener('input', say); say();
       /* AX11 C03-5: örnek seçili biçimden (placeholder biçimle değişir). vpux27 (U2.1): "Örnekle doldur" yerine istemin altında AX15 "Dene:"
@@ -1379,7 +1387,8 @@
       if (sureler.length) fm.appendChild(sd);
       /* vpux219: "Ayrıntılar · Marka sesi açık ›" (sürücüde markaSesi yoksa null). inceleme 1: Düzenle/Tanımla aynı sekmede Marka sesi
          sayfasını açar; yazılan istem ve seçimler önce sekme deposuna yazılır (taslakYaz), sayfa yeniden yüklenirse form onlarla açılır */
-      const mk = markaSatiri({ acik: !!(ops && ops.odakMarka), git: () => { if (G.ta === ta) taslakYaz({ istem: ta.value, bicim: bicimVar ? bSec : null, sure: sSec, marka: sonMarka }); } });
+      const secimler = () => ({ istem: ta.value, bicim: bicimVar ? bSec : null, sure: sSec, marka: sonMarka });
+      const mk = markaSatiri({ acik: !!(ops && ops.odakMarka), git: () => { if (G.ta === ta) taslakYaz(secimler()); } });
       if (mk) fm.appendChild(mk.kok);
 
       /* vpux27 (N1.3/N3.3): yerel niyet süzgeci (SmcAvPro.niyetIpucu; ağ yok, ücretsiz, yalnız öneri). Yazma durunca 400 ms sonra; çip, biçim
@@ -1494,6 +1503,7 @@
       if (bildiri && !bkUst && !kilitUst) bildiriKur();
       if (ops && ops.odakBicim && bicimVar) G.odak = radyolar.filter(r => r.checked)[0] || G.odak;
       G.ta = ta;
+      G.tut = () => { if (ta.value.trim()) taslakYaz(secimler()); else taslakSil(); };
       if (ops && ops.odakIstem) G.odak = ta;
       if (ops && ops.odakMarka && mk) G.odak = mk.tetik;   // vpux219 inceleme 3: yasak kelime taslağından dönüş   // vpux24 (U4.5): "İstemi düzenle" dönüşü; odakla() imleci sona koyar
       const mal = Number(B.hak) > 0 ? f(M.notHak, { n: B.hak }) : M.notHakYok;
@@ -1514,6 +1524,7 @@
         if (h) { ta.setAttribute('aria-invalid', 'true'); ta.setAttribute('aria-describedby', sy.id + ' ' + ah.id); ta.focus(); return; }
         ta.removeAttribute('aria-invalid'); ta.setAttribute('aria-describedby', sy.id);
         sonIstem = ist; sonBicim = bicimVar ? bSec : null; sonSure = sSec;   // vpux26 B1.7: forma dönüşte son seçimler gelir
+        G.tut();
         const g = { istem: ist, bicim: bicimVar && bSec ? bSec : OTO, dil: EN ? 'en' : 'tr' };
         kosuOto = g.bicim === OTO;
         if (sSec > 0) g.sure_sn = sSec;
@@ -1907,6 +1918,7 @@
       G.mesaj.textContent = m; G.mesajAdim = m ? v.adim : null;
     }
     function olayAl(tip, v) {
+      if (tip === 'arka' || tip === 'is') taslakSil();   // video3 ara: üretim kabul edildi; yenilemede kayıtlı iş sürer, form değil
       if (!aktif) return;   // iptal sonrası gelen geç olaylar ekranı değiştirmez
       if (tip === 'son' || tip === 'hata') aktif = false;
       if (tip === 'ara') { araAl(v); return; }   // vpux37: video izlenebilir (kalite turları sürüyor)
@@ -2843,7 +2855,7 @@
       try { g.t.kapat(); } catch (e) { /* kapalı */ }
       try { surucu.temizle(g.is_id); } catch (e) { /* yok */ }   // yalnız o işin kaydı; bu arada başlayan işin kaydına dokunulmaz
     }
-    if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', () => { geriBosalt(); eskiyiBirak(); });   // vpux210 inceleme 7: önce bekleyen geri bildirim kaydı
+    if (typeof w.addEventListener === 'function') w.addEventListener('pagehide', () => { if (G && G.tut && G.ta && G.ta.isConnected !== false) G.tut(); geriBosalt(); eskiyiBirak(); });   // vpux210 inceleme 7: önce bekleyen geri bildirim kaydı
     /* vpux219: Marka sesi sayfasından Geri ile dönülünce (bfcache) form satırı güncel profili yeniden okur; form yerinde olduğundan
        sekme deposundaki form taslağı silinir (inceleme 1) */
     if (typeof w.addEventListener === 'function') w.addEventListener('pageshow', e => { if (e && e.persisted) { taslakSil(); if (G && typeof G.markaYenile === 'function') G.markaYenile(); } });

@@ -322,6 +322,11 @@
   .av-sahnelik{padding:var(--s6)}
   .av-bas-izgara{grid-template-columns:minmax(0,1fr) minmax(16rem,22rem);align-items:start}
 }
+/* video3ara: geniş ekranda örnek kartları yan yana; kart kısalır, yazı boyu ve 44 px hedef aynı kalır */
+@media (min-width:1340px){
+  .av-ornekler{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .av-ornek-baslik,.av-ornek-neden{grid-column:1/-1}
+}
 @media (max-width:640px){.av-kart{padding:var(--s4)}.av-sahne{padding:var(--s2b)}}
 @media (prefers-reduced-motion:reduce){.av-muzik-ac,.av-muzik-ac::after,.av-parca-etiket,.av-pcip label,.av-ilerle-dugme::before,.av-katla-ikon,.av-ornek{transition:none}}
 @media (forced-colors:active){

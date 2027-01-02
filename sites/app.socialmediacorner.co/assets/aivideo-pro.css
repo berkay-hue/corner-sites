@@ -592,6 +592,9 @@ body:has(#avp-panel) .ck-modal .ck-btn:not(:disabled){color:var(--_fg)}
     .avp-form>.avp-marka-ac:not(.avp-bicim-ac~*):not(.avp-sure-ac~*),.avp-form>.avp-form-bilgi:not(.avp-bicim-ac~*):not(.avp-sure-ac~*):not(.avp-marka-ac~*){break-before:column;border-top:0;padding-top:0}
     .avp-ornek-cipler:not([hidden]){flex-wrap:wrap;overflow:visible}
     .avp-projeler-liste{grid-template-columns:repeat(auto-fill,minmax(min(100%,28rem),1fr))}}
+@container avp-panel (min-width:70rem) and (max-width:76rem){
+    .avp-ornek-cipler>.av-ornek-cip-baslik{flex-basis:100%}
+    :lang(en) .avp-ornek-cipler{column-gap:var(--s1)}}
 @container avp-panel (min-width:58rem){
     .avp-sonuc-sag{grid-template-columns:minmax(15rem,1fr) minmax(16rem,1fr);grid-template-rows:repeat(10,auto) 1fr;column-gap:var(--g3);row-gap:0}
     .avp-sonuc-sag>*{grid-column:1}
