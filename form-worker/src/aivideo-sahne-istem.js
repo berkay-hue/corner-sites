@@ -298,7 +298,7 @@ const YAR7_DEGIS = [
   ["16. İnsan ve nesneyi listedeki adla y.ikon ile çiz (ÖNERİLEN İKONLAR varsa önce onlar); gülen yüz, surat ya da daire+göz çizme.",
     "16. Nesneyi listedeki adla y.ikon ile çiz (önce ÖNERİLEN İKONLAR). İnsan: KARAKTER ARACI verildiyse y.karakter, yoksa y.ikon; yüzü elle çizme."],
   ["(veride cubuk/halka/sayac)", "(veride VERİ ARACI, yoksa cubuk/halka/sayac)"],
-  ["Kavramsız en çok 1 soluk arka plan şekli, bant dışında.", "Mekân: 2–3 soluk büyük şekil, bant dışında."],
+  ["Kavramsız en çok 1 soluk arka plan şekli, bant dışında.", "Mekân: 2–3 ikincil büyük şekil, bant dışında."],
 ];
 export const SAHNE_SISTEM_YAR7_BLOK = degistir("YAR7", SAHNE_SISTEM_YAR3_BLOK, YAR7_DEGIS);
 // Klipli sahnede klip zaten olayı gösterir: üstüne yalnız kısa yazı şeridi ve tek vurgu.

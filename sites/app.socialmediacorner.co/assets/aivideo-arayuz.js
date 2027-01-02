@@ -559,8 +559,8 @@
   ];
   /* video3 F6: k7 açık hesapta altı tür. Çip yalnız istemi yazar; görsel dili ve stili seçmez */
   const ORNEKLER7 = [
-    ['kinetic', 'Muhasebe ofisinde ay sonu: beklenti ve gerçek. Karikatür olsun. Beklentide evraklar zamanında ve düzenli gelir; gerçekte hepsi son gün, poşet içinde gelir.',
-      'Month-end at an accounting office: expectation vs reality, as a cartoon. Expected: tidy files, on time. Reality: a bag full of receipts on the last day.', 'Beklenti ve gerçek', 'Expectation vs reality',
+    ['kinetic', 'Muhasebe ofisinde ay sonu: beklenti ve gerçek. Karikatür olsun. Beklentide evraklar zamanında ve düzenli gelir; gerçekte hepsi son gün, koli içinde gelir.',
+      'Month-end at an accounting office: expectation vs reality, as a cartoon. Expected: tidy files, on time. Reality: a box full of receipts on the last day.', 'Beklenti ve gerçek', 'Expectation vs reality',
       'Muhasebe ofisinde ay sonu', 'Month-end at an accounting office'],
     ORNEKLER[0],
     ['oynat', 'Ofislere düzenli temizlik hizmeti veriyoruz. 30 saniyede anlat: sabaha hazır ofis, sabit ekip, kolay planlama. Sonda teklif alma çağrısı olsun.',

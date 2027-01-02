@@ -32,14 +32,20 @@ export const katla = s => String(s ?? "").normalize("NFC").replace(/[İI]/g, "i"
 const CIZGI = "(?:karikatur|cartoon|caricature|cizgi film|cizgi karakter|cizgi roman|comic strip)";
 const CIZGI_RE = new RegExp(`\\b${CIZGI}(?!ist|cu|siz|suz)[a-z']*`, "g");
 // konu karikatürün kendisiyse (kurs, sergi, dergi) ya da olumsuzsa biçim isteği değildir
-const CIZGI_KONU = /^\s*(?:kurs|atolye|sergi|muze|dergi|kitab|kitap|yarisma|okul|egitim|kanal|magaza|class|course|exhibition|museum|magazine|network|channel|store|shop)/;
+const CIZGI_KONU = /^\s*(?:kurs|atolye|sergi|muze|dergi|kitab|kitap|yarisma|okul|egitim|kanal|magaza(?!m)|class|course|exhibition|museum|magazine|network|channel|store|shop)/;
 const CIZGI_YOK = /^[^.!?;]{0,24}?\b(?:istemi|isteme|olmasin|olmadan|kullanma|koyma|yapma|cizme|degil|yok\b|gerek yok|haric)/;
+// satılan ürünün kendisi çizgi desenliyse ("karikatürlü kupa satıyoruz") anlatım isteği değildir; aynı tümcede video sözü varsa istektir
+const CIZGI_URUN = /\b(?:sat(?:iyor|an|ar|isi)|uret|magaza|dukkan|sell|shop\b|store\b)/;
+const CIZGI_BICIM = /\b(?:video|reels|film(?!\s+karakter)|anlat|tarz|gibi|stil|bicim|olsun|olarak|goster|reklam|tanit|anim|ist(?:iyor|er)|style|make|show|about|as an?\b|ad\b)/;
 const CIZGI_YOK_ONCE = /\b(?:no|not|without|avoid|don't|do not|dont|never)\b[^.!?;,]{0,24}$/;
 export function karikaturIstegi(metin) {
   const m = katla(metin);
   for (const e of m.matchAll(CIZGI_RE)) {
     const son = m.slice(e.index + e[0].length, e.index + e[0].length + 60), once = m.slice(Math.max(0, e.index - 40), e.index);
-    if (!CIZGI_KONU.test(son) && !CIZGI_YOK.test(son) && !CIZGI_YOK_ONCE.test(once)) return true;
+    if (!CIZGI_KONU.test(son) && !CIZGI_YOK.test(son) && !CIZGI_YOK_ONCE.test(once)) {
+      const sol = m.slice(0, e.index).split(/[.!?;,]/).pop(), sag = m.slice(e.index + e[0].length).split(/[.!?;,]/)[0];
+      if (!CIZGI_URUN.test(`${sol} ${sag}`) || CIZGI_BICIM.test(sol) || CIZGI_BICIM.test(sag)) return true;
+    }
   }
   return false;
 }
@@ -47,7 +53,7 @@ const GERCEK = "(?:gercek(?:i|ler|leri|lik|ligi|lesen)?|gercegi|olan|gelen|reali
 const GERCEK_SON = "(?=\\s*(?:$|[.,;:!?)\"'&]|(?:arasi|fark|video|karsilas|goster|anlat|olsun|hali|nasil|ile|ve|icin|karikat|konu|hakk|seri|temali|reels|for|of|in|as|about|cartoon)))";
 const BEKLENTI_RE = [
   new RegExp(`\\bbeklenti[a-z]*\\s*(?:ve|ile|vs\\.?|ya da|[,/&:-])\\s*${GERCEK}${GERCEK_SON}`),
-  new RegExp(`\\b(?:beklenen|beklenilen|hayal edilen|hayaldeki|hayalindeki|siparis edilen|beklediginiz|bekledigi)[a-z]*(?:\\s+[a-z]+){0,2}\\s*(?:ve|ile|vs\\.?|[,/&-])\\s*(?:aslinda\\s+)?(?:gelen(?:in|i)?\\b|${GERCEK}${GERCEK_SON}|buldugu|karsilastigi|aldigi)`),
+  new RegExp(`\\b(?:beklenen|beklenilen|hayal edilen|hayaldeki|hayalindeki|siparis edilen|beklediginiz|bekledigi)[a-z]*(?:\\s+[a-z]+){0,2}\\s*(?:ve|ile|vs\\.?|[,/&-])\\s*(?:(?:aslinda|gercekte)\\s+)?(?:gelen(?:in|i)?\\b|${GERCEK}${GERCEK_SON}|buldugu|karsilastigi|aldigi)`),
   /\bne bekl[a-z]*\b[^.!]{0,40}\bne (?:bul|al|gor|gel|yas|karsil)/,
   /\bgercek(?:ler)?\s*(?:ve|ile|vs\.?)\s*beklenti(?:ler|si|leri)?(?=\s*(?:$|[.,;:!?]|video|karsilas|fark))/,
   /\bbeklenti[a-z]*\s*(?:ve|ile)\s*gerceg[a-z]*\s*(?:fark|arasi|karsilas)/,
@@ -65,14 +71,15 @@ export function karakterIstegi(metin) {
 export const KONU_PALET = Object.freeze(["smc-amber", "gece", "kagit", "okyanus", "orman", "mono"]); // "marka" yalnız kullanıcı seçimi
 const KONU = Object.freeze([
   // sıra önemlidir: ilk eşleşen alan kazanır
-  ["saglik", /\b(?:dis|disci|klinik|clinic|dental|dentist|saglik|health|doktor|hastane|eczane|ilac|psikolog|terapi|fizyo|veteriner|goz)\b|\b(?:klinig|dis hek|dis poli|hastane|eczane)/, "okyanus", { ic: 3, gb: 2, im: 2, kk: 2 }],
-  ["doga", /\b(?:organik|tarim|ciftlik|ciftci|bahce|bitki|cicek|peyzaj|dogal|surdurulebilir|geri donusum|zeytin|bal|arici|organic|farm|garden|plant|sustainab|eco)/, "orman", { kk: 3, ec: 3, rg: 2 }],
-  ["deniz", /\b(?:deniz|tekne|yat |plaj|havuz|balik|temizlik|su aritma|lojistik|kargo|nakliy|turizm|otel|tatil|seyahat|hotel|travel|cleaning|shipping|logistic|pool)/, "okyanus", { im: 3, kk: 2, rg: 2 }],
-  ["teknoloji", /\b(?:yazilim|uygulama|teknoloji|siber|sunucu|bulut|yapay zeka|robot|otomasyon|oyun|software|saas|app|cyber|cloud|automation|gaming|tech)/, "gece", { im: 3, ng: 3, ub: 2, vr: 2 }],
+  ["saglik", /\b(?:disci|dis (?:hek|klin|poli|tel|beyaz|sagl)|goz (?:hek|dokt|klin|merk|sagl)|gozluk|klini[kg]|clinic|dental|dentist|sagli[kg]|health|doktor|hastane|eczane|pharmac|ilac(?!la)|psikolog|terapi|fizyo|veteriner)/, "okyanus", { ic: 3, gb: 2, im: 2, kk: 2 }],
+  ["doga", /\b(?:organik|tarim|ciftlik|ciftci|bahce|bitki|cicek|peyzaj|dogal(?!gaz)|surdurulebilir|geri donusum|zeytin|bal\b|bali\b|balci|arici|ekoloj|organic|farm(?!a)|garden|plant|sustainab|eco-?friendly|ecolog)/, "orman", { kk: 3, ec: 3, rg: 2 }],
+  ["guzellik", /\b(?:kuafor|berber|guzellik|sac bakim|makyaj|kozmetik|cilt bakim|manikur|gece krem|hair|beauty|barber|makeup|cosmetic)/, "kagit", { fm: 3, kl: 2, gb: 2 }],
+  ["deniz", /\b(?:deniz(?!li)|tekne|yat |plaj|havuz|balik|temizli[kg]|su aritma|lojistik|kargo|nakliy|turizm|otel|tatil|seyahat|hotel|travel|cleaning|shipping|logistic|pool)/, "okyanus", { im: 3, kk: 2, rg: 2 }],
+  ["teknoloji", /\b(?:yazilim|uygulama|teknoloji|siber|sunucu|bulut|yapay zeka|robot|otomasyon|oyun(?!cak)|software|saas|apps?\b|cyber|cloud|automation|gaming|tech\b|technolog)/, "gece", { im: 3, ng: 3, ub: 2, vr: 2 }],
   ["gece", /\b(?:konser|gece|bar|kulup|etkinlik|muzik|sinema|club|night|concert|event|music)\b/, "gece", { ng: 3, hy: 2, kl: 2 }],
-  ["sade", /\b(?:moda|butik|mimar|ic mimar|tasarim|kuyum|taki|luks|fotograf|galeri|fashion|architect|jewel|luxury|design|interior)/, "mono", { fm: 3, kl: 2, gb: 2 }],
-  ["kagit", /\b(?:kitap|yayinevi|kirtasiye|egitim|kurs|okul|ogretmen|hukuk|avukat|muhasebe|danisman|sigorta|noter|kahve|kafe|firin|pasta|ekmek|mobilya|emlak|book|school|course|law|accounting|consult|insurance|coffee|bakery|furniture)/, "kagit", { ec: 3, kk: 2, rg: 2, ic: 2 }],
-  ["enerji", /\b(?:spor|fitness|kampanya|indirim|firsat|lansman|restoran|burger|pizza|oto|arac|insaat|gym|sale|launch|restaurant|auto|construction)/, "smc-amber", { hy: 3, gb: 3, ub: 2, rg: 2 }],
+  ["sade", /\b(?:moda(?!l)|butik|mimar|ic mimar|tasarim|kuyum|taki(?:lar|si)?\b|luks|fotograf|galeri|fashion|architect|jewel|luxury|design|interior)/, "mono", { fm: 3, kl: 2, gb: 2 }],
+  ["kagit", /\b(?:kitap|yayinevi|kirtasiye|egitim|kurs|okul|ogretmen|hukuk|avukat|muhasebe|danisman|sigorta|noter|kahve|kafe|firin|pasta|ekmek|mobilya|emlak|tercume|ceviri|book(?!ing|let)|school|course|tutor|translat|law\b|lawyer|accounting|consult|insurance|coffee|bakery|furniture)/, "kagit", { ec: 3, kk: 2, rg: 2, ic: 2 }],
+  ["enerji", /\b(?:spor|fitness|kampanya|indirim|firsat|lansman|restoran|burger|pizza|oto\b|otomobil|otomotiv|arac(?!ili)|insaat|balkon|pencere|tesisat|cephe|boya|tamir|oyuncak|gym|sales?\b|launch|restaurant|auto\b|automotive|construction|repair)/, "smc-amber", { hy: 3, gb: 3, ub: 2, rg: 2 }],
 ]);
 const konuBul = konu => { const m = katla(konu); return KONU.find(k => k[1].test(m)) || null; };
 // model paleti yazmazsa ya da geçersiz yazarsa: konu alanı; alan yoksa konudan belirlenimci seçim (rastgele yok, hep amber yok)
@@ -102,12 +109,19 @@ export function sahneK7Temizle(x, s) {
     kr.push({ ad, poz: secili(o.poz, POZ) || "ayakta", ifade: secili(o.ifade, IFADE) || "notr" });
     if (kr.length >= KARAKTER_MAX) break;
   }
-  if (kr.length) { s.karakterler = kr; delete s.klip; }
+  // kuş bakışında ayakta duran kişi çizilemez: kişili sahne orta kadraja döner
+  if (kr.length) { s.karakterler = kr; delete s.klip; if (s.kadraj === "ustten") s.kadraj = "orta"; }
   return s;
 }
+// Otomatik eklenen kişinin iki duruşu (önce → sonra); konudan seçilir ki her karikatür filmi aynı açılışla başlamasın
+const DURUS = Object.freeze([
+  [["isaret", "dusunceli"], ["omuzsilk", "saskin"]], [["seviniyor", "gulen"], ["cokmus", "uzgun"]], [["ayakta", "mutlu"], ["omuzsilk", "kizgin"]],
+  [["yuruyor", "mutlu"], ["cokmus", "saskin"]], [["yaziyor", "dusunceli"], ["omuzsilk", "saskin"]],
+]);
+const karma = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0; return (h ^ (h >>> 15)) >>> 0; };
 // Film düzeyi: en çok 2 farklı kişi (aynı ad her sahnede aynı kişi ve aynı yazımla), ardışık kadraj farklı, karikatür isteğinde en az iki
 // sahnede karakter. sahneler yerinde değişir; dönüş uyarı kodları.
-export function filmK7Duzelt(sahneler, { abarti = false, dil = "tr" } = {}) {
+export function filmK7Duzelt(sahneler, { abarti = false, dil = "tr", tohum = "" } = {}) {
   const ad = new Map(), uyari = [];
   sahneler.forEach(s => {
     if (!s.karakterler) return;
@@ -120,9 +134,9 @@ export function filmK7Duzelt(sahneler, { abarti = false, dil = "tr" } = {}) {
     if (!s.karakterler.length) delete s.karakterler;
   });
   if (abarti && !ad.size) {
-    const kisi = dil === "en" ? "Customer" : "Müşteri", durus = [["isaret", "dusunceli"], ["omuzsilk", "saskin"]];
+    const kisi = dil === "en" ? "Customer" : "Müşteri", durus = DURUS[karma(katla(tohum)) % DURUS.length];
     const uygun = sahneler.filter((s, i) => i < sahneler.length - 1 && !s.grafik && !s.veri?.grafik);
-    uygun.slice(0, 2).forEach((s, i) => { s.karakterler = [{ ad: kisi, poz: durus[i][0], ifade: durus[i][1] }]; delete s.klip; });
+    uygun.slice(0, 2).forEach((s, i) => { s.karakterler = [{ ad: kisi, poz: durus[i][0], ifade: durus[i][1] }]; delete s.klip; if (s.kadraj === "ustten") s.kadraj = "orta"; });
     if (uygun.length) uyari.push("karakter_eklendi");
   }
   sahneler.forEach((s, i) => {
@@ -135,8 +149,18 @@ export function filmK7Duzelt(sahneler, { abarti = false, dil = "tr" } = {}) {
 }
 // Temizlenmiş plan yanıtına film düzeyi düzeltmeler (aivideo.js plan); v.k7 yoksa dokunmaz
 export function k7Son(v, t) {
-  if (v.k7 && t.ok) for (const kod of filmK7Duzelt(t.film.sahneler, { abarti: v.k7.abarti, dil: v.dil })) t.uyarilar.push({ kod });
+  if (v.k7 && t.ok) for (const kod of filmK7Duzelt(t.film.sahneler, { abarti: v.k7.abarti, dil: v.dil, tohum: v.konu })) t.uyarilar.push({ kod });
   return t;
+}
+// revize: istemcinin gönderdiği kadraj tek başına yetmez; kayıtlı ataması k7 taşımayan eski proje eski istemle düzelir. Kayıt yoksa (başka
+// gün, silinmiş satır) sahnedeki kadraja güvenilir: k7 yalnız görsel istemdir, hak ya da kredi değiştirmez.
+export async function k7Kayit(db, uid, proje, v) {
+  let a = null;
+  try { a = JSON.parse((await db.prepare("SELECT atama FROM aivideo_yaratici WHERE user_id = ? AND proje_id = ? ORDER BY day DESC LIMIT 1").bind(uid, proje).first())?.atama || "null"); } catch {}
+  if (!a || !Array.isArray(a.s) || a.k7?.v === 1) return v;
+  for (const x of v.sahneler) { delete x.sahne.kadraj; delete x.sahne.karakterler; }
+  const { k7, ...eski } = v;
+  return eski;
 }
 // Filmdeki kişiler (≤2, ilk geçiş sırasıyla)
 export function kisiler(sahneler) {
@@ -214,7 +238,7 @@ export const k7Isaret = ({ kart, dil, veriler }) => ({ v: 1, kart: kart || "vr",
 
 // ---- plan istemi -------------------------------------------------------------------------------------------------------------------
 export const PLAN_K7_KURAL = `- kadraj: genis | orta | yakin | ustten | yandan. Ardışık iki sahne aynı kadrajı ve aynı kare düzenini kullanmaz; kapak en çok merak uyandıran kadrajdır.
-- karakterler: yalnız sahne bir insanın tepkisini ya da işini gösteriyorsa, en çok 2 kişi; ad kısa rol adıdır ("müşteri", "usta"; gerçek kişi, ünlü yok), aynı kişi her sahnede aynı adla geçer, poz ve ifade sahneden sahneye değişir. Filmde en çok 2 farklı kişi. Veri ya da nesne sahnesinde alan yazılmaz. Mizah durumdan doğar; kimse mesleği, görünüşü ya da kimliği yüzünden küçük düşürülmez.
+- karakterler: yalnız sahne bir insanın tepkisini ya da işini gösteriyorsa, en çok 2 kişi; ad kısa rol adıdır ("müşteri", "usta"; gerçek kişi, ünlü yok), aynı kişi her sahnede aynı adla geçer, saçı, yüzü, bedeni değişmez; fark poz, ifade, eşya ve mekândadır. Filmde en çok 2 farklı kişi. Kişili sahnede ustten yok. Espri gözle görülen bir eşyayla anlatılır. Veri ya da nesne sahnesinde alan yazılmaz. Mizah durumdan doğar; kimse mesleği, görünüşü ya da kimliği yüzünden küçük düşürülmez.
 - anlati: filmin kurgusu. Kullanıcıya sorulmaz, konudan sen seçersin.`;
 export const ANLATI_TARIF = Object.freeze({
   beklenti_gercek: "beklenti_gercek: önce beklenen, sonra gerçekte olan; aynı kişi iki tarafta farklı poz ve ifadeyle; son sahne işletmenin farkı nasıl kapattığını gösterir",
@@ -237,7 +261,7 @@ export function planK7Ek(b) {
 }
 
 // ---- sahne istemi ------------------------------------------------------------------------------------------------------------------
-export const K7_MESAJ_KURAL = `KARE KURALLARI (her sahne): 1) Ana özne + mekân + bir ikincil öğe: özne en büyük; mekân iki-üç büyük şekille kurulur (zemin çizgisi, duvar, tezgâh, raf, pencere, masa), düz boş zemin bırakılmaz; ikincil öğe olayı açıklar. 2) Kadraj SAHNE parçasındaki KADRAJ satırına uyar; komşu sahnenin düzeni ve duruşu tekrarlanmaz. 3) İKİNCİ OLAY satırı varsa o saniyede sahnede gözle görülen yeni bir şey olur (biri tepki verir, kutu açılır, kaynak değişir); yalnız yazı girişi olay sayılmaz. 4) Mekân şekilleri özneyi ve yazıyı kesmez, daha soluktur.
+export const K7_MESAJ_KURAL = `KARE KURALLARI (her sahne): 1) Ana özne + mekân + bir ikincil öğe: özne en büyük; mekân iki-üç büyük şekille kurulur (zemin çizgisi, duvar, tezgâh, raf, pencere, masa), düz boş zemin bırakılmaz; ikincil öğe olayı açıklar. 2) Kadraj SAHNE parçasındaki KADRAJ satırına uyar; komşu sahnenin düzeni ve duruşu tekrarlanmaz. 3) İKİNCİ OLAY satırı varsa o saniyede sahnede gözle görülen yeni bir şey olur (biri tepki verir, kutu açılır, kaynak değişir); yalnız yazı girişi olay sayılmaz. 4) Mekân özneyi ve yazıyı kesmez; rengi p.ikincil ya da globalAlpha 0.15–0.3'tür. p.soluk yazı rengidir, büyük yüzeyde kullanma.
 KADRAJ: genis = mekânın tamamı görünür, özne karenin yarısı; orta = özne karenin üçte ikisi; yakin = tek ayrıntı ya da yüz kareyi doldurur; ustten = masa/tezgâha kuş bakışı, eşyalar üstten; yandan = yan görünüş, önde ve arkada iki katman.`;
 export const ORAN_SAHNE = Object.freeze({
   "16:9": "ORAN DÜZENİ 16:9: özne bir yanda (x ≈ y.w*0.72), yazı öbür yanda (x y.w*0.06–0.48) sola yaslı; sahneden sahneye yan değişebilir. Yazı ve özne aynı yarıda üst üste binmez; kare boydan boya kullanılır, dikey sütun yapma. En küçük yazı y.h/24.",
@@ -248,18 +272,19 @@ export const ORAN_SAHNE = Object.freeze({
 // Ek belgeler: yalnız o aracı kullanan sahnenin (önbelleksiz) iletisinde.
 export const KARAKTER_BELGE_MAX = 2816, VERI_BELGE_MAX = 2304;
 export const KARAKTER_BELGE = `KARAKTER ARACI (bu sahnede odak öğe karakterdir; ana öğe alanı ve şekil kuralı onunla karşılanır. İnsanı başka yolla çizme):
-var a=y.karakter('k1',{x,y,h,poz,ifade,tut,yon,abarti,t}) — x gövde ortası, y AYAK ALTI, h boy. 9:16'da tek kişi h ≈ y.h*0.48–0.54, iki kişi y.h*0.4; 1:1'de y.h*0.48–0.56; 16:9'da y.h*0.62–0.7; kol açıklığı ≈ h*0.7, kenara en az bu kadar yer bırak. Ayak zemin çizgisine basar.
+var a=y.karakter('k1',{x,y,h,poz,ifade,tut,yon,abarti,t}) — x gövde ortası, y AYAK ALTI, h boy. 9:16'da h: genis y.h*0.38–0.42, orta 0.5–0.56, iki kişi 0.4; 1:1'de y.h*0.48–0.56; 16:9'da y.h*0.62–0.7; kol açıklığı ≈ h*0.7, kenara en az bu kadar yer bırak. Ayak zemin çizgisine basar.
 poz: ayakta yuruyor kosuyor oturuyor yaziyor tasiyor isaret omuzsilk cokmus seviniyor. ifade: notr mutlu gulen uzgun saskin kizgin dusunceli utangac.
+tasiyor her zaman KUTU çizer; başka eşya taşıyan kişi ayakta ya da yuruyor + tut.
 Geçiş: poz:['ayakta','omuzsilk'], ifade:['mutlu','saskin'], gec:y.aralik(t,1.6,2.1).
-tut: kutu telefon dosya kahve tablet tabela buyutec canta kupa. giysi: tisort gomlek ceket kazak onluk hirka; iki kişide farklı ver, onluk yalnız çalışana. Kişinin yüzü addan gelir: KARAKTERLER satırındaki adı aynen yaz. yon:-1 sola, 1 sağa bakar. abarti 0–1.
+tut: kutu telefon dosya kahve (fincan) tablet tabela buyutec canta kupa (ödül). giysi: tisort gomlek ceket kazak onluk hirka; iki kişide farklı ver, onluk yalnız çalışana. Kişinin yüzü addan gelir: KARAKTERLER satırındaki adı aynen yaz. yon:-1 sola, 1 sağa bakar. abarti 0–1.
 y.balon(yazi,a,{bas:1.2,tur:'dusunce'|'bagirma'}): kişinin baş üstüne konuşma balonu; yazı y.veri.metinler'den, balondaki metni y.metin ile yeniden yazma. Balona başın üstünde ≥ y.h*0.2 yer bırak.
-y.etki('ter'|'hiz'|'toz'|'unlem',a): karede en çok 2.
-c.save();y.kamera({yakin:1.6,x,y});…mekân, kişi, balon…;c.restore(): içinde çizilenleri x,y çevresinde yakınlaştırır; yakin kadrajda yüz için x,y = baş, baş kadrajda kalır. y.metin c.restore()'dan SONRA yazılır, yoksa taşar.
+y.etki('ter'|'hiz'|'toz'|'unlem',a): karede en çok 2; yalnız başı yazı bandının dışında kalan kişide.
+c.save();y.kamera({yakin:2,x,y});…mekân, kişi, balon…;c.restore(): içinde çizilenleri x,y çevresinde yakınlaştırır (1.8–2.2), sahnede tek kez; yakin kadrajda yüz için x,y = baş, baş kadrajda kalır. y.metin c.restore()'dan SONRA yazılır, yoksa taşar.
 y.grup(function(c){…}): kişi ile eşya ya da mekân üst üste gelecekse birlikte çizilsin diye grup içine al.
-İki tarafı göstermek için (beklenti/gerçek, önce/sonra) kareler (m=y.veri.metinler; başlık yalnız ≤3 sözcüklü metindir, yoksa baslik verme):
+İki tarafı göstermek için (beklenti/gerçek, önce/sonra) kareler (P=[poz1,poz2], I=[ifade1,ifade2] bu sahneye göre senin seçimin; farkı eşya da gösterir: kişinin yanındaki nesne bir karede düzenli, öbüründe dağınık ya da eksik; m=y.veri.metinler; başlık yalnız ≤3 sözcüklü metindir, yoksa baslik verme):
 y.kareler(2,{baslik:[m[0],m[1]],yon:y.h>y.w*1.2?'dikey':'yatay',sira:[0,0.9]},function(k,i){
 y.kutu(c,k.x-20,k.zemin-20,k.w+40,y.h,{r:0,dolgu:i?y.palet.ikincil:y.palet.vurgu});
-var a=y.karakter('k1',{x:k.cx,y:k.zemin,h:k.boy*(y.h>y.w*1.2?0.9:0.66),poz:i?'omuzsilk':'seviniyor',ifade:i?'saskin':'gulen'});
+var a=y.karakter('k1',{x:k.cx,y:k.zemin,h:k.boy*(y.h>y.w*1.2?0.9:0.66),poz:P[i],ifade:I[i]});
 if(i)y.etki('ter',a);});
 Kare içinde yalnız k.x k.y k.w k.h k.cx k.zemin k.boy kullan; kare başlığı verdiysen aynı metni yeniden yazma.`;
 export const VERI_BELGE = `VERİ ARACI (bu sahnede sayıyı bu araçlar çizer; y.sayac ya da elle çubuk yerine). Kod değer değil KİMLİK yazar; yazı, birim ve binlik ayırıcı kabuktan gelir. Ortak seçenek {x,y,w,h,bas,sure,zemin}; x,y SOL-ÜST köşe; zemin altındaki yüzeyin rengi (y.palet.<ad>).
@@ -269,7 +294,7 @@ y.halka('d1',{…}) tek yüzde.
 y.yaris(['d1','d2'],{one:'d1',tur:'sutun'}) 2–6 değeri karşılaştırır (birim aynı).
 y.olcek(['d1','d2'],{sekil:'kare'|'daire'}) iki değeri alan olarak karşılaştırır.
 y.seri(['d1','d2','d3'],{…}) zaman içinde 3–12 değer.
-Sahnede TEK araç; alanın en az yarısını kaplar, başlığı üstünde, hiçbir şeyle çakışmaz. Altında y.h*0.07 boşluk bırak: y.kaynak([kimlikler],{x,y,w}) oraya yazılır. Araç t ile kendisi canlanır; 'bas' başlangıç saniyesidir ve sahne bitmeden tamamlanır. Değeri, yüzdeyi ya da etiketi koda yazma, yeni sayı üretme.`;
+Ana öğe kuralı bu araçla karşılanır. Sahnede TEK araç, bas:0; arkasında p.ikincil tek büyük yüzey (zemin:y.palet.ikincil); yuzluk için w ≈ h. Alanın en az yarısını kaplar, başlığı üstünde, hiçbir şeyle çakışmaz. Altında y.h*0.07 boşluk bırak: y.kaynak([kimlikler],{x,y,w}) oraya yazılır. Araç t ile kendisi canlanır; 'bas' başlangıç saniyesidir ve sahne bitmeden tamamlanır. Değeri, yüzdeyi ya da etiketi koda yazma, yeni sayı üretme.`;
 
 const say = n => String(Math.round(n * 10) / 10);
 // Sahne iletisi eki. v.k7 = { kadraj?, karakterler?: [{kod,ad,poz,ifade}], abarti?, anlati?, veriler?: [{id,etiket,birim}] }. Alan yoksa satır yazılmaz.

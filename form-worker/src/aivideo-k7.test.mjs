@@ -374,3 +374,45 @@ test("örnek sahneler sunucu denetiminden değişmeden geçer", () => {
     assert.deepEqual([d.ok, d.kod], [true, kod], ad + " " + d.hata);
   }
 });
+
+// ---- yayın öncesi inceleme ----
+test("konu sözlüğü: benzer yazılan söz yanlış alana düşmez", () => {
+  const P = { "Balkon camlama": "smc-amber", "Balayı oteli": "okyanus", "Balıkçı restoranı": "okyanus", "Bal üreticisi": "orman", "Economics tutoring": "kagit", "Apple pie bakery": "kagit",
+    "Technical translation": "kagit", "Dış cephe boyama": "smc-amber", "Oyuncak mağazası": "smc-amber", "Appliance repair": "smc-amber", "Ekonomik ofis temizliği": "okyanus",
+    "Diş hekimi": "okyanus", "Diş kliniği": "okyanus", "Gece kremi": "kagit", "Kuaför": "kagit", "Takip yazılımı": "gece", "Booking app": "gece", "Takı tasarımı": "mono" };
+  for (const [k, p] of Object.entries(P)) assert.deepEqual([k, K.konuPaleti(k)], [k, p]);
+});
+test("karikatür: çizgi desenli ürün satışı istek değildir, video sözü varsa istektir", () => {
+  for (const x of ["Çizgi film karakterli çocuk yatağı satıyoruz", "Karikatürlü kupa satıyoruz", "We sell cartoon mugs"]) assert.equal(K.karikaturIstegi(x), false, x);
+  for (const x of ["Karikatür tarzında kupa satan dükkan", "Kupa satıyoruz, karikatür olsun", "Mağazamız için karikatür video", "Karikatürlerle mağazamızı anlat"]) assert.equal(K.karikaturIstegi(x), true, x);
+  assert.equal(K.karakterIstegi("Sipariş edilen ve gerçekte gelen").anlati, "beklenti_gercek");
+});
+test("film: kişili sahnede ustten kalmaz; eklenen kişinin duruşu konuya göre değişir", () => {
+  const s = K.sahneK7Temizle({ kadraj: "ustten", karakterler: [{ ad: "Usta", poz: "ayakta", ifade: "mutlu" }] }, {});
+  assert.equal(s.kadraj, "orta");
+  assert.equal(K.sahneK7Temizle({ kadraj: "ustten" }, {}).kadraj, "ustten");
+  const g = new Set();
+  for (const tohum of ["kafe", "emlak ofisi", "yazılım", "kuaför", "muhasebe", "diş kliniği", "oto yıkama", "çiçekçi"]) {
+    const f = ["genis", "ustten", "orta", "yakin"].map(kadraj => ({ kadraj })); K.filmK7Duzelt(f, { abarti: true, tohum });
+    const k = f.filter(x => x.karakterler); assert.equal(k.length, 2);
+    assert.ok(k.every(x => x.kadraj !== "ustten") && f.every((x, i) => !i || x.kadraj !== f[i - 1].kadraj));
+    assert.notDeepEqual(k[0].karakterler[0].poz, k[1].karakterler[0].poz);
+    g.add(JSON.stringify(k.map(x => x.karakterler[0].poz)));
+  }
+  assert.ok(g.size >= 3, [...g].join());
+});
+test("revize: kayıtlı ataması k7 taşımayan eski proje kadraj gönderilse de eski istemle düzelir", async () => {
+  const yap = async k7 => {
+    const db = freshDb(), p = "proje-rev-0002", r = await call(db, planBody(p, { kabuk: 7 }), { k7, q: [k7 ? k7Film() : filmYap()] });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const sh = { ...kopya(FILM[1]), gorsel: "Dolap büyür", kadraj: "yakin" };
+    const z = await call(db, { mod: "revize", proje_id: p, kip: "yaratici", talimat: "daha canlı", ts: "tok", kabuk: 7,
+      film_ozet: { baslik: "B", bpm: 110, sure: 30, dil: "tr", palet: "orman", tarz: "minimal", sahne_sayisi: 7 }, sahneler: [{ i: 1, sahne: sh }] },
+    { k7: "", q: [{ sahneler: [{ i: 1, sahne: { ...sh, satirlar: ["Yeni satır"] } }] }] });
+    assert.equal(z.status, 200, JSON.stringify(z.body)); return z;
+  };
+  const eski = await yap(""), yeni = await yap("acik");
+  assert.deepEqual(eski.bodies[0].system, kopya(IST.SISTEM_YAR_BLOK));
+  assert.ok(!metinOf(eski.bodies[0]).includes("kadraj") && !eski.body.sahneler[0].sahne.kadraj);
+  assert.deepEqual(yeni.bodies[0].system, kopya(IST.SISTEM_YAR7_BLOK));
+});

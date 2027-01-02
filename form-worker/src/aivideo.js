@@ -18,7 +18,7 @@
 
 import { sayiDuzelt } from "./aivideo-sayi.js";
 export { sayiDuzelt };
-import { K7_KABUK, K7_YAR_SURUM, K7_VIRAL_YAR_SURUM, K7_FIKIR_SURUM, KADRAJ, k7Acik, k7Semalar, k7Son, k7Palet, karakterIstegi, konuAgirlik, anlatiTemiz, sahneK7Temizle } from "./aivideo-k7.js";  // F6: yalnız v.k7 yolunda
+import { K7_KABUK, K7_YAR_SURUM, K7_VIRAL_YAR_SURUM, K7_FIKIR_SURUM, KADRAJ, k7Acik, k7Semalar, k7Kayit, k7Son, k7Palet, karakterIstegi, konuAgirlik, anlatiTemiz, sahneK7Temizle } from "./aivideo-k7.js";  // F6: yalnız v.k7 yolunda
 import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, SISTEM_BLOK, SISTEM_YAR_BLOK, SISTEM_YAR7_BLOK, istemSistemiYar7, ORNEK_FILM_1, planMesaji, planMesajiYar, revizeMesaji, revizeMesajiYar, istemSistemi, istemSistemiYar, istemMesaji } from "./aivideo-istem.js";
 import { yonetimMetinden } from "./aivideo-yonetim.js";
 import { llmJson, LlmError } from "./llm.js"; import { tavanOzellikSql } from "./llm-usage.js";  // günlük USD tavanı süzgeci (aivideo_* + editor_ai)
@@ -1482,7 +1482,7 @@ async function revize(c, a) {
   if (v.kip === "yaratici" && !(await yaraticiAcik(c, uid))) {
     const { kip, k7, ...std } = v; v = std;
     for (const o of g.ozel.values()) delete o.kapanis;  // F11c D: kapanış F11b'deki gibi düz döner
-  }
+  } else if (v.k7) v = await k7Kayit(db, uid, proje, v);
   const o0 = await ortak(c, a, "revize", v.kip === "yaratici" ? JSON.stringify([v, v.kip, v.k7 ? K7_YAR_SURUM : YAR_SURUM]) : JSON.stringify(v));
   if (o0.yanit) return o0.yanit;
   const { day, t, yon, hash } = o0;
