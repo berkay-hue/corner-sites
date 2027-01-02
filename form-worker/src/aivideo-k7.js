@@ -133,11 +133,45 @@ export function filmK7Duzelt(sahneler, { abarti = false, dil = "tr" } = {}) {
   });
   return uyari;
 }
+// Temizlenmiş plan yanıtına film düzeyi düzeltmeler (aivideo.js plan); v.k7 yoksa dokunmaz
+export function k7Son(v, t) {
+  if (v.k7 && t.ok) for (const kod of filmK7Duzelt(t.film.sahneler, { abarti: v.k7.abarti, dil: v.dil })) t.uyarilar.push({ kod });
+  return t;
+}
 // Filmdeki kişilerin koddaki adı: k1, k2 (kod müşteri metni taşımaz; aynı kişi = aynı ad = aynı tohum).
 export function kisiler(sahneler) {
   const ad = [];
   for (const s of sahneler || []) for (const k of s?.karakterler || []) { const a = katla(k.ad); if (a && !ad.some(x => katla(x) === a) && ad.length < KARAKTER_MAX) ad.push(k.ad); }
   return ad;
+}
+
+// Geliştir çocuğunun kişi sırası: ebeveynde yeri olan kişi aynı kod adında kalır (seçilmeyen sahnelerin kodu k1/k2'yi o kişi için çizer);
+// artık hiçbir sahnede geçmeyen kişinin yeri yeni kişiye geçer; yer yoksa yeni kişi düşer (≤2).
+export function kisiKalit(ebKr, sahneler) {
+  const var_ = [];
+  for (const s of sahneler || []) for (const k of s?.kr || []) if (!var_.some(x => katla(x) === katla(k.ad))) var_.push(k.ad);
+  const yer = (Array.isArray(ebKr) ? ebKr : []).slice(0, KARAKTER_MAX), ayni = x => y => katla(x) === katla(y);
+  for (const ad of var_) {
+    if (yer.some(ayni(ad))) continue;
+    const bos = yer.findIndex(y => !var_.some(ayni(y)));
+    if (bos >= 0) yer[bos] = ad; else if (yer.length < KARAKTER_MAX) yer.push(ad);
+  }
+  return yer;
+}
+
+// ---- şemalar -----------------------------------------------------------------------------------------------------------------------
+// Eski yaratıcı şemalara kadraj (zorunlu), karakterler (isteğe bağlı; ≤2 sınırı temizleyicide) ve film.anlati eklenir; eski nesneler
+// değişmez. aivideo.js çağırır (bu modül hiçbir şey içe aktarmaz).
+const D = { type: "string" }, EN = l => ({ type: "string", enum: l }), L = items => ({ type: "array", items });
+const N = (properties, required) => ({ type: "object", properties, required, additionalProperties: false });
+const sahneSema7 = f => N({ ...f.properties, kadraj: EN(KADRAJ), karakterler: L(N({ ad: D, poz: EN(POZ), ifade: EN(IFADE) }, ["ad", "poz", "ifade"])) },
+  [...f.required, "kadraj"]);
+const filmSema7 = f => N({ ...f.properties, sahneler: L(sahneSema7(f.properties.sahneler.items)), anlati: EN(ANLATI) }, [...f.required, "anlati"]);
+export function k7Semalar(s) {
+  const o = s.REVIZE_SEMA_YAR.properties.sahneler.items;
+  return { FILM_SEMA_YAR7: filmSema7(s.FILM_SEMA_YAR), FILM_SEMA_YARK7: filmSema7(s.FILM_SEMA_YARK),
+    FILM_SEMA_YAR7_VIRAL: filmSema7(s.FILM_SEMA_YAR_VIRAL), FILM_SEMA_YARK7_VIRAL: filmSema7(s.FILM_SEMA_YARK_VIRAL),
+    REVIZE_SEMA_YAR7: N({ sahneler: L(N({ ...o.properties, sahne: sahneSema7(o.properties.sahne) }, o.required)) }, ["sahneler"]) };
 }
 
 // Kod k7'ye özgü bir yardımcı çağırıyor mu (k6 kabukta yok: kabuk 3 istemciye verilmez, kütüphane adayı olmaz)

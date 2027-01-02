@@ -66,8 +66,8 @@ export async function kol(proje, pay = KONTROL_PAY_VARSAYILAN) {
   return (await h16(proje)) % 100n < BigInt(pay) ? "k" : "o";
 }
 
-// surum.kabuk: istemcinin bildirdiği sahne kabuğu, beyaz liste (k3 / k5); başka her şey null (400 değil: puan yine yazılır)
-const KABUK = new Map([[3, "k3"], [5, "k5"], ["k3", "k3"], ["k5", "k5"]]);
+// surum.kabuk: istemcinin bildirdiği sahne kabuğu, beyaz liste (k3 / k5 / k7); başka her şey null (400 değil: puan yine yazılır)
+const KABUK = new Map([[3, "k3"], [5, "k5"], [7, "k7"], ["k3", "k3"], ["k5", "k5"], ["k7", "k7"]]);
 export const kabukAd = v => KABUK.get(v) ?? null;
 
 // ---- Genişletilmiş uygunluk (plan §2 "Uygun hesap"; hepsi gerekir) ----
