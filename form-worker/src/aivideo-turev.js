@@ -13,7 +13,7 @@ import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, REVIZE_SEMA_YAR7, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
 import { k7Sahne } from "./aivideo-sahne.js";
-import { kisiKalit } from "./aivideo-k7.js";
+import { kisiKalit, kodKalit } from "./aivideo-k7.js";
 import { izCikar, klipGecerli, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
 import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
@@ -525,7 +525,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   for (const x of izCikar(v.istek, ...(yar ? s.filter(x => x.gorsel).map(x => x.gorsel) : []), ...metinTopla(out, [], ""))) { if (iz.size >= 800) break; iz.add(x); }
   const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: yar && DIL.includes(ebAtama?.dil) ? ebAtama.dil : oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s,
     ...(yar ? gelistirSekilDili(sekilAl(ebAtama, false), s) : {}), ...klipler,
-    ...(k7 ? { k7: k7Kalit(ebAtama.k7, s) } : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
+    ...(k7 ? { k7: k7Kalit(ebAtama.k7, s, proje) } : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
   const ozel = s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak }));
   const yanit = { ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, tohum: eb.tohum ?? null, gorsel_dil: eb.gorsel_dil ?? null,
     sahneler: ozelGeri(out, llmOz), ozel, uyarilar: temiz.uyarilar || [] };
@@ -542,7 +542,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
 
 // F6: seçilmeyen sahnenin k7 alanları (ebeveyn kodu veri kimliklerine ve kişi kodlarına dayanır) ve film düzeyi işaret
 const k7Alan = e => Object.fromEntries(["kd", "kr", "vl"].filter(k => e[k] !== undefined).map(k => [k, e[k]]));
-const k7Kalit = ({ kr, ...eb }, s) => { const y = kisiKalit(kr, s); return { ...eb, ...(y.length ? { kr: y } : {}) }; };
+const k7Kalit = ({ kr, kk, ...eb }, s, proje) => { const y = kisiKalit(kr, s); return { ...eb, ...(y.length ? { kr: y, kk: kodKalit({ kr, kk }, y, proje) } : {}) }; };
 
 // F14-5 inceleme (F3): Geliştir çocuğu ebeveynin Pexels kliplerini kalıtır. Seçilmeyen sahne ebeveynin (klip damgalı) kodunu yeniden
 // kullanır; klip_<i> çocuk satırında yoksa o kod zeminsiz kalırdı. Yalnız çocukta bulunan sahneler + geçerli kayıt; klip_sorgu (Klibi değiştir

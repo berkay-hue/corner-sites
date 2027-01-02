@@ -13,7 +13,7 @@ import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
 import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, SAHNE_SISTEM_YAR7_BLOK, SAHNE_SISTEM_YARK7_BLOK, sahteKodKlip, ONB_1SA, kabukAdlar } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli, maskele, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
-import { K7_KABUK, K7_SAHNE_SURUM, K7_KLIP_SURUM, k7Damga, k7Kod, k7Isaret, k7Veriler, kisiler, katla } from "./aivideo-k7.js";
+import { K7_KABUK, K7_SAHNE_SURUM, K7_KLIP_SURUM, k7Damga, k7Kod, k7Isaret, k7Veriler, kisiler, kisiKodlari, katla } from "./aivideo-k7.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { varlikKlipDogrula } from "./varlik.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
@@ -316,24 +316,24 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   // F11c (§2.1) + F12-1: yaratıcı sahne istemine giden brif (VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
   // Nesne → etiketli satırlar ≤SAHNE_BRIF_MAX (sahneBrif); eski dizi biçimi " · " ile aynı sınırda.
   const brifMetin = !hepsi ? "" : nesne ? sahneBrif(brif) : Array.from(brifler.join(" · ")).slice(0, SAHNE_BRIF_MAX).join("");
-  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk, ...(f7 ? { k7: k7Film(sahneler, f7) } : {}), ...(kg ? { kg } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk, ...(f7 ? { k7: k7Film(sahneler, f7, proje) } : {}), ...(kg ? { kg } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
 
-// video3 F6: atamadaki k7 alanları. Sahne: kd kadraj, kr karakterler, vl veri listesi. Film: { v, ab abartı, an anlatı, kr kişi sırası };
-// kişi sırası bütün sahnelerde aynı kod adını (k1, k2) verir, kabuk aynı kişiyi her sahnede aynı çizer.
+// video3 F6: atamadaki k7 alanları. Sahne: kd kadraj, kr karakterler, vl veri listesi. Film: { v, ab abartı, an anlatı, kr kişiler, kk kod adları };
+// kk bütün sahnelerde aynı kod adını verir: kabuk aynı kişiyi her sahnede aynı çizer, başka projede başka kişi çıkar.
 export const k7Sahne = (sh, dil) => {
   const vl = k7Veriler(sh, dil);
   return { ...(sh.kadraj ? { kd: sh.kadraj } : {}), ...(sh.karakterler?.length ? { kr: sh.karakterler } : {}), ...(vl.length ? { vl } : {}) };
 };
-export const k7Film = (sahneler, { abarti, anlati } = {}) => {
+export const k7Film = (sahneler, { abarti, anlati } = {}, tohum = "") => {
   const kr = kisiler(sahneler);
-  return { v: 1, ...(abarti ? { ab: 1 } : {}), ...(anlati ? { an: anlati } : {}), ...(kr.length ? { kr } : {}) };
+  return { v: 1, ...(abarti ? { ab: 1 } : {}), ...(anlati ? { an: anlati } : {}), ...(kr.length ? { kr, kk: kisiKodlari(kr, tohum) } : {}) };
 };
 const k7At = at => !!at?.k7 && typeof at.k7 === "object" && at.k7.v === 1;
 function k7Mesaj(at, s) {
   const sira = (at.k7.kr || []).map(katla);
   return { ...(s.kd ? { kadraj: s.kd } : {}), ...(at.k7.ab ? { abarti: true } : {}), ...(at.k7.an ? { anlati: at.k7.an } : {}),
-    karakterler: (s.kr || []).map(k => ({ ...k, kod: `k${sira.indexOf(katla(k.ad)) + 1}` })).filter(k => k.kod !== "k0"),
+    karakterler: (s.kr || []).map(k => ({ ...k, kod: at.k7.kk?.[sira.indexOf(katla(k.ad))] })).filter(k => k.kod),
     veriler: (s.vl || []).map(v => ({ id: v.id, etiket: v.etiket, birim: v.birim })) };
 }
 // Sahne yanıtına giden veri.k7 işareti (istemci veri.k7 olarak kabuğa aynen geçirir); yalnız k7 damgalı kodda

@@ -150,6 +150,7 @@ test("plan k7: kendi bloğu ve şeması, damga, kadraj/karakterler/anlati ve ata
   assert.deepEqual(f.sahneler[2].karakterler.map(k => k.ad), ["Usta", "Müşteri"], "aynı kişi filmde tek yazımla");
   const a = at(db, "proje-k7-00001");
   assert.deepEqual([a.k7.v, a.k7.kr], [1, ["Müşteri", "Usta"]]);
+  assert.ok(a.k7.kk.length === 2 && a.k7.kk.every(x => K.KIMLIK.includes(x)) && a.k7.kk[0] !== a.k7.kk[1]);
   assert.ok(a.s.every(x => x.kd));
   assert.ok(f.sahneler.every(s => s.tur === "ozel"), "yaratıcıda tüm sahneler özel");
   const db2 = freshDb(); await call(db2, planBody("proje-k7-00001"), { q: [k7Film()] });
@@ -215,7 +216,7 @@ test("sahne: kabuk 7 k7 istemi + belge + veri.k7 işareti; kabuk 3 bugünkü blo
   assert.equal(r.body.ok, true, JSON.stringify(r.body));
   assert.ok(sistemOf(r.bodies[0]).includes(SI.SAHNE_SISTEM_YAR7_BLOK));
   const m = metinOf(r.bodies[0]);
-  assert.ok(m.includes(K.KARAKTER_BELGE) && !m.includes(K.VERI_BELGE) && m.includes("k1"), "kişili sahne: yalnız karakter belgesi");
+  assert.ok(m.includes(K.KARAKTER_BELGE.replaceAll("'k1'", `'${at(db, p).k7.kk[0]}'`)) && !m.includes(K.VERI_BELGE) && !/\bk[12]\b(?=')/.test(m), "kişili sahne: yalnız karakter belgesi");
   assert.deepEqual([r.body.k7.v, r.body.k7.dil, Array.isArray(r.body.k7.veriler)], [1, "tr", true]);
   assert.match(r.body.k7.kart, /^(hy|im|kk|ic|vr|kl|ec|ub|gb|rg|fm|ng)$/);
   const dm = i => db.prepare("SELECT istem_surum FROM aivideo_sahne_kod WHERE sahne_i = ? ORDER BY id DESC LIMIT 1").get(i).istem_surum;
@@ -306,7 +307,10 @@ test("geliştir: k7 ebeveynin çocuğu k7 kalır, kişi kod adları korunur, se�
   const a = await kur("acik");
   assert.deepEqual(a.g.bodies[0].system, kopya(IST.SISTEM_YAR7_BLOK));
   assert.ok(metinOf(a.g.bodies[0]).includes("karakterler"));
-  assert.deepEqual([a.at.k7.v, a.at.k7.kr], [1, ["Müşteri", "Çırak"]], "Müşteri k1 kalır, Usta'nın yeri Çırak'a geçer");
+  assert.deepEqual([a.at.k7.v, a.at.k7.kr], [1, ["Müşteri", "Çırak"]], "Müşteri yerinde kalır, Usta'nın yeri Çırak'a geçer");
+  const ebk = at(a.db, a.p).k7;
+  assert.deepEqual(ebk.kr, ["Müşteri", "Usta"]);
+  assert.ok(a.at.k7.kk[0] === ebk.kk[0] && !ebk.kk.includes(a.at.k7.kk[1]), "aynı kişi aynı yüz, yeni kişi yeni yüz");
   assert.equal(a.at.s.find(x => x.sahne_i === 2).kd, "yakin");
   const s0 = await call(a.db, { mod: "sahne", proje_id: a.g.body.proje_id, sahne_i: 0, kabuk: 7 }, { k7: "" });
   assert.deepEqual([s0.body.kaynak, s0.body.kod, s0.body.k7], ["ebeveyn", a.s0.body.kod, a.s0.body.k7]);
@@ -333,4 +337,40 @@ test("damgalar: eski sabitler değişmedi, k7 damgaları ayrı; puan kaydı film
   assert.deepEqual([kabukAd(7), kabukAd("k7"), kabukAd(3), kabukAd(9)], ["k7", "k7", "k3", null]);
   for (const d of [K.K7_SAHNE_SURUM, K.K7_KLIP_SURUM]) assert.ok(K.k7Damga(d));
   assert.ok(![SI.SAHNE_YAR_SURUM, SI.SAHNE_YARK_SURUM, null].some(K.k7Damga));
+});
+
+test("kisiKod: aynı projede sabit, projeden projeye çeşitli; açık cinsiyet tutar; iki kişi farklı", () => {
+  const say = new Map(), N = 800;
+  for (let i = 0; i < N; i++) {
+    const [a, b] = K.kisiKodlari(["Müşteri", "Usta"], `proje-${i}`);
+    assert.notEqual(a, b);
+    assert.deepEqual(K.kisiKodlari(["müşteri", "USTA"], `proje-${i}`), [a, b]);
+    say.set(a, (say.get(a) || 0) + 1);
+  }
+  assert.equal(say.size, 16, "on altı kimliğin hepsi çıkar");
+  assert.ok(Math.max(...say.values()) < N / 8, "hiçbiri baskın değil");
+  const K8 = ["ada", "beren", "ece", "lale", "nil", "selin", "yaren", "zeynep"];
+  for (let i = 0; i < 60; i++) {
+    for (const r of ["Anne", "Kadın müşteri", "the woman"]) assert.ok(K8.includes(K.kisiKod(r, i)), r);
+    for (const r of ["Baba", "Mehmet Bey", "old man"]) assert.ok(!K8.includes(K.kisiKod(r, i)), r);
+  }
+  assert.ok(K.kisiKodlari(["Anne", "Teyze"], "x").every(x => K8.includes(x)));
+});
+
+// Belgeden elle yazılmış örnek sahneler (yerel k7 kabuğunda 9:16, 1:1, 16:9 çekilip bakıldı): beklenti/gerçek, yakın tepki, itiraza cevap,
+// veri yarışı, perde arkası, masa, kutu yığını. Denetim kodu değiştirmeden geçirmeli.
+const ORNEK = {
+  bg: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\ny.kareler(2,{baslik:[m[0],m[1]],yon:D?'dikey':'yatay',sira:[0,0.9]},function(k,i){\ny.kutu(c,k.x-20,k.zemin-20,k.w+40,y.h,{r:0,dolgu:i?p.ikincil:p.vurgu});\nvar s=Math.min(k.w*0.34,k.boy*0.5);y.ikon(c,'koltuk',k.x+k.w*0.72,k.zemin-s*(i?0.3:0.42),i?s*0.55:s,{stil:'dolu',renk:p.fg});\nvar a=y.karakter('ada',{x:k.x+k.w*0.3,y:k.zemin,h:k.boy*(D?0.9:0.66),poz:i?'omuzsilk':'seviniyor',ifade:i?'saskin':'gulen',abarti:0.8});\nif(i)y.etki('ter',a);});});",
+  yakin: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\nvar x=G?y.w*0.72:y.w*0.5,z=y.h*(D?0.86:0.94),h=y.h*(D?0.5:G?0.66:0.54),q=y.ease.inOut(y.aralik(t,1.3,2));\nc.save();y.kamera({yakin:1+q*0.35,x:x,y:z-h*0.85});\ny.sekil(c,'kemer',x,z-h*0.55,h*0.95,h*1.1,{renk:p.ikincil});\ny.kutu(c,-y.w,z,y.w*3,y.h,{r:0,dolgu:p.vurgu});\nvar a=y.karakter('deniz',{x:x,y:z,h:h,poz:['ayakta','omuzsilk'],ifade:['mutlu','kizgin'],gec:y.aralik(t,1.5,2),tut:'telefon',abarti:0.8});\nif(t>2)y.etki('unlem',a);\nc.restore();\ny.metin(c,t<1.7?m[0]:m[1],{x:G?v.x:y.w/2,y:G?y.h*0.45:v.y+e*2.5,boyut:e*(G?3:2.9),agirlik:800,renk:p.fg,hiza:G?'left':'center',maxGenislik:G?y.w*0.4:v.w,satir:2});});",
+  itiraz: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\nvar z=y.h*(D?0.84:0.94),h=y.h*(D?0.4:G?0.6:0.48),q=y.aralik(t,1.8,2.3);\ny.kutu(c,0,z,y.w,y.h,{r:0,dolgu:p.ikincil});\ny.sekil(c,'squircle',y.w*0.5,z-h*0.3,y.w*0.2,h*0.6,{renk:p.soluk});\nvar a=y.karakter('beren',{x:y.w*(G?0.3:0.24),y:z,h:h,poz:'omuzsilk',ifade:['dusunceli','mutlu'],giysi:'hirka',gec:y.aralik(t,2.6,3.1),yon:1});\nvar b=y.karakter('mert',{x:y.w*(G?0.7:0.76),y:z,h:h,poz:['ayakta','isaret'],ifade:'gulen',gec:q,yon:-1,giysi:'onluk'});\nif(t<1.9)y.balon(m[0],a,{bas:0.1,tur:'dusunce'});\nif(t>=1.9)y.balon(m[1],b,{bas:1.9});});",
+  veri: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\ny.metin(c,m[0],{x:G?v.x:y.w/2,y:G?y.h*0.45:v.y+e*3,boyut:e*3,agirlik:800,renk:p.fg,hiza:G?'left':'center',maxGenislik:G?y.w*0.34:v.w,satir:2});\ny.yaris(['d1','d2'],{one:'d2',tur:'sutun',x:G?y.w*0.5:v.x,y:G?v.y+v.h*0.06:v.y+v.h*0.26,w:G?y.w*0.42:v.w,h:G?v.h*0.8:v.h*0.62,bas:0.3});});",
+  firin: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\nvar z=y.h*(D?0.84:0.92),h=y.h*(D?0.48:G?0.62:0.5),q=y.ease.inOut(y.aralik(t,0.2,2.2)),fx=y.w*(G?0.86:0.84);\ny.kutu(c,0,z,y.w,y.h,{r:0,dolgu:p.ikincil});\ny.sekil(c,'kemer',fx,z-h*0.5,h*0.62,h,{renk:p.fg});\ny.sekil(c,'kemer',fx,z-h*0.32,h*0.4,h*0.5,{renk:p.vurgu});\ny.ikon(c,'ates',fx,z-h*0.26,h*(0.2+0.03*y.vurus(t,2)),{stil:'dolu',renk:p.ikincil});\nvar a=y.karakter('beren',{x:y.w*(G?0.5:0.26)+q*y.w*(G?0.14:0.1),y:z,h:h,poz:t<2.2?'yuruyor':'tasiyor',ifade:'mutlu',tut:'kutu',giysi:'onluk',yon:1,t:t});\nif(t<2.2)y.etki('toz',a);\ny.metin(c,m[0],{x:G?v.x:y.w/2,y:G?y.h*0.42:v.y+e*3,boyut:e*3,agirlik:800,renk:p.fg,hiza:G?'left':'center',maxGenislik:G?y.w*0.36:v.w,satir:2});});",
+  masa: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\nvar z=y.h*(D?0.84:0.93),h=y.h*(D?0.48:G?0.62:0.5),x=y.w*(G?0.74:0.4),i,A=['hedef','makas','parilti'];\ny.daire(c,x+h*0.34,z-h*0.9,h*0.2,{dolgu:p.ikincil});\ny.ikon(c,'ay',x+h*0.34,z-h*0.9,h*0.2,{stil:'dolu',renk:p.fg});\ny.kutu(c,0,z,y.w,y.h,{r:0,dolgu:p.vurgu});\ny.karakter('mert',{x:x,y:z,h:h,poz:'yaziyor',ifade:['dusunceli','gulen'],gec:y.aralik(t,2.8,3.3),giysi:'onluk'});\ny.metin(c,m[0],{x:G?v.x:y.w/2,y:G?y.h*0.22:v.y+e*2,boyut:e*3,agirlik:800,renk:p.fg,hiza:G?'left':'center',maxGenislik:G?y.w*0.42:v.w,satir:1});\nfor(i=0;i<3;i++){var q=y.ease.out(y.aralik(t,0.4+i*0.8,0.8+i*0.8)),px=G?v.x+e*2:y.w*(0.22+i*0.28),py=G?y.h*(0.42+i*0.17):v.y+e*(D?8:6.2);\nc.globalAlpha=q;y.ikon(c,A[i],px,py,e*(D?4:3),{stil:'dolu',renk:p.vurgu});\ny.metin(c,m[i+1]||'',{x:G?px+e*3.4:px,y:G?py:py+e*(D?3.6:2.7),boyut:e*1.5,agirlik:700,renk:p.fg,hiza:G?'left':'center',maxGenislik:e*9,satir:1});c.globalAlpha=1;}});",
+  kutu: "sahne(function(c,t,y){var D=y.h>y.w*1.2,G=y.w>y.h*1.2,p=y.palet,m=y.veri.metinler,v=y.guvenli,e=Math.min(y.w,y.h*1.3)/34;c.fillStyle=p.bg;c.fillRect(0,0,y.w,y.h);\nvar z=y.h*(D?0.84:0.93),h=y.h*(D?0.48:G?0.6:0.5),x=y.w*(G?0.72:0.5),b=h*0.3,i;\ny.kutu(c,0,z,y.w,y.h,{r:0,dolgu:p.ikincil});\ny.grup(function(c){\ny.karakter('yaren',{x:x,y:z,h:h,poz:['ayakta','omuzsilk'],ifade:['mutlu','saskin'],gec:y.aralik(t,1.2,1.7),abarti:0.9});\nfor(i=0;i<5;i++){var q=y.ease.back(y.aralik(t,0.2+i*0.35,0.6+i*0.35)),s=i%2?1:-1,k=Math.floor(i/2);\nc.globalAlpha=Math.min(1,Math.max(0,q));y.ikon(c,'paket',x+s*Math.min(h*0.48,y.w*0.5-b*0.7),z-b*(0.5+k*0.95)-(1-q)*h*0.35,b,{stil:'dolu',renk:i%2?p.vurgu:p.fg});}c.globalAlpha=1;});\ny.metin(c,m[0],{x:G?v.x:y.w/2,y:G?y.h*0.45:v.y+e*3,boyut:e*3,agirlik:800,renk:p.fg,hiza:G?'left':'center',maxGenislik:G?y.w*0.34:v.w,satir:2});});"
+};
+test("örnek sahneler sunucu denetiminden değişmeden geçer", () => {
+  for (const [ad, kod] of Object.entries(ORNEK)) {
+    const d = KON.denetleOnar(kod, new Set(), { k7: true });
+    assert.deepEqual([d.ok, d.kod], [true, kod], ad + " " + d.hata);
+  }
 });

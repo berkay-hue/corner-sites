@@ -138,14 +138,36 @@ export function k7Son(v, t) {
   if (v.k7 && t.ok) for (const kod of filmK7Duzelt(t.film.sahneler, { abarti: v.k7.abarti, dil: v.dil })) t.uyarilar.push({ kod });
   return t;
 }
-// Filmdeki kişilerin koddaki adı: k1, k2 (kod müşteri metni taşımaz; aynı kişi = aynı ad = aynı tohum).
+// Filmdeki kişiler (≤2, ilk geçiş sırasıyla)
 export function kisiler(sahneler) {
   const ad = [];
   for (const s of sahneler || []) for (const k of s?.karakterler || []) { const a = katla(k.ad); if (a && !ad.some(x => katla(x) === a) && ad.length < KARAKTER_MAX) ad.push(k.ad); }
   return ad;
 }
 
-// Geliştir çocuğunun kişi sırası: ebeveynde yeri olan kişi aynı kod adında kalır (seçilmeyen sahnelerin kodu k1/k2'yi o kişi için çizer);
+// Kişinin koddaki adı. Kabuk (apps/smc-sahne) ten, saç ve aksesuarı bu ADDAN türetir; ad sabit olsaydı (k1, k2) her müşterinin her
+// videosunda aynı kişi çıkardı. Ad projeye ve kişiye göre kabuğun 16 hazır kimliğinden seçilir, müşteri metni taşımaz, atamada saklanır.
+// Kişi adı cinsiyeti açıkça söylüyorsa yalnız ona uyan kimlikler aday olur.
+const KIMLIK_K = ["ada", "beren", "ece", "lale", "nil", "selin", "yaren", "zeynep"], KIMLIK_E = ["arda", "can", "emre", "kaan", "mert", "ozan", "tuna"];
+export const KIMLIK = Object.freeze([...KIMLIK_K, ...KIMLIK_E, "deniz"]);
+const KADIN_RE = /\b(?:kadin|kiz|anne|teyze|hala|abla|hanim|gelin|nine|babaanne|anneanne|woman|women|girl|mother|mom|aunt|sister|lady|bride|grandma|waitress)(?:s|si|i|m|lar|ler)?\b/;
+const ERKEK_RE = /\b(?:erkek|baba|amca|dayi|abi|agabey|bey|damat|dede|man|men|boy|father|dad|uncle|brother|groom|grandpa|waiter)(?:s|si|i|m|lar|ler)?\b/;
+export function kisiKod(ad, tohum, dolu = []) {
+  const a = katla(ad), k = KADIN_RE.test(a), e = ERKEK_RE.test(a), aday = (k === e ? KIMLIK : k ? KIMLIK_K : KIMLIK_E).filter(x => !dolu.includes(x));
+  let h = 2166136261;
+  for (const ch of `${tohum}|${a}`) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+  return aday[((h ^ (h >>> 13)) >>> 0) % aday.length];
+}
+export const kisiKodlari = (kr, tohum) => kr.reduce((o, ad) => [...o, kisiKod(ad, tohum, o)], []);
+// Geliştir: kalan kişi kod adını korur; yeni kişi yeni yüz alır (ebeveynin bütün kodları dolu sayılır)
+export function kodKalit(eb, kr, tohum) {
+  const ek = Array.isArray(eb?.kr) ? eb.kr : [], kk = Array.isArray(eb?.kk) ? eb.kk : [], o = [];
+  for (const ad of kr) { const j = ek.findIndex(x => katla(x) === katla(ad)); o.push((j >= 0 && kk[j]) || kisiKod(ad, tohum, [...kk, ...o])); }
+  return o;
+}
+
+// Geliştir çocuğunun kişi sırası: ebeveynde yeri olan kişi yerinde ve aynı kod adında kalır (seçilmeyen sahnelerin kodu o adı çizer);
 // artık hiçbir sahnede geçmeyen kişinin yeri yeni kişiye geçer; yer yoksa yeni kişi düşer (≤2).
 export function kisiKalit(ebKr, sahneler) {
   const var_ = [];
@@ -226,13 +248,13 @@ export const ORAN_SAHNE = Object.freeze({
 // Ek belgeler: yalnız o aracı kullanan sahnenin (önbelleksiz) iletisinde.
 export const KARAKTER_BELGE_MAX = 2816, VERI_BELGE_MAX = 2304;
 export const KARAKTER_BELGE = `KARAKTER ARACI (bu sahnede odak öğe karakterdir; ana öğe alanı ve şekil kuralı onunla karşılanır. İnsanı başka yolla çizme):
-var a=y.karakter('k1',{x,y,h,poz,ifade,tut,yon,abarti,t}) — x gövde ortası, y AYAK ALTI, h boy. 9:16 ve 1:1'de h ≈ y.h*0.42–0.5, 16:9'da y.h*0.62–0.7; kol açıklığı ≈ h*0.7, kenara en az bu kadar yer bırak. Ayak zemin çizgisine basar.
+var a=y.karakter('k1',{x,y,h,poz,ifade,tut,yon,abarti,t}) — x gövde ortası, y AYAK ALTI, h boy. 9:16'da tek kişi h ≈ y.h*0.48–0.54, iki kişi y.h*0.4; 1:1'de y.h*0.48–0.56; 16:9'da y.h*0.62–0.7; kol açıklığı ≈ h*0.7, kenara en az bu kadar yer bırak. Ayak zemin çizgisine basar.
 poz: ayakta yuruyor kosuyor oturuyor yaziyor tasiyor isaret omuzsilk cokmus seviniyor. ifade: notr mutlu gulen uzgun saskin kizgin dusunceli utangac.
 Geçiş: poz:['ayakta','omuzsilk'], ifade:['mutlu','saskin'], gec:y.aralik(t,1.6,2.1).
-tut: kutu telefon dosya kahve tablet tabela buyutec canta kupa. giysi: tisort gomlek ceket kazak onluk hirka. yon:-1 sola, 1 sağa bakar. abarti 0–1.
+tut: kutu telefon dosya kahve tablet tabela buyutec canta kupa. giysi: tisort gomlek ceket kazak onluk hirka; iki kişide farklı ver, onluk yalnız çalışana. Kişinin yüzü addan gelir: KARAKTERLER satırındaki adı aynen yaz. yon:-1 sola, 1 sağa bakar. abarti 0–1.
 y.balon(yazi,a,{bas:1.2,tur:'dusunce'|'bagirma'}): kişinin baş üstüne konuşma balonu; yazı y.veri.metinler'den, balondaki metni y.metin ile yeniden yazma. Balona başın üstünde ≥ y.h*0.2 yer bırak.
 y.etki('ter'|'hiz'|'toz'|'unlem',a): karede en çok 2.
-y.kamera({yakin:1.6,x,y}): sonra çizilen her şeyi x,y çevresinde yakınlaştırır; yakin kadrajda yüz için x,y = baş. Yazıdan önce y.kamera({yakin:1}) ile kapat.
+c.save();y.kamera({yakin:1.6,x,y});…mekân, kişi, balon…;c.restore(): içinde çizilenleri x,y çevresinde yakınlaştırır; yakin kadrajda yüz için x,y = baş, baş kadrajda kalır. y.metin c.restore()'dan SONRA yazılır, yoksa taşar.
 y.grup(function(c){…}): kişi ile eşya ya da mekân üst üste gelecekse birlikte çizilsin diye grup içine al.
 İki tarafı göstermek için (beklenti/gerçek, önce/sonra) kareler (m=y.veri.metinler; başlık yalnız ≤3 sözcüklü metindir, yoksa baslik verme):
 y.kareler(2,{baslik:[m[0],m[1]],yon:y.h>y.w*1.2?'dikey':'yatay',sira:[0,0.9]},function(k,i){
@@ -260,7 +282,7 @@ export function sahneK7Ek(v, temiz) {
     kr.length && k.abarti ? "ABARTI İSTEĞİ: kullanıcı karikatür istedi; abarti:0.8, duruş ve mimik büyük, tepki geçişi belirgin. Görsel dil değişmez; kimse küçük düşürülmez." : "",
     kr.length && k.anlati === "beklenti_gercek" ? "ANLATI: beklenti ve gerçek; bu sahne <sahne_anlam>'da ikisini birden anlatıyorsa y.kareler ile yan yana, yalnız birini anlatıyorsa tek kare." : "",
     vr.length ? `VERİ KİMLİKLERİ: ${vr.map(x => `'${x.id}' = «${temiz(x.etiket)}»${x.birim ? ` (${temiz(x.birim)})` : ""}`).join("; ")}.` : "",
-    kr.length ? KARAKTER_BELGE : "",
+    kr.length ? KARAKTER_BELGE.replaceAll("'k1'", `'${kr[0].kod}'`) : "",
     vr.length ? VERI_BELGE : "",
   ].filter(Boolean);
 }
