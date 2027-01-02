@@ -294,7 +294,7 @@ y.halka('d1',{…}) tek yüzde.
 y.yaris(['d1','d2'],{one:'d1',tur:'sutun'}) 2–6 değeri karşılaştırır (birim aynı).
 y.olcek(['d1','d2'],{sekil:'kare'|'daire'}) iki değeri alan olarak karşılaştırır.
 y.seri(['d1','d2','d3'],{…}) zaman içinde 3–12 değer.
-Ana öğe kuralı bu araçla karşılanır. Sahnede TEK araç, bas:0; arkasında p.ikincil tek büyük yüzey (zemin:y.palet.ikincil); yuzluk için w ≈ h. Alanın en az yarısını kaplar, başlığı üstünde, hiçbir şeyle çakışmaz. Altında y.h*0.07 boşluk bırak: y.kaynak([kimlikler],{x,y,w}) oraya yazılır. Araç t ile kendisi canlanır; 'bas' başlangıç saniyesidir ve sahne bitmeden tamamlanır. Değeri, yüzdeyi ya da etiketi koda yazma, yeni sayı üretme.`;
+Ana öğe kuralı bu araçla karşılanır. Sahnede TEK araç, bas:0. Sahne zemini p.ikincil, ortada p.bg tek büyük kart; başlık, araç ve kaynak kartın İÇİNDE, araçta ve kaynakta zemin:y.palet.bg. yuzluk için w ≈ h. Araç alanın en az yarısını kaplar, başlığı üstünde, hiçbir şeyle çakışmaz. Altında y.h*0.07 boşluk bırak: y.kaynak([kimlikler],{x,y,w,zemin:y.palet.bg}) oraya yazılır. Araç t ile kendisi canlanır; 'bas' başlangıç saniyesidir ve sahne bitmeden tamamlanır. Değeri, yüzdeyi ya da etiketi koda yazma, yeni sayı üretme.`;
 
 const say = n => String(Math.round(n * 10) / 10);
 // Sahne iletisi eki. v.k7 = { kadraj?, karakterler?: [{kod,ad,poz,ifade}], abarti?, anlati?, veriler?: [{id,etiket,birim}] }. Alan yoksa satır yazılmaz.
