@@ -47,6 +47,10 @@ etiket, donem` + isteğe bağlı `kaynakAd, yil`). Sahne kodu değer yazmaz, kim
 yanlış grafik yerine büyük sayıya düşer. Veri çizilen karede `y.kaynak` çağrılmadıysa kaynak satırını kabuk yazar. `y.veri.pro` boyut/derinlik
 sınırları aynı. Karakter görünüşü `proje.tohum` + addan gelir. Yayın sırası: 1) bu Pages projesi, 2) site (`KAYNAK` `kp1?v=5`), 3) en son worker
 (belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce `kp1?v=5` adresini çağırmayın; yayından sonra bulunan kabuk hatası `v=6` ile düzeltilir.
+v5 yerleşim: v5 çizimleri çakışma çözücüsünde sabit gruptur (metin yüzünden kaydırılmaz); balon yerini kare sonunda sahne metinlerini ve
+kişi gövdesini görerek seçer (`y.balon`un döndürdüğü kutu ön tahmindir), sığmazsa kısa süre eski yerinde söner; açık zeminde ince çizgi alır.
+Veri işlevine uymayan kayıt tek büyük sayıya düşer. Testte sahte tuvale `c.globalAlpha = 1` verin, yoksa ilk balon çizilmez.
+Geri alma: yalnız worker geri alınır, site v5'te kalır.
 Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.
