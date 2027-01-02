@@ -94,15 +94,20 @@ Başka alan (ör. `olgu`, iç içe nesne) alınmaz; sonuç dondurulur. Genel sı
   Kişisiz biçim `balon(yazi, x, y, {uc: [x, y]})`; ikinci argüman dizi olursa balon çizilmez. Yazıyı harf harf uzatmayın, `bas` ile açın.
 - `kareler(n, {baslik: [], yon, oran: [], sira: [], egim, bosluk, zemin: [], alan}, function (k, i) {…})`: 2–4 kare. `yon` `yatay` ya da `dikey` (verilmezse
   tuval boyu enine eşit ya da büyükse dikey; 4 karede 2×2). `sira` karelerin açılış saniyesi, `egim` en çok 0,12. `k`: `x y w h guvenli cx cy zemin boy baslik ilerleme`.
-  Kişiyi `y: k.zemin`, `h: k.boy * 0.9` ile koyun; yatay videoda balona yer kalsın diye `k.boy * 0.66`.
+  Sırası gelmemiş kare boş zeminiyle görünür; açılış farkını yaklaşık 0,6 sn tutun, yoksa yarım kare boş bekler. Kişiyi `y: k.zemin`, `h: k.boy * 0.9` ile koyun; yatay videoda balona yer kalsın diye `k.boy * 0.66`.
 - `etki('ter'|'hiz'|'toz'|'unlem', kisi, {boy, renk, yon, t})` ya da `etki(tur, x, y, o)`: karede en çok 2.
-- `kamera({yakin: 1–3, x, y, kayX, kayY})`: kendinden sonraki çizimi yakınlaştırır.
+- `kamera({yakin: 1–3, x, y, kayX, kayY})`: kendinden sonraki çizimi yakınlaştırır. Veri araçları ve kaynak satırı yakınlaşmaz, yerinde ve okunur kalır.
 - `grup(function (c) {…})`: içindekiler tek öğedir (aşağıda).
 - Veri: `buyukSayi(id, o)`, `yuzluk(id, {adet: 10|100, sekil: 'kisi'|'daire'|'kare'})`, `halka('kimlik', o)`, `yaris([2–6 id], {one: id, tur: 'sutun'})`,
   `olcek([2 id], {sekil: 'kare'|'daire'})`, `seri([3–12 id], {tur})`, `kaynak([id] ya da 'temsili', {x, y, w, boyut})`.
   Ortak seçenekler `x y w h bas sure ilerleme renk zemin stil`; `x, y` sol üst köşedir. **Kod değer değil kimlik yazar.**
   - Uymayan veri yanlış grafik yerine tek büyük sayı olur: yüzlük ve halkada yüzde olmayan ya da 0–100 dışı değer; yarış ve ölçekte karışık birim ya da
     dönem; seride 3'ten az kayıt, sıralanamayan dönem ya da farklı etiket (serinin bütün kayıtları aynı `etiket`i taşır, yalnız `donem` değişir).
+  - Dönem biçimleri: `2026`, `Ocak 2026`, `15 Mart 2026`, `2026-03`, `03.2026`, `2026 Q1`, `1. çeyrek 2026`, gün adları; ay adı yılsızsa `yil` alanından okunur.
+  - Milyon ve üstü kısalır (`₺2,4 milyon`), ek rakamın yarı boyundadır. Kutu yüksekliği çok küçükse (yaklaşık `min(y.w, y.h * 1.3)`in %8'i) grafik yerine tek büyük sayı çizilir.
+  - Veri renkli bir yüzeyin üstündeyse `zemin` verin (ör. `zemin: p.ikincil`): rakam ve çubuk rengi karşıtlığı buna göre ayarlanır, verilmezse `bg` sayılır.
+  - `ilerleme` yalnız giriş hareketidir; sahne boyunca 0,98'e varmıyorsa yok sayılır ve giriş saatle sürer (yarım halka, kısa çubuk kalmaz).
+  - Kaynak satırına veri kutusunun altında `min(y.w, y.h * 1.3)`in yaklaşık %7'si kadar boş yer bırakın; yer darsa iki kısa satıra bölünür.
   - Veri çizilen karede `kaynak` çağrılmadıysa satırı kabuk yazar. Uydurma ya da örnek rakamda `donem: 'örnek veri'` verin.
 
 **İşaretle gelen davranışlar:**
@@ -115,7 +120,8 @@ Başka alan (ör. `olgu`, iç içe nesne) alınmaz; sonuç dondurulur. Genel sı
    Çözücü grubun parçalarını kırpmaz, atmaz. Eğik karelerde sığdırma karenin eğimini değil dikdörtgenini kullanır.
 4. *Boş karesiz akış*: sahne başında 20 örnek çizilir; neredeyse boş açılış (en çok %40) ve kapanış (en çok %40) sıkıştırılır, ortadaki boşluk (en çok 4) atlanır.
    Okunur yazı taşıyan kare boş sayılmaz. `t` ve `y.ilerleme` bu yüzden biraz kayabilir; sese kenetli anı sahnenin ilk boş saniyesine dayamayın.
-   Sahne kodu `t`ye göre saf olmalı (önceki kareye güvenmez).
+   Sahne kodu `t`ye göre saf olmalı (önceki kareye güvenmez). Örneklerin toplam çizim işlemi 40.000'i aşarsa (kare başına yaklaşık 2.000) sahne
+   hazırlıksız çizilir: boşluk atlanmaz, grup kaymaz. Tavan süre değil işlem sayısıdır, sonuç her makinede aynıdır.
 5. *Sabit balon ve kaynak satırı*: yer, bütün örneklere bakılarak bir kez seçilir (en çok 12 balon, 8 kaynak satırı); kişi hareket ederken sıçramaz. Yüze, veriye ve
    sahne yazısına binmez; yer yoksa yazı kesilmez, yeni balon açılırken eskisi söner. Uzak konuşmacıda kuyruk ona doğru bakan kısa bir uçtur.
 6. Kalabalıkta kollar gövdeye yaklaşır; neon kartta (`ng`) ten zeminden en az 4,2:1 ayrılır.
@@ -138,8 +144,9 @@ sahne(function (c, t, y) {
 **F6'da bağlanırken:**
 
 - `sites/app.socialmediacorner.co/assets/aivideo-sahne-host.js` içindeki `veriTemizle` bilmediği alanı siler. `if (duzNesne(o.k7)) out.k7 = o.k7;` eklenmeden
-  k7 sessizce k6 gibi davranır. Aynı süzgeç `metinler`i 6×200, `sayilar` ve `etiketler`i 8 ile sınırlar.
+  k7 sessizce k6 gibi davranır; bu satır ile `KAYNAK` adresinin k7'ye geçişi aynı PR'da olmalı. Aynı süzgeç `metinler`i 6×200, `sayilar` ve `etiketler`i 8 ile sınırlar.
 - Sunucunun sahne verisi kurucusu `veri.k7`yi yazmalı; modele yalnız kimlik, etiket ve birim verilir, değeri kod yazmaz.
+- Model belgesi `form-worker/src/aivideo-sahne-istem.js` içindedir; yukarıdaki işlevler oraya F6'da girer. Taban yardımcılar (`metin`, `kutu`, `ikon`, `ease`, `doku`) k6 ile aynıdır, belgesi de oradadır.
 - Yayın sırası: Pages (k7), site (`k7?v=1`), en son worker (belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce `k7?v=1` adresini çağırmayın.
 - `_headers` bütün yolları `/*` ile kapsar; k7 için satır gerekmez. CSP, korumalı çerçeve, boyut ve derinlik sınırları k6 ile aynıdır.
 
@@ -147,7 +154,9 @@ sahne(function (c, t, y) {
 karesi hazırlık yüzünden bir kez 58–154 ms.
 
 **kp1 sonraki sürüm için** (k7'de düzeltildi, `kp1.html` v5'e dokunulmadı): balon yazısının tabanı; neon kartta ten karşıtlığı; kalabalıkta kol payı;
-balon ve kaynak satırının sahne boyunca sabit yeri; uzak balonun ince iğne gibi kuyruğu; en ince çizgi kuralı; `grup` ve boş kare atlama.
+balon ve kaynak satırının sahne boyunca sabit yeri; uzak balonun ince iğne gibi kuyruğu; en ince çizgi kuralı; `grup` ve boş kare atlama;
+bağırma balonunun gövdeyi örtmesi; kaynak satırının kişinin üstünden geçmesi ve veriden uzak durması; verinin altındaki kişinin etikete değmesi; milyon ekinin boyu;
+serinin dönem sıralaması; tamama varmayan `ilerleme`; kaynak türünün dizge denetimi, yıl aralığı ve kesilen metinde yarım vekil; şaşkın ağız, şapka siperi, yan yana kişilerin benzerliği.
 
 ## Araçlar ve testler
 

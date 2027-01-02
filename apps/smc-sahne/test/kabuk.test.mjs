@@ -3064,3 +3064,57 @@ test('k7: kaynak satırı ve balon sahne boyunca aynı yerde durur (hareketli ki
     for (const p of P) assert.ok(Math.abs(p[0] - P[0][0]) < 1 && Math.abs(p[1] - P[0][1]) < 1, re + ' ' + JSON.stringify(P));
   }
 });
+
+// --- inceleme bulguları (video3 F5) ---
+const yer7 = (ops, re) => { const u = ops.find((z) => z[0] === 'fillText' && re.test(z[1])); assert.ok(u, 'yazı yok ' + re); const M = ctm(u); return [M[0] * u[2] + M[4], M[3] * u[3] + M[5]]; };
+const boy7 = (ops, re) => { const u = ops.find((z) => z[0] === 'fillText' && re.test(z[1])); assert.ok(u, 'yazı yok ' + re); return u[u.length - 1] * ctm(u)[0]; };
+
+test('k7: grup içindeki veri grupla birlikte kayar; kaynak satırı kayan verinin altında kalır', async () => {
+  const g = (x) => ZEMIN7 + 'y.grup(function (c) { c.fillStyle = "#ffe08a"; c.fillRect(' + x + ', 500, 800, 900); y.halka("s", { x: ' + x + ' + 40, y: 600, w: 720, h: 760 }); });';
+  const veri = v5veriK7([['s', 80]]), [a] = await k7Ciz(g(560), { t: [3.9], veri }), [b] = await k7Ciz(g(140), { t: [3.9], veri });
+  const kart = (o) => { const u = o.find((z) => z[0] === 'fillRect' && z[3] === 800), M = ctm(u); return M[0] * u[1] + M[4]; };
+  assert.ok(kart(a) < 560 && kart(a) + 800 <= 1080, 'kart kaydı ' + kart(a));
+  for (const re of [/^%80/, /^Etiket s/]) assert.ok(Math.abs((yer7(a, re)[0] - kart(a)) - (yer7(b, re)[0] - kart(b))) < 1, re + ' kartla aynı uzaklıkta');
+  const k = yer7(a, /^Kaynak/); assert.ok(k[1] > yer7(a, /^Etiket s/)[1] && k[0] > 0 && k[0] < 1080, 'kaynak ' + k);
+});
+
+test('k7: 360 px önizleme ile 1080 px dışa aktarma aynı yerleşimi verir (balon, grup, kaynak satırı)', async () => {
+  const g = ZEMIN7 + 'var u = y.w / 1080, a; y.grup(function (c) { a = y.karakter("ayse", { x: 900 * u, y: 1560 * u, h: 800 * u, poz: "omuzsilk" }); }); y.balon("Bugün yetişir mi", a); y.buyukSayi("s", { x: 80 * u, y: 220 * u, w: 900 * u, h: 420 * u });';
+  const veri = v5veriK7([['s', 68]]), t = [0.5, 2, 3.9], b = await k7Ciz(g, { t, veri }), k = await k7Ciz(g, { t, veri, w: 360, h: 640 });
+  for (const re of [/^Bugün/, /^%68/, /^Kaynak/]) b.forEach((o, i) => { const p = yer7(o, re), q = yer7(k[i], re); assert.ok(Math.hypot(p[0] - q[0] * 3, p[1] - q[1] * 3) < 9, re + ' @' + t[i] + ' ' + p + ' / ' + q.map((z) => z * 3)); });
+});
+
+test('k7: tamama varmayan ilerleme veriyi yarım bırakmaz; tamama varan ilerleme olduğu gibi sürer', async () => {
+  const veri = v5veriK7([['a', 40, 'adet'], ['b', 80, 'adet']]), enGenis = async (il, t) => { const [o] = await k7Ciz(ZEMIN7 + 'y.yaris(["a", "b"], { x: 80, y: 300, w: 900, h: 700, tur: "yatay", ilerleme: ' + il + ' });', { t: [t], veri });
+    return Math.max(...o.filter((z) => z[0] === 'fillRect' && z[3] < 1000).map((z) => z[3])); };
+  const tam = await enGenis('1', 3.9); assert.ok(tam > 200, 'çubuk ' + tam);
+  assert.ok(Math.abs(await enGenis('0.25', 3.9) - tam) < 1, 'yarım çubuk');
+  assert.ok(await enGenis('Math.min(1, t / 3)', 0.9) < tam * 0.8, 'sürülen giriş');
+});
+
+test('k7: kaynak türü dizge olmalı, yıl 1000–2999, kesilen metin yarım vekil bırakmaz', async () => {
+  const K = { kaynak: 'istem', deger: 5, birim: '', etiket: 'E' };
+  const [o] = await k7Ciz('c.fillText("@" + JSON.stringify(y.veri.k7.veriler), 0, 0);', { veri: { k7: { v: 1, veriler: [{ ...K, id: 'a', kaynak: ['olgu'] }, { ...K, id: 'b', yil: 3e9 }, { ...K, id: 'c', yil: 2026 }, { ...K, id: 'd', birim: 'x'.repeat(23) + '\u{1F600}' }] } } });
+  const v = JSON.parse(yazilarP(o)[0].slice(1)); assert.deepEqual(v.map((z) => z.id), ['b', 'c', 'd']);
+  assert.deepEqual([v[0].yil, v[1].yil, v[2].birim], ['', '2026', 'x'.repeat(23)]);
+});
+
+test('k7: hazırlık işlem bütçesini aşan ağır sahne plansız ama eksiksiz çizilir; tavan saate değil işlem sayısına bağlı', async () => {
+  assert.match(SURUMLER[5].HTML, /HAZ_IS = 4e4/);
+  const g = (n) => ZEMIN7 + 'c.fillStyle = y.palet.fg; for (var i = 0; i < ' + n + '; i++) c.fillRect((i % 50) * 20, 300 + Math.floor(i / 50) * 8, 12, 5); y.grup(function (c) { c.fillRect(800, 600, 400, 300); });';
+  const bak = async (n) => { const [o] = await k7Ciz(g(n)), u = o.find((z) => z[0] === 'fillRect' && z[3] === 400), M = ctm(u); return [o.filter((z) => z[0] === 'fillRect' && z[3] === 12).length, M[4] + u[1]]; };
+  const az = await bak(100), cok = await bak(2600);
+  assert.equal(az[0], 100); assert.ok(az[1] <= 680, 'hafif sahnede grup kayar ' + az[1]); assert.deepEqual(cok, [2600, 800]);
+});
+
+test('k7: büyük tutar milyon ekiyle okunur, örnek veri işareti karede bir kez durur', async () => {
+  const [o] = await k7Ciz(ZEMIN7 + 'y.buyukSayi("s", { x: 80, y: 300, w: 900, h: 600 });', { t: [3.9], veri: v5veriK7([['s', 2400000, '₺', 'örnek veri']]) });
+  assert.ok(boy7(o, /2,4/) > boy7(o, /milyon/) * 1.6, 'ek rakamdan küçük'); assert.equal(o.filter((z) => z[0] === 'fillText' && /örnek veri/.test(z[1])).length, 1, 'işaret bir kez yazılır');
+});
+
+test('k7: seri ay adını dönemden sıraya koyar; sıralanamayan dönem büyük sayıya düşer', async () => {
+  const ciz = async (D) => (await k7Ciz(ZEMIN7 + 'y.seri(["a", "b", "c"], { x: 80, y: 300, w: 900, h: 700 });', { t: [3.9], veri: v5veriK7(D.map((d, i) => ['abc'[i], 10 + i * 20, 'adet', d, { etiket: 'Sipariş' }])) }))[0];
+  const o = await ciz(['Mart 2026', 'Ocak 2026', 'Şubat 2026']); assert.ok(yer7(o, /^Ocak/)[0] < yer7(o, /^Mart/)[0], 'Ocak solda');
+  const g = await ciz(['Pazartesi', 'Salı', 'Çarşamba']); assert.ok(yer7(g, /^Pazartesi/)[0] < yer7(g, /^Çarşamba/)[0]);
+  assert.ok(boy7(await ciz(['önce', 'sonra', 'belki']), /^(10|30|50)/) > 120, 'büyük sayı');
+});
