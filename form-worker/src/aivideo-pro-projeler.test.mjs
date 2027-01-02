@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 const KOK = new URL("../../sites/app.socialmediacorner.co/", import.meta.url);
 const oku = p => readFileSync(new URL(p, KOK), "utf8");
 const PJ = require(new URL("assets/aivideo-pro-projeler.js", KOK).pathname);
-const KAYNAK = "https://smc-sahne.pages.dev/kp1?v=4";   // vpux43: güncel kabuk v3; vpux45: v4
+const KAYNAK = "https://smc-sahne.pages.dev/kp1?v=5";   // vpux43: güncel kabuk v3; vpux45: v4; video3 F2: v5
 
 /* ---------- küçük sahte DOM: yalnız modülün kullandığı yüzey (seçici: etiket/.sınıf/[öznitelik="v"]/:not([hidden]), boşlukla soy) ---------- */
 function domYap() {
@@ -130,7 +130,9 @@ test("saf: kabuk uyumu (Y6/d) — null eski iş uyumlu, kp1 v1/v2/v3 uyumlu, dah
   assert.equal(PJ.kabukUyum("kp1?v=3", KAYNAK), "uyumlu", "vpux43 işi v4 sayfada (v3 çizimleri aynen)");
   assert.equal(PJ.kabukUyum("kp1?v=4", KAYNAK), "uyumlu", "vpux45: güncel kabuk");
   assert.equal(PJ.kabukUyum("kp1?v=4", "https://smc-sahne.pages.dev/kp1?v=3"), "yeni", "sayfa eski: yenileyince açılır");
-  assert.equal(PJ.kabukUyum("kp1?v=5", KAYNAK), "yeni");
+  assert.equal(PJ.kabukUyum("kp1?v=5", KAYNAK), "uyumlu", "video3 F2: güncel kabuk");
+  assert.equal(PJ.kabukUyum("kp1?v=5", "https://smc-sahne.pages.dev/kp1?v=4"), "yeni", "önbellekteki eski sayfa: yenileyince açılır");
+  assert.equal(PJ.kabukUyum("kp1?v=6", KAYNAK), "yeni");
   assert.equal(PJ.kabukUyum("kp2?v=1", KAYNAK), "yeni");
   assert.equal(PJ.kabukUyum("kp0?v=9", KAYNAK), "eski", "açıkça farklı (eski) kabuk");
   assert.equal(PJ.kabukUyum("kpx", KAYNAK), "eski");
@@ -326,7 +328,7 @@ test("Sil: sayfadan çıkışta bekleyen silmeler keepalive ile gider; sürücü
 test("Aç: uyumlu kabuk → /pro/is → yerel yeniden çizim (ac(r), liste başlığı yedek); eski kabuk → istek yok, 'eski sürüm' durumu + Projelere dön; yeni kabuk → Sayfayı yenile (TR/EN)", async () => {
   for (const EN of [false, true]) {
     const M = PJ.METIN[EN ? "en" : "tr"];
-    const isler = [satir(1), satir(2, { kabuk: "kp0?v=1", baslik: "Eski video" }), satir(3, { kabuk: "kp1?v=5" }), satir(4, { kabuk: null })];
+    const isler = [satir(1), satir(2, { kabuk: "kp0?v=1", baslik: "Eski video" }), satir(3, { kabuk: "kp1?v=6" }), satir(4, { kabuk: null })];
     const { P, D, govde, doc } = kur({ EN, liste: () => Promise.resolve({ isler, imlec: null }) });
     P.goster(); await bekle();
     let L = satirlar(govde);

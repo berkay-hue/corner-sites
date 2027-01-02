@@ -2092,6 +2092,11 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   const pb = s.indexOf('  /* kp1: y.pro grupları'), ps = s.indexOf('  var YARDIM = _dondur({');
   assert.ok(pb > 0 && ps > pb);
   s = s.slice(0, pb) + s.slice(ps);
+  // video3 F2 (kp1?v=5): v5 bloğu ayrı işaretli, yalnız ekleme; kök adlar ve k5 koduna çağrı satırları tam satır
+  const v5 = s.indexOf('/* ---------- kp1 v5 (video3 F2)');
+  assert.ok(v5 < 0, 'v5 bloğu kütüphane bloğunun içinde');
+  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v5 */')).length, 13, 'on üç işaretli v5 satırı');
+  s = s.split('\n').filter((l) => !l.includes('/* kp1-v5 */')).join('\n');
   s = s.split(', pro: PRO\n').join('\n');
   // vpux45 (kp1?v=4): ölçüm eklerinin k5 koduna çağrı satırları (yalnız tam satır, işaretli)
   assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-olcum */')).length, 4, 'dört işaretli çağrı satırı');
@@ -2769,4 +2774,197 @@ test('kp1 vpux45: kontrastDusuk y.pro kütüphanesinin kendi yazılarını sayma
   const r = await kareV45(KREM_ZEMIN + 'y.pro.zamanCizgisi(c, ' + JSON.stringify(SAAT5) + ', 1, { t: t, saat: "09:30" });', { raster: true });
   assert.equal(r.olcum.kontrastDusuk, 0);
   assert.equal((await kareV45(pembe(0.55, 40))).olcum.kontrastDusuk, 0, 'raster yok: ölçüm yok');
+});
+
+// ================= kp1 v5 (video3 F2): gövdeli karakter, balon, kareler, etki, kamera, veri işlevleri =================
+const V5_AD = ['karakter', 'balon', 'kareler', 'etki', 'kamera', 'buyukSayi', 'yuzluk', 'yaris', 'olcek', 'seri', 'kaynak'];
+const V5_POZ = ['ayakta', 'yuruyor', 'kosuyor', 'oturuyor', 'yaziyor', 'tasiyor', 'isaret', 'omuzsilk', 'cokmus', 'seviniyor'];
+const V5_YUZ = ['notr', 'mutlu', 'gulen', 'uzgun', 'saskin', 'kizgin', 'dusunceli', 'utangac'];
+const V5_KART = ['hy', 'im', 'kk', 'ic', 'vr', 'kl', 'ec', 'ub', 'gb', 'rg', 'fm', 'ng'];
+const v5veri = (L, kart = 'vr') => ({ pro: { kart, dil: 'tr', veriler: L.map(([id, deger, birim = '%', donem = '2026', ek = {}]) => ({ id, kaynak: 'istem', olgu: null, deger, birim, etiket: 'Etiket ' + id, donem, ...ek })) } });
+const v5json = async (govde, sec = {}) => { const { ops } = await kareP('var R; ' + govde + ' c.fillText("@" + (JSON.stringify(R) || "null"), 0, 0);', { onsoz: '', denetim: 0, t: 3.9, ...sec }); assert.equal(opSay(ops, 'save'), opSay(ops, 'restore'), 'save/restore dengesi'); const y = yazilarP(ops); return { R: JSON.parse((y.find((s) => s[0] === '@') || '@null').slice(1)), ops, y }; };
+const yakinlik = (a, b, m) => assert.ok(Math.abs(a - b) <= 1, m + ': ' + a + ' ≠ ' + b);
+
+test('kp1 v5: kök adlar var, y dondurulmuş; k5 ve öteki kabuklarda yok; eski y.halka (sayı argümanlı) aynı', async () => {
+  const g = 'c.fillText([' + V5_AD.map((a) => 'typeof y.' + a) + '].join(",") + "/" + Object.isFrozen(y), 0, 0);';
+  assert.equal(yazilarP((await kareP(g)).ops)[0], V5_AD.map(() => 'function').join(',') + '/true');
+  assert.equal(yazilarP((await kareP(g, { kabukYap: K5.kabuk })).ops)[0], V5_AD.map(() => 'undefined').join(',') + '/true');
+  const h = 'y.halka(c, 300, 300, 90, 0.4, { kalinlik: 18 });';
+  assert.deepEqual((await kareP(h)).ops, (await kareP(h, { kabukYap: K5.kabuk })).ops);
+});
+
+test('kp1 v5: yanlış argüman hata atmaz, undefined döner; save/restore dengeli', async () => {
+  const { R } = await v5json('var L = [y.karakter("a", 5, 5, -3), y.balon("", 1, 1), y.balon(), y.etki("yok", 5, 5), y.etki(), y.buyukSayi("yok"), y.yuzluk("yok"), y.halka("yok"), y.yaris("a"), y.yaris([]), y.olcek(["yok"]), y.seri(null)]; R = L.map(function (v) { return typeof v; });');
+  for (const [i, x] of R.entries()) assert.equal(x, 'undefined', 'sıra ' + i);
+  const n = (await v5json('R = [0, 0]; y.kareler(2, {}); y.kareler(1, {}, function () { R[0]++; }); y.kareler(9, {}, function () { R[1]++; });')).R;
+  assert.deepEqual(n, [2, 4], 'kare sayısı 2–4 arasına çekilir');
+});
+
+test('kp1 v5: 10 duruş × 8 ifade × 12 kart çizilir, sonlu kutu döner; sayısal parametreler hep sonlu', async () => {
+  for (const kart of V5_KART) {
+    const { R, ops } = await v5json('var P = ' + JSON.stringify(V5_POZ) + ', F = ' + JSON.stringify(V5_YUZ) + '; R = []; for (var i = 0; i < 10; i++) for (var j = 0; j < 8; j++) { var k = y.karakter("k" + (i * 8 + j), { x: 60 + i * 100, y: 220 + j * 200, h: 170, poz: P[i], ifade: F[j], abarti: j / 7 }); R.push(k && [k.x, k.y, k.w, k.h].every(isFinite) && k.w > 20 && k.h > 50 && k.sagEl && k.solEl && k.bas ? 1 : 0); }', { veri: v5veri([], kart) });
+    assert.equal(R.reduce((a, b) => a + b, 0), 80, kart);
+    for (const o of ops) for (const a of o.slice(1)) if (typeof a === 'number') assert.ok(Number.isFinite(a), kart + ' ' + o[0]);
+  }
+});
+
+test('kp1 v5: aynı tohum + aynı ad aynı karakter (kare ve sahneden bağımsız belirlenimci); ad ya da tohum değişince değişir', async () => {
+  const k = (ad, ek = '') => 'y.karakter("' + ad + '", { x: 540, y: 1500, h: 700, poz: "ayakta", t: 1' + ek + ' });';
+  const V = { veri: v5veri([], 'ub') };
+  const a = await kareP(k('sahip'), { ...V, tohum: 7 }), b = await kareP(k('sahip'), { ...V, tohum: 7 });
+  assert.deepEqual(a.ops, b.ops);
+  const sonra = await kareP('y.karakter("baska", { x: 200, y: 900, h: 300 });' + k('sahip'), { ...V, tohum: 7, onsoz: '', denetim: 0 }), tek = await kareP(k('sahip'), { ...V, tohum: 7, onsoz: '', denetim: 0 });
+  const renk = (ops) => JSON.stringify(ops.slice(-Math.floor(tek.ops.length / 2)).map((o) => o[0]));
+  assert.equal(renk(sonra.ops), renk(tek.ops), 'önce başkası çizilse de aynı görünüş');
+  assert.notDeepEqual((await kareP(k('komsu'), { ...V, tohum: 7 })).ops, a.ops);
+  const farkli = []; for (const th of [1, 2, 3, 4]) farkli.push(JSON.stringify((await kareP(k('sahip'), { ...V, tohum: th })).ops));
+  assert.ok(new Set(farkli).size >= 3, 'tohumla görünüş değişir');
+});
+
+test('kp1 v5: duruş geçişi sürekli (ara karelerde el ve baş sıçramaz)', async () => {
+  const { R } = await v5json('R = []; var P = ' + JSON.stringify(V5_POZ) + '; for (var i = 0; i < 10; i++) { var d = null, mx = 0; for (var j = 0; j <= 40; j++) { var k = y.karakter("a", { x: 540, y: 1500, h: 1000, poz: [P[i], P[(i + 3) % 10]], gec: j / 40, t: 1 }); if (d) mx = Math.max(mx, Math.hypot(k.sagEl[0] - d[0], k.sagEl[1] - d[1]), Math.hypot(k.bas[0] - d[2], k.bas[1] - d[3])); d = [k.sagEl[0], k.sagEl[1], k.bas[0], k.bas[1]]; } R.push(Math.round(mx)); }');
+  for (const [i, m] of R.entries()) assert.ok(Number.isFinite(m) && m < 120, V5_POZ[i] + ' sıçrama ' + m);
+});
+
+test('kp1 v5: kareler k.guvenli güvenli alanın içinde, kareler üst üste binmez; balon yazısı ≥34 px ve güvenli alanda', async () => {
+  const { R, ops } = await v5json('R = { g: y.guvenli, k: [], b: null }; y.kareler(2, { baslik: 1, egim: 0.06 }, function (k, i) { R.k.push([k.x, k.y, k.w, k.h, k.guvenli.x, k.guvenli.y, k.guvenli.w, k.guvenli.h]); if (i) { var a = y.karakter("a", { x: k.guvenli.x + 200, y: k.zemin, h: k.guvenli.h * 0.8 }); R.b = y.balon("Kuyruk kapıda bekliyor", a, {}); } });', { veri: v5veri([], 'kk') });
+  const g = R.g; assert.equal(R.k.length, 2);
+  for (const k of R.k) { assert.ok(k[4] >= g.x - 1 && k[4] + k[6] <= g.x + g.w + 1 && k[5] >= g.y - 1 && k[5] + k[7] <= g.y + g.h + 1, 'kare güvenli kutusu'); }
+  assert.ok(R.k[0][5] + R.k[0][7] <= R.k[1][5], 'kare güvenli kutuları ayrık');
+  assert.ok(R.b.x >= g.x - 1 && R.b.x + R.b.w <= g.x + g.w + 1, 'balon güvenli alanda');
+  assert.ok(ops.some((o) => o[0] === 'fillText' && /Kuyruk/.test(o[1])));
+});
+
+test('kp1 v5: bir karede en çok iki etki çizilir; kamera yakınlık 1–3', async () => {
+  const { R } = await v5json('R = [1, 2, 3].map(function (i) { return !!y.etki("unlem", 200 * i, 600, { boy: 60 }); });');
+  assert.deepEqual(R, [true, true, false]);
+  const ol = async (z) => (await kareP('c.save(); y.kamera({ yakin: ' + z + ', x: 540, y: 960 }); c.fillRect(1, 2, 3, 4); c.restore();', { onsoz: '', denetim: 0 })).ops.filter((o) => ['scale', 'transform', 'setTransform', 'translate'].includes(o[0]));
+  assert.deepEqual(await ol(9), await ol(3)); assert.deepEqual(await ol(0.2), await ol(1));
+});
+
+test('kp1 v5: veri boyları 0, 1, 50, 100 ve çok büyük değerde ≤ 1 px hata (yaris, seri, olcek, halka, yuzluk)', async () => {
+  for (const B of [100, 987654321012]) {
+    const V = { veri: v5veri([['a', 0, 'adet'], ['b', B / 100, 'adet'], ['d', B / 2, 'adet'], ['e', B, 'adet']]) };
+    const { R } = await v5json('R = y.yaris(["a", "b", "d", "e"], { x: 80, y: 200, w: 900, h: 900 }).cubuklar.map(function (k) { return k.w; });', V);
+    [0, 0.01, 0.5, 1].forEach((o, i) => yakinlik(R[i], R[3] * o, 'yaris ' + B + ' ' + o)); assert.ok(R[3] > 200);
+    const o = (await v5json('R = y.olcek(["d", "e"], { sekil: "kare", x: 80, y: 200, w: 900, h: 900 }).sekiller.map(function (k) { return k.w; });', V)).R;
+    yakinlik(o[0], o[1] * Math.SQRT1_2, 'olcek alanı oranlı');
+    const T1 = { etiket: 'Satış' }, SV = { veri: v5veri([['a', 0, 'adet', '2023', T1], ['b', B / 100, 'adet', '2024', T1], ['d', B / 2, 'adet', '2025', T1], ['e', B, 'adet', '2026', T1]]) };
+    const s = (await v5json('var q = y.seri(["a", "b", "d", "e"], { x: 80, y: 200, w: 900, h: 900 }); R = q.noktalar.map(function (n) { return q.taban - n.y; });', SV)).R;
+    [0, 0.01, 0.5, 1].forEach((k, i) => yakinlik(s[i], s[3] * k, 'seri ' + B + ' ' + k));
+  }
+  for (const d of [0, 1, 7.5, 50, 99.9, 100]) {
+    const V = { veri: v5veri([['a', d]]) };
+    const r = (await v5json('R = [y.yuzluk("a", { x: 80, y: 200, w: 900, h: 1200 }).dolu, y.halka("a", { x: 80, y: 200, w: 900, h: 1000 }).aci];', V)).R;
+    assert.ok(Math.abs(r[0] - d) < 1e-6, 'yuzluk ' + d + ' → ' + r[0]);
+    assert.ok(Math.abs(r[1] - d / 100 * 360) < 1e-6, 'halka açısı ' + d);
+  }
+});
+
+test('kp1 v5: uygunsuz veri yanlış grafik çizmez, büyük sayıya düşer (% olmayan, 0–100 dışı, karışık birim/dönem, negatif)', async () => {
+  const V = { veri: v5veri([['a', 12, 'gün'], ['b', 140], ['d', 30, '%', '2025'], ['e', 40, '%', '2026'], ['f', -5, 'adet'], ['h', 9, 'adet']]) };
+  const { R } = await v5json('R = [y.yuzluk("a"), y.halka("b"), y.yaris(["a", "b"]), y.yaris(["d", "e"]), y.yaris(["f", "h"]), y.olcek(["a", "h"])].map(function (r) { return !!(r && r.sayi && !r.cubuklar && !r.sekiller && r.dolu === undefined); });', V);
+  assert.deepEqual(R, Array(6).fill(true));
+});
+
+test('kp1 v5: veri kabulü — bozuk kimlik/değer kayda girmez, __proto__ güvenli; sahne değeri değiştiremez', async () => {
+  const { R } = await v5json('R = ["iyi", "kötü ad", "nan", "dev", "metin", "__pro" + "to__", "constr" + "uctor"].map(function (i) { return typeof y.buyukSayi(i); });',
+    { veri: v5veri([['iyi', 5], ['kötü ad', 5], ['nan', null], ['dev', 1e16], ['metin', '5']]) });
+  assert.deepEqual(R, ['object', ...Array(6).fill('undefined')]);
+});
+
+test('kp1 v5: kaynak satırı çağrılmasa da yazılır, çağrılınca bir kez; "temsili" kaynağı dile göre yazar', async () => {
+  const say = (y) => y.filter((s) => /^Kaynak/.test(s)).length;
+  const V = { veri: v5veri([['a', 42, '%', 'örnek veri']]) };
+  const oto = await v5json('y.halka("a"); R = 1;', V); assert.equal(say(oto.y), 1, oto.y.join('|'));
+  const el = await v5json('y.halka("a"); y.kaynak("a", { x: 80, y: 1500 }); R = 1;', V); assert.equal(say(el.y), 1);
+  const tm = await v5json('y.kaynak("temsili", { x: 80, y: 1500 }); R = 1;'); assert.ok(tm.y.some((s) => /temsil/i.test(s)), tm.y.join('|'));
+  const yok = await v5json('y.karakter("a", { x: 300, y: 900, h: 400 }); R = 1;', V); assert.equal(say(yok.y), 0, 'veri çizilmeyen karede kaynak yok');
+});
+
+// Görüntü incelemesinden kalan kurallar: yazı ve kutular üst üste binmez, büyük sayı gerçekten büyüktür
+const v5kutu = (k) => [k.x, k.y, k.x + k.w, k.y + k.h];
+const v5kes = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+const v5yuz = (k) => [k.bas[0] - k.r, k.bas[1] - k.r, k.bas[0] + k.r, k.bas[1] + k.r];
+
+test('kp1 v5: seri — ters sıra dönemden düzelir; farklı etiket ya da yinelenen dönem tek çizgide birleşmez', async () => {
+  const E = { etiket: 'Ciro' }, ciz = async (L) => (await v5json('var q = y.seri(["a", "b", "d"], { x: 80, y: 200, w: 900, h: 900 }); R = q && q.noktalar ? q.noktalar.map(function (n) { return Math.round(q.taban - n.y); }) : "tek";', { veri: v5veri(L) })).R;
+  const ileri = await ciz([['a', 10, 'adet', 'Ocak 2026', E], ['b', 20, 'adet', 'Şubat 2026', E], ['d', 40, 'adet', 'Mart 2026', E]]);
+  assert.ok(ileri[0] < ileri[1] && ileri[1] < ileri[2], JSON.stringify(ileri));
+  assert.deepEqual(await ciz([['a', 40, 'adet', 'Mart 2026', E], ['b', 20, 'adet', 'Şubat 2026', E], ['d', 10, 'adet', 'Ocak 2026', E]]), ileri);
+  assert.deepEqual(await ciz([['a', 40, 'adet', '3. hafta', E], ['b', 20, 'adet', '2. hafta', E], ['d', 10, 'adet', '1. hafta', E]]), ileri);
+  assert.equal(await ciz([['a', 10, 'adet', '2024'], ['b', 20, 'adet', '2025'], ['d', 40, 'adet', '2026']]), 'tek', 'etiketler farklı');
+  assert.equal(await ciz([['a', 10, 'adet', '2024', E], ['b', 20, 'adet', '2024', E], ['d', 40, 'adet', '2026', E]]), 'tek', 'dönem yinelenmiş');
+});
+
+test('kp1 v5: çok küçük değer sıfır gibi yazılmaz; "%" ile "yüzde" aynı birimdir', async () => {
+  const a = await v5json('y.buyukSayi("a"); R = 1;', { veri: v5veri([['a', 0.00001, '%']]) });
+  assert.ok(a.y.some((s) => /0,0{4}1/.test(s)), a.y.join('|'));
+  const b = await v5json('R = !!y.yaris(["a", "b"]).cubuklar;', { veri: v5veri([['a', 10, '%'], ['b', 20, 'yüzde']]) }); assert.equal(b.R, true);
+});
+
+test('kp1 v5: kareler geri çağrısının hatası yutulmaz (sahne hatası olur); Y.gv sızmaz', async () => {
+  const { R } = await v5json('var g = y.guvenli.h; try { y.kareler(2, {}, function () { throw new Error("x"); }); R = "yutuldu"; } catch (e) { R = e.message + (y.guvenli.h === g); }');
+  assert.equal(R, 'xtrue');
+});
+
+test('kp1 v5: büyük sayı — rakam/etiket ≥ 2,5; kişi kutunun altına iner, yazı yerinde kalır', async () => {
+  const V = { veri: v5veri([['a', 68, '%', '2026', { etiket: 'müşteri ilk mesajına bir saat içinde yanıt bekliyor' }], ['b', 11000, 'adet', '2026', { etiket: 'paket teslim edildi' }]]) };
+  for (const id of ['a', 'b']) for (const h of [500, 700, 1000]) {
+    const { ops, R } = await v5json('var b = y.buyukSayi("' + id + '", { x: 80, y: 260, w: 900, h: ' + h + ' }); var k = y.karakter("ayse", { x: 540, y: 1560, h: 900 }); R = [b, k];', V);
+    let font = 0; const boy = {};
+    for (const o of ops) { if (o[0] === '=font') font = +/([\d.]+)px/.exec(o[1])[1]; if (o[0] === 'fillText') boy[o[1]] = font; }
+    const rakam = Math.max(...Object.entries(boy).filter(([s]) => /^%?[\d.]+%?$/.test(s)).map((e) => e[1])), etiket = Math.max(...Object.entries(boy).filter(([s]) => /müşteri|paket/.test(s)).map((e) => e[1]));
+    assert.ok(rakam / etiket >= 2.5, id + h + ': ' + rakam + '/' + etiket);
+    assert.ok(R[1].tepe[1] >= R[0].y + R[0].h, id + h + ': kişi sayının altında');
+  }
+});
+
+test('kp1 v5: balon hiçbir yüze, öteki balona ya da veriye binmez (iki kişi, dar kare, uzun söz)', async () => {
+  const V = { veri: v5veri([['a', 68, '%', '2026', { etiket: 'müşteri aynı gün yanıt bekliyor' }]]) };
+  const soz = ['Randevuyu hemen ayarlıyorum', 'Cumartesi dolu ama pazartesi sabah size yer açabilirim'];
+  for (const h of [380, 520]) for (const kur of ['', 'y.buyukSayi("a", { x: k.guvenli.x, y: k.guvenli.y, w: k.guvenli.w, h: 220 });']) {
+    const { R, ops } = await v5json('R = []; y.kareler(2, { baslik: ["BEKLENTİ", "GERÇEK"] }, function (k, i) { ' + kur + ' var a = y.karakter("a", { x: k.cx - 230, h: ' + h + ', poz: "konus" }), b = y.karakter("b", { x: k.cx + 230, h: ' + h + ', yon: -1 });'
+      + ' R.push([k, a, b, y.balon(' + JSON.stringify(soz[0]) + ', a), y.balon(' + JSON.stringify(soz[1]) + ', b)]); });', V);
+    assert.ok(R.length === 2);
+    for (const [k, a, b, p, q] of R) {
+      for (const z of [p, q]) { assert.ok(z); for (const u of [a, b]) assert.ok(!v5kes(v5kutu(z), v5yuz(u)), 'balon–yüz ' + h + kur.slice(0, 11)); assert.ok(z.y >= k.guvenli.y - 1 && z.y + z.h <= k.guvenli.y + k.guvenli.h + 1); }
+    }
+    assert.ok(ops.some((o) => o[0] === 'fillText' && o[1] === 'BEKLENTİ'));
+  }
+});
+
+// Görüntü incelemesi (ikinci tur): yazı, balon ve kaynak satırı birbirini örtmez; çizilen kişi metin yüzünden yerinden oynamaz
+
+test('kp1 v5: balon sahnenin kendi yazısını örtmez', async () => {
+  const { ops } = await v5json('c.globalAlpha = 1; var g = y.guvenli; y.metin(c, "Aynı bütçe iki sonuç", { x: g.x + g.w / 2, y: 900, boyut: 80, maxGenislik: g.w, satir: 1 }); var a = y.karakter("a", { x: 420, y: 1500, h: 480 }); y.balon("Randevuyu hemen ayarlıyorum", a, {}); R = 1;', { onsoz: GERCEK_CTX });
+  const ys = ops.filter((o) => o[0] === 'fillText' && /^(Randevuyu|hemen|ayarlıyorum)/.test(o[1])).map((o) => o[3]);
+  assert.ok(ys.length && ys.every((v) => Math.abs(v - 900) > 60), 'balon satırları ' + ys.join(' '));
+});
+
+test('kp1 v5: dönem etiketin içinde ay adıyla yazılsa da seri çizilir', async () => {
+  const L = [['a', 10, 'adet', '', { etiket: 'Ocak cirosu' }], ['b', 20, 'adet', '', { etiket: 'Şubat cirosu' }], ['d', 40, 'adet', '', { etiket: 'Mart cirosu' }]];
+  const { R } = await v5json('var q = y.seri(["a", "b", "d"], { x: 80, y: 200, w: 900, h: 900 }); R = q && q.noktalar ? q.noktalar.map(function (n) { return Math.round(q.taban - n.y); }) : "tek";', { veri: v5veri(L) });
+  assert.ok(Array.isArray(R) && R[0] < R[1] && R[1] < R[2], JSON.stringify(R));
+});
+
+test('kp1 v5: yer yoksa yeni balon açılınca altta kalan eski balon söner; iki yazı hiç üst üste durmaz', async () => {
+  const { ops } = await v5json('c.globalAlpha = 1; y.kareler(4, {}, function (k, i) { if (i) return; var a = y.karakter("a", { x: k.cx, y: k.zemin, h: k.guvenli.h * 0.7 }); y.balon("Birinci söz burada uzunca duruyor", a, { bas: 0.2 }); y.balon("İkinci söz burada uzunca duruyor", a, { bas: 2 }); }); R = 1;', { onsoz: GERCEK_CTX });
+  let al = 1; const yig = [], g = {};
+  for (const o of ops) { if (o[0] === 'save') yig.push(al); if (o[0] === 'restore') al = yig.pop(); if (o[0] === '=globalAlpha') al = o[1]; if (o[0] === 'fillText') g[o[1].split(' ')[0]] = [al, o[3]]; }
+  assert.ok(g['İkinci'] && g['İkinci'][0] === 1, JSON.stringify(g));
+  assert.ok(!g.Birinci || g.Birinci[0] <= 0.05 || Math.abs(g.Birinci[1] - g['İkinci'][1]) > 60, JSON.stringify(g));
+});
+
+test('kp1 v5: otomatik kaynak satırı sahne yazısına ve gösterge yazısına binmez', async () => {
+  const { ops } = await v5json('var g = y.guvenli; y.metin(c, "Alt yazı burada duruyor", { x: g.x + g.w / 2, y: 1180, boyut: 70, maxGenislik: g.w, satir: 1 }); y.halka("a", { x: g.x, y: 300, w: g.w, h: 780 }); R = 1;', { veri: v5veri([['a', 42]]) });
+  const ky = ops.filter((o) => o[0] === 'fillText' && /^Kaynak/.test(o[1])); assert.equal(ky.length, 1);
+  assert.ok(Math.abs(ky[0][3] - 1180) > 50 && ky[0][3] > 1040, 'kaynak y ' + ky[0][3]);
+});
+
+test('kp1 v5: çakışma çözücü kişi, balon ve veri gruplarını yerinden oynatmaz (sahte tuval bu kaymayı üretmez; kaynak kilidi)', () => {
+  const s = fs.readFileSync(new URL('../public/kp1.html', import.meta.url), 'utf8');
+  const satir = s.split('\n').find((l) => l.includes('var SABIT5 = ')) || '';
+  for (const ad of ['karakter', 'etki', 'balon5', 'kareBaslik', 'buyukSayi', 'yuzluk', 'halkaVeri', 'yaris', 'olcek', 'seri', 'kaynak']) assert.ok(satir.includes('SABIT5.' + ad + ' ='), ad);
+  assert.ok(s.includes('if (SABIT5[u0.g] === 1) hareket = false; /* kp1-v5 */'));
 });

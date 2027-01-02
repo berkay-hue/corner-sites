@@ -59,7 +59,7 @@ test("pro doc (F19-11 beta): burç ve motif adları kp1 BURC_AD / MOTIF_AD ile a
 });
 
 test("pro doc (vpux43, kp1?v=3): anlatı primitifleri saat / zamanCizgisi / ortam ve ortam adları kp1 ORTAM_AD ile aynı; kabuk sürümü (vpux45) 4", () => {
-  assert.equal(PRO_KABUK_V, "4");
+  assert.equal(PRO_KABUK_V, "5");
   assert.deepEqual(dizi(/var ORTAM_AD = \[([^\]]*)\]/), [...PRO_ORTAM]);
   assert.equal(PRO_ORTAM.length, 6);
   for (const ad of ["saat", "zamanCizgisi", "ortam"]) assert.ok(PRO_AD.includes(ad) && PRO_DOC.includes(`y.pro.${ad}(c, `), ad);

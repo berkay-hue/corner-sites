@@ -1138,13 +1138,16 @@
 
     /* kaynak: tekrar/revize edilen iş. yonet hatası bu işi kaynak_is olarak taşır: kaynak başka cihazda silindiyse (404 not_found)
        arayüz VP-404 "bu hesapta açık değil" yerine yumuşak "silinmiş" bilgisi gösterir (vpux214 inceleme 2) */
+    /* video3 F2: bu sayfanın oynatabildiği sahne kabuğu (SmcAvPro.KAYNAK'ın sonu). Sunucu v5 belgesini yalnız bunu bildiren işe verir;
+       eski sunucu alanı yok sayar, alan yoksa sunucu eski belgeyle açar */
+    const kabukAdi = () => { const m = /kp1\?v=[0-9]{1,4}$/.exec(String((Pro() || {}).KAYNAK || '')); return m ? { kabuk: m[0] } : {}; };
     function yonetBasla(govde, kaynak) {
       return calistir(async () => {
         D.is_id = null;
         adim('yonet');
         let r;
         /* vpux35a: arka: 1 = sunucu bayrak açıksa yönetmeni kuyruğa alabilir (yanıt JSON kuyrukta); eski sunucu alanı yok sayar */
-        try { r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true, arka: 1, arka_sahne: 1 })); } catch (e) {
+        try { r = await istek(YOL.yonet, Object.assign({}, govde, { akis: true, arka: 1, arka_sahne: 1 }, kabukAdi())); } catch (e) {
           if (e && e.name === 'ProHata' && kaynak && IS_RE.test(kaynak)) e.kaynak_is = kaynak;
           throw e;
         }

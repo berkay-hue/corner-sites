@@ -6,11 +6,12 @@
 // bayt bayt aynı) + Pro ekleri + y.pro belgesi (PRO_DOC). Sahneye özgü her şey kullanıcı mesajındadır. Kullanıcı metni VERİDİR.
 
 import { SAHNE_SISTEM_BLOK, SAHNE_KOD_SEMA, ONB_1SA, IKON_LISTE } from "./aivideo-sahne-istem.js";
-import { PRO_DOC, PRO_KABUK, PRO_KARAKTER } from "./aivideo-pro-kutuphane-doc.js";
+import { PRO_DOC, PRO_DOC_V5_EK, PRO_KABUK, PRO_KARAKTER } from "./aivideo-pro-kutuphane-doc.js";
 import { utf8 } from "./aivideo-pro-yama.js";
 import { denetleOnar } from "./aivideo-sahne-kontrol.js";
 import { ikonEsle, katla } from "./aivideo-ikon-esle.js";
 import { metinSayilari } from "./aivideo-pro-olgu.js";
+import { GORSEL_KOD } from "./aivideo-gorsel-dil.js";
 
 // avps3 (F19-8): F (JS dizelerinde tek tırnak) ve G (top/self/parent değişken adı değil) kuralları; sahneOnar yerel top onarımı
 // avps4 (vpux41): A göreli ölçü (tuval y.w×y.h, temas kareleri küçük; u = y.w/1080), D kod bütçesi kullanıcı mesajında, H–M kp1'in k3 yardımcıları
@@ -31,7 +32,7 @@ import { metinSayilari } from "./aivideo-pro-olgu.js";
 // kapakta soluk pembe alt yazı): M kuralı hapı zaman çizgisinin kendi yuvasına çizdirir (o.saat; konum elle hesaplanmaz); N kapanış hiyerarşisi
 // (cta en baskın yazı, not ondan açıkça küçük); O okunur kontrast (küçük yazı 4,5:1, büyük 3:1; yazı globalAlpha ile soldurulmaz). kp1 bunları
 // ölçer (kontrastDusuk, ustCakisma, ctaKucuk) ve ihlal kalite kapısında sahneyi yeniden yazdırır (aivideo-pro-kapi.js).
-export const PRO_SAHNE_SURUM = "avps6";
+export const PRO_SAHNE_SURUM = "avps7";
 export const SAHNE_MAX_TOKENS = 8000;   // plan §2.1 e
 export const SAHNE_DENEME_MAX = 3;      // 1 yazım + en çok 2 yeniden yazım; sonra kütüphane sahnesi (yedek)
 export { SAHNE_KOD_SEMA };
@@ -68,6 +69,12 @@ M. duzen "an" (zaman ya da olay durağı): rol "ust" metni üstte küçük hap o
 N. duzen "kapanis": rol "cta" sahnenin en baskın yazısıdır (en büyük ve en kalın, 72–96 * u, ağırlık 800, sahnenin ortasında); rol "not" (uyarı ya da feragat) varsa ondan açıkça küçük ve sade (en çok cta boyunun yarısı, ağırlık 500, altta, yine okunur); boş kalan alanı cta'nın kavramını gösteren bir görselle doldur.
 O. Her yazı zeminiyle okunur kontrastta: küçük yazı en az 4,5:1, büyük yazı (en az 65 * u, kalınsa 50 * u) en az 3:1. Yazıyı globalAlpha ile soldurma (giriş/çıkış animasyonu dışında); açık vurgu rengini (pembe, sarı gibi) açık zeminde küçük yazıda kullanma, küçük yazıda fg kullan.`;
 
+// kabukYeni işleri için ikinci dondurulmuş önek (kendi 1 saatlik önbelleği); eski iş SISTEM'i kullanır
+const sistemV5 = () => Object.freeze([
+  Object.freeze({ type: "text", text: SAHNE_SISTEM_BLOK }),
+  Object.freeze({ type: "text", text: PRO_SAHNE_EK + "\n\n" + PRO_SAHNE_EK_V5 + "\n\n" + PRO_DOC + "\n\n" + PRO_DOC_V5_EK, cache_control: ONB_1SA }),
+]);
+let _sistemV5 = null;
 const SISTEM = Object.freeze([
   Object.freeze({ type: "text", text: SAHNE_SISTEM_BLOK }),
   Object.freeze({ type: "text", text: PRO_SAHNE_EK + "\n\n" + PRO_DOC, cache_control: ONB_1SA }),
@@ -163,10 +170,46 @@ export function sayacSayilari(metinler) {
   const l = dizi(metinler).flatMap(m => metinSayilari(m)).filter(x => !x.sira && !x.yil && Number.isFinite(x.d[0]));
   return [...l.filter(x => x.oran), ...l.filter(x => !x.oran)].map(x => x.d[0]).slice(0, 8);
 }
+// video3 F2: kp1?v=5 işinin ek kuralları. Yalnız kabukYeni işinin sistem bloğuna girer; eski işin bloğu (SISTEM) bayt bayt aynı kalır.
+export const PRO_SAHNE_EK_V5 = `v5 KURALLARI (KABUK v5 EKLERİ belgesiyle birlikte; J, K ve H ile çelişirse bunlar geçer):
+P. Sahnede insan gerekiyorsa tam gövdeli y.karakter çiz: duruş ve yüz olayı anlatsın, düz ikon ya da yalnız yazı yerine kullan. y.veri.pro.karakterler[i].kim varsa kim olarak onu, yoksa .id değerini ver; renk: karakterin .renk değeri. Yönerge ve metin insan gerektirmiyorsa karakter ekleme. Yüzü ve gövdeyi elle çizme.
+Q. Karşıtlık (beklenti/gerçek, önce/sonra, yanlış/doğru) iki kareyle en güçlü anlatılır: y.kareler, aynı kişi, birbirinden açıkça farklı duruş ve ifade; kare başlıkları ve balonlar y.veri metinleridir. Her sahneyi karelere bölme: karşıtlık ya da sıralı olay yoksa tek büyük görüntü.
+R. Mizah işin kendisinden gelir (plan ile sonuç arasındaki fark); kişi, meslek, görünüş ya da kimlik küçük düşürülmez.
+S. Sayı ana fikirse büyük göster: y.veri.pro.veriler varsa veri göstergeleriyle (yüzde → y.yuzluk ya da y.halka, kıyas → y.yaris ya da y.olcek, zaman → y.seri, tek değer → y.buyukSayi); bir sahnede tek gösterge. veriler yoksa sayıyı y.veri metninden yaz, ölçek ya da grafik uydurma.
+T. Kişiler arası en az 0.2 * tuval genişliği; kalabalıkta isaret pozu kullanma; balon yazıların ve yüzlerin üstüne gelmez.`;
+
 const ustAl = x => kes(dizi(x?.metinler).find(m => m && m.rol === "ust" && typeof m.metin === "string")?.metin, 24).trim();
 
-// → { id, sure (sn), veri } ya da null (sahne yok)
-export function proSahneVeri(proje, sahneId) {
+// video3 F2: kp1?v=5 işinde sahne verisine giren alanlar (kabuğun okuduğu beyaz liste). kart: görsel dil kartının iki harfli kodu;
+// veriler: kabuğun VERİ kimlikleri, alan alan kopyalanır (tanınmayan alan geçmez). Sınırlar kp1 veriKayit ile aynı.
+const VERI_ID_RE = /^[A-Za-z0-9_-]{1,32}$/, VERI_KAYNAK = Object.freeze(["olgu", "istem", "not", "hesap"]);
+export function veriKayitlari(liste) {
+  const o = [], gor = new Set();
+  for (const x of dizi(liste).slice(0, 64)) {
+    if (o.length >= DIZI_MAX) break;
+    if (!x || typeof x !== "object" || typeof x.id !== "string" || !VERI_ID_RE.test(x.id) || gor.has(x.id)) continue;
+    if (!VERI_KAYNAK.includes(x.kaynak) || typeof x.deger !== "number" || !Number.isFinite(x.deger) || Math.abs(x.deger) > 1e15) continue;
+    gor.add(x.id);
+    const ad = kes(x.kaynakAd, 60).trim(), yil = Number.isInteger(x.yil) ? x.yil : kes(x.yil, 20).trim();
+    o.push({ id: x.id, kaynak: x.kaynak, olgu: Number.isInteger(x.olgu) ? x.olgu : null, deger: x.deger, birim: kes(x.birim, 24),
+      etiket: kes(x.etiket, 90), donem: kes(x.donem, 40), ...(ad && { kaynakAd: ad }), ...(yil && { yil }) });
+  }
+  return o;
+}
+// v4 alanları ve kırpma sırası değişmeden önce kurulur; ekler kalan paya sığdığı kadar girer (sığmayan veri kaydı sondan düşer)
+function v5Alanlari(proje, veri) {
+  const pro = veri.pro, sigar = () => utf8(JSON.stringify(veri)) <= VERI_MAX - 1024;
+  pro.dil = proje.dil === "en" ? "en" : "tr";
+  if (GORSEL_KOD.has(proje.kart)) pro.kart = proje.kart;
+  const l = veriKayitlari(proje.veriler);
+  if (!l.length) return;
+  pro.veriler = l;
+  while (pro.veriler.length && !sigar()) pro.veriler = pro.veriler.slice(0, -1);
+  if (!pro.veriler.length) delete pro.veriler;
+}
+
+// → { id, sure (sn), veri } ya da null (sahne yok). yeni (video3 F2): işin kabuğu kp1?v=5 ya da üstü; değilse veri bayt bayt eskisi
+export function proSahneVeri(proje, sahneId, yeni = false) {
   const L = dizi(proje?.sahneler);
   const i = L.findIndex(s => s && s.id === sahneId);
   if (i < 0) return null;
@@ -226,6 +269,7 @@ export function proSahneVeri(proje, sahneId) {
   if (utf8(JSON.stringify(veri)) > VERI_MAX - 1024) pro.karakterler = [];
   if (utf8(JSON.stringify(veri)) > VERI_MAX - 1024) pro.secenekler = [];
   if (utf8(JSON.stringify(veri)) > VERI_MAX - 1024) pro.metinler = pro.metinler.slice(0, 6);
+  if (yeni) v5Alanlari(proje, veri);
   return { id: s.id, sure, veri };
 }
 
@@ -235,7 +279,7 @@ export function proSahneVeri(proje, sahneId) {
 // dizisi JS'te aynı anlama gelen "<\/onceki_kod" olur, etiket kapatılamaz). Yoksa kullanıcı mesajı bayt bayt eskisi.
 export const ONCEKI_KOD_MAX = 12288;
 const kodKacis = k => String(k).slice(0, ONCEKI_KOD_MAX).replace(/<\/(onceki_kod)/gi, "<\\/$1");
-export function sahneIstem(proje, sahneId, veri, oncekiHata = "", duzelt = null) {
+export function sahneIstem(proje, sahneId, veri, oncekiHata = "", duzelt = null, yeni = false) {
   const s = sahneBul(proje, sahneId) || {};
   const konu = proje?.bicim === "konu", aci = konu ? kes(proje.brif?.aci, 80).trim() : "";
   const ikon = konu ? ikonOneri(s.yonerge) : [], ortam = konu ? ortamOneri(s.yonerge) : "";
@@ -261,7 +305,8 @@ export function sahneIstem(proje, sahneId, veri, oncekiHata = "", duzelt = null)
     ] : []),
     "Şimdi bu sahnenin kodunu JSON olarak yaz.",
   ].join("\n");
-  return { system: SISTEM, user };
+  // video3 F2: blok işin kayıtlı kabuğundan seçilir (bugünkü sayfadan değil): yarım kalan eski iş eski belgeyle biter
+  return { system: yeni ? (_sistemV5 ||= sistemV5()) : SISTEM, user };
 }
 
 // Ücretsiz yerel onarım (F19-8, ölçüm: yazar başarısızlıklarının 2/5'i yasak:top): denetleOnar geçmezse ve kod `top` adlı değişken

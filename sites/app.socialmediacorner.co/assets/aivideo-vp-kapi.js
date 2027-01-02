@@ -207,10 +207,11 @@
   hata4 (p100→p101): VJ p10→p11 (Projeler: silme hatasında satır yerine döner, yüklü sayfalar, kaydırma ve odak korunur).
   hata4 inceleme (p101→p102): VJ p11→p12 (kod aynı, yeniden sürüm).
   dalga1d (p102→p104): V p52→p54, VA p77→p79, VJ p12→p14, VD p12→p14 (yalnız metin: "Tekrar dene" → "Yeniden dene"; EN aynı).
-  video3 F1 (p104→p105): VA p79→p80 (örnek çipleri müşteri işine göre, oyun biçimleri sonda ayrı grupta). */
+  video3 F1 (p104→p105): VA p79→p80 (örnek çipleri müşteri işine göre, oyun biçimleri sonda ayrı grupta).
+  video3 F2 (p106→p107): VK p20→p21 (sahne kabuğu kp1?v=5), V p54→p55 (sürücü kabuk sürümünü /pro/yonet'e bildirir). */
 (function (w, d) {
   'use strict';
-  var V = 'p54', VC = 'p59', VA = 'p81', VK = 'p20', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p55', VC = 'p59', VA = 'p81', VK = 'p21', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
