@@ -1,11 +1,12 @@
-// AI Video k7 (video3 F6): gövdeli karakter, veri araçları ve gerçek yatay kadraj. Bütün davranış AIVIDEO_K7 ayarının arkasında:
-// "" kapalı (varsayılan), "yonetim" yalnız yöneticiler, "acik" herkes; bilinmeyen değer kapalıdır. Kapalıyken istem, damga, palet ve kart
+// AI Video k7 (video3 F6): gövdeli karakter, veri araçları ve gerçek yatay kadraj. Bütün davranış AIVIDEO_F18.k7 ayarının arkasında
+// (Workers Free 64 değişken sınırı dolu, yeni var açılmaz). Öteki F18 anahtarlarından farklı: yok/"" HERKESE kapalı (varsayılan), "yonetim" yalnız yöneticiler, "acik" herkes; bilinmeyen değer kapalıdır. Kapalıyken istem, damga, palet ve kart
 // seçimi bayt bayt eskisiyle aynı (aivideo-k7.test.mjs referansı). k7 yalnız istemci `kabuk: 7` gönderince çalışır; 3 gönderen açık sekme
 // eski istemi alır. Kabuk sözleşmesi: apps/smc-sahne/README.md. Bu dosya saf yardımcı + istem metnidir; LLM çağırmaz.
 
 export const K7_KABUK = 7;
 export const k7Kip = env => {
-  const v = String(env?.AIVIDEO_K7 ?? "").trim();
+  let v = "";
+  try { v = String(JSON.parse(String(env?.AIVIDEO_F18 ?? "") || "{}")?.k7 ?? "").trim(); } catch { /* bozuk JSON: kapalı */ }
   return v === "yonetim" || v === "acik" ? v : "";
 };
 // yonetimMi: aivideo.js'in var olan yönetici tanımı (çağıran verir; bu dosya içe aktarma yapmaz, döngü olmaz)

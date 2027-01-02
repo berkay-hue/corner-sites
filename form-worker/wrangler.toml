@@ -169,11 +169,6 @@ AIVIDEO_ENABLED = "1"
 # AV_KREDI_BIRIM: standart plan AV_KREDI_STANDART, yaratıcı AV_KREDI_YARATICI (aynı gün aynı proje standart ödendiyse yalnız fark).
 # AV_KREDI_* burada YOK: kod varsayılanı birim 5 / standart 5 / yaratıcı 20 / geliştir 15 / benzer 20 (aivideo-sahne.js krediAyar, 20.12 Berkay); değiştirmek gerekirse buraya eklenir (secret+var ≤64).
 AIVIDEO_YARATICI = "6"
-# video3 F6 (src/aivideo-k7.js): AI Video'nun k7 kabuğu (gövdeli karakter, veri araçları, gerçek yatay kadraj). "" kapalı (varsayılan:
-# istem, damga, palet, kart ve ekran bugünküyle aynı), "yonetim" yalnız yöneticiler, "acik" herkes; başka değer kapalı sayılır.
-# Açıkken /gen/quota aivideo_kredi.k7_acik: true döner, istemci `kabuk: 7` gönderir. Sonradan kapatmak eski k7 projelerini bozmaz.
-# Açmadan önce: smc-sahne Pages (k7) ve panelin k7'yi bilen sürümü yayında olmalı. Workers Free: secret+var ≤ 64, yayından önce say.
-AIVIDEO_K7 = ""
 # F18 tek JSON bayrak (aivideo-posttan.js f18Deger): her anahtar ""=yalnız yönetim, "3,7"=bu kullanıcılar + yönetim, "1"=herkes.
 # posttan: "Posttan videoya" (F18-2, Berkay onayı 18.12 "1"); viral/altyazi/hakem sonraki F18 adımlarının yeri (henüz okunmaz).
 # platform (F18-6): plan gövdesindeki isteğe bağlı hedef platform → istem satırı + etiket tavanı; platform gönderilmeyen istekte çıktı değişmez.
@@ -184,6 +179,10 @@ AIVIDEO_K7 = ""
 # İlk yayında arka false (KAPALI): LLM'siz "dene" mesajı canlıda geçince (PR'daki adımlar) "" yapılıp yeniden deploy edilir.
 # pro.arastir (vpux32c, Berkay 25.12 D1): yönetmenden önce web aramalı araştırma (aivideo-pro-arastir.js; yalnız konu biçimi ve iş konusu).
 # "" = yalnız yönetim (ilk yayın); anahtar yoksa kapalı. Günlük kullanıcı tavanı pro.arastir_gunluk (yazılmazsa 5).
+# k7 (video3 F6, src/aivideo-k7.js): AI Video'nun k7 kabuğu (gövdeli karakter, veri araçları, gerçek yatay kadraj). ÖTEKİ ANAHTARLARDAN
+# FARKLI: yok ya da "" = HERKESE kapalı (istem, damga, palet, kart ve ekran bugünküyle aynı), "yonetim" yalnız yöneticiler, "acik" herkes;
+# başka değer kapalı. Açıkken /gen/quota aivideo_kredi.k7_acik: true döner, istemci `kabuk: 7` gönderir; sonradan kapatmak eski k7
+# projelerini bozmaz. Açmadan önce smc-sahne Pages (k7) ve panelin k7'yi bilen sürümü yayında olmalı.
 AIVIDEO_F18 = '{"viral":"","altyazi":"","posttan":"1","hakem":"","platform":"1","kutuphane":"1","editor":"1","pro":{"arka":"","arastir":""}}'
 
 # vpux35a Viral Pro arka plan kuyruğu (Cloudflare Queues, Workers Free; 24.12 D3 onayı). Kuyruk smc-avpro hesapta açıldı (25.12,

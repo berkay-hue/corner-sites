@@ -658,7 +658,7 @@ export async function sahne(c, a) {
   if (r.iade) return json({ ok: false, error: "iade", yedek: true }, 200, origin);
   const at = atamaOku(r), s = at?.s.find(x => x.sahne_i === sahne_i);
   if (!s) return fail("bad_input", 400, origin, { field: "sahne_i" });
-  // video3 F6: k7 istemi yalnız kabuk:7 gönderen istemcide ve k7 ile planlanmış projede. Ayar (AIVIDEO_K7) plan anında sorulur, burada değil:
+  // video3 F6: k7 istemi yalnız kabuk:7 gönderen istemcide ve k7 ile planlanmış projede. Ayar (AIVIDEO_F18.k7) plan anında sorulur, burada değil:
   // ayar sonradan kapanırsa bu projeler üretilmeye ve düzeltilmeye devam eder. kabuk:3 gönderen açık sekme bugünkü istemi ve damgayı alır.
   const k7 = k7Kabuk && k7At(at);
   // F14-3 (bayrak arkasında): klip sahnesi = k3 + atamada geçerli klip_<sahne_i> (klipYanit yazar; bayrak kapalıyken hiç yok). Klipte zemin

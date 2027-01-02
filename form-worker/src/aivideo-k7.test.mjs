@@ -1,4 +1,4 @@
-// node --test src/aivideo-k7.test.mjs — video3 F6 (sunucu): AIVIDEO_K7 ayarı, kabuk 3/7 kapısı, plan/sahne/düzeltme/geliştir, palet, kart ağırlığı,
+// node --test src/aivideo-k7.test.mjs — video3 F6 (sunucu): AIVIDEO_F18.k7 ayarı, kabuk 3/7 kapısı, plan/sahne/düzeltme/geliştir, palet, kart ağırlığı,
 // damgalar. Ayar kapalıyken bayt referansları F6'dan önceki koddan (396105934) alındı. D1 yerine node:sqlite; gerçek ağ yok.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -70,7 +70,7 @@ async function call(db, body, { who = "E", q = [], k7 = "acik", env = {}, yol = 
     return Response.json(llm(q.shift()));
   };
   const e = { DB: d1(db), GEN_ENABLED: "1", ACCOUNTS_ENABLED: "1", ANTHROPIC_API_KEY: "k", GEN_SALT: "s", TURNSTILE_SECRET: "t", GEN_MODEL: "claude-sonnet-5-5",
-    GEN_PER_DAY: "3", GEN_IP_PER_DAY: "10", GEN_DAILY_CAP: "300", AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", ...(k7 === null ? {} : { AIVIDEO_K7: k7 }), ...env };
+    GEN_PER_DAY: "3", GEN_IP_PER_DAY: "10", GEN_DAILY_CAP: "300", AIVIDEO_ENABLED: "1", AIVIDEO_YARATICI: "1", ...(k7 === null ? {} : { AIVIDEO_F18: JSON.stringify({ k7 }) }), ...env };
   const text = body ? JSON.stringify(body) : undefined, headers = { authorization: `Bearer ${tok(who)}`, "cf-connecting-ip": "203.0.113.7",
     ...(text ? { "content-type": "application/json", "content-length": String(Buffer.byteLength(text)) } : {}) };
   const req = new Request("https://forms.test" + yol, { method: text ? "POST" : "GET", headers, body: text });
@@ -100,12 +100,15 @@ const KOD3 = KOD.replace(/  var a = y\.karakter[^\n]+\n  y\.balon[^\n]+\n/, "  y
 const sahneIste = (db, p, i, o = {}, kod = KOD) => call(db, { mod: "sahne", proje_id: p, sahne_i: i, kabuk: 7, ...o }, { q: [{ kod }] });
 
 // ---- ayar ve kapı ----
-test("AIVIDEO_K7: boş/bilinmeyen kapalı, yonetim yalnız yönetici, acik herkes", async () => {
-  for (const d of [undefined, "", "1", "true", "ACIK ama", "herkes"]) assert.equal(await K.k7Acik({ env: { AIVIDEO_K7: d } }, 1, () => true), false, String(d));
-  assert.equal(await K.k7Acik({ env: { AIVIDEO_K7: "yonetim" } }, 1, () => false), false);
-  assert.equal(await K.k7Acik({ env: { AIVIDEO_K7: "yonetim" } }, 1, () => true), true);
-  assert.equal(await K.k7Acik({ env: { AIVIDEO_K7: "acik" } }, 1, () => false), true);
-  assert.match(read("../wrangler.toml"), /^AIVIDEO_K7 = ""/m, "varsayılan kapalı");
+test("AIVIDEO_F18.k7: boş/bilinmeyen kapalı, yonetim yalnız yönetici, acik herkes", async () => {
+  for (const d of [undefined, "", "1", "true", "ACIK ama", "herkes"]) assert.equal(await K.k7Acik({ env: { AIVIDEO_F18: JSON.stringify({ k7: d }) } }, 1, () => true), false, String(d));
+  assert.equal(await K.k7Acik({ env: { AIVIDEO_F18: JSON.stringify({ k7: "yonetim" }) } }, 1, () => false), false);
+  assert.equal(await K.k7Acik({ env: { AIVIDEO_F18: JSON.stringify({ k7: "yonetim" }) } }, 1, () => true), true);
+  assert.equal(await K.k7Acik({ env: { AIVIDEO_F18: JSON.stringify({ k7: "acik" }) } }, 1, () => false), true);
+  for (const d of [undefined, "", "{bozuk", "null", "3", "[]"]) assert.equal(K.k7Kip({ AIVIDEO_F18: d }), "", String(d));
+  const wr = read("../wrangler.toml");
+  assert.equal(K.k7Kip({ AIVIDEO_F18: wr.match(/^AIVIDEO_F18 = '(.+)'$/m)[1] }), "", "varsayılan kapalı");
+  assert.doesNotMatch(wr, /^AIVIDEO_K7\b/m, "ayrı değişken 64 sınırını aşar");
 });
 
 test("/gen/quota: aivideo_kredi.k7_acik yalnız açıkken; kapalıyken alan hiç yok", async () => {
