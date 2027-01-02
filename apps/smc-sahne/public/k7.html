@@ -2174,6 +2174,11 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         var kx = _Math.max(bx + b * 0.9, _Math.min(ux, bx + bw - b * 0.9)), ky = _Math.max(by + b * 0.8, _Math.min(uy, by + bh - b * 0.8)), kg = b * 0.42;
         if (uy > by + bh) ku = [kx - kg, by + bh - b * 0.25, kx + kg, by + bh - b * 0.25, ux, uy]; else if (uy < by) ku = [kx - kg, by + b * 0.25, kx + kg, by + b * 0.25, ux, uy];
         else ku = ux > bx + bw ? [bx + bw - b * 0.25, ky - kg, bx + bw - b * 0.25, ky + kg, ux, uy] : ux < bx ? [bx + b * 0.25, ky - kg, bx + b * 0.25, ky + kg, ux, uy] : null;
+        /* uzak ya da yatık kuyruk: kök yöne dik ve geniş, uç konuşana bakan kısa bir dil; elle verilen uca (o.uc) tam uzanır */
+        if (ku) {
+          var ax = kx, ay = _Math.max(by + b * 0.8, _Math.min(uy, by + bh - b * 0.8)), dx7 = ux - ax, dy7 = uy - ay, l7 = _Math.sqrt(dx7 * dx7 + dy7 * dy7), dis = l7 - b * 0.9;
+          if (dis > b * 1.9) { var g7 = _Math.min(b * 0.72, bh * 0.4), f7 = q.K ? _Math.min(1, b * 3.3 / l7) : 1; ku = [ax - dy7 / l7 * g7, ay + dx7 / l7 * g7, ax + dy7 / l7 * g7, ay - dx7 / l7 * g7, ax + dx7 * f7, ay + dy7 * f7]; }
+        }
       }
       var yol1 = function (dx, dy) {
         c.beginPath(); var q = []; for (i = 0; i < P.length; i += 2) { ekleD(q, P[i] + dx); ekleD(q, P[i + 1] + dy); } yolEkle(c, saatYon(q), 1);
