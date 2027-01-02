@@ -150,8 +150,8 @@ sahne(function (c, t, y) {
 - Yayın sırası: Pages (k7), site (`k7?v=1`), en son worker (belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce `k7?v=1` adresini çağırmayın.
 - `_headers` bütün yolları `/*` ile kapsar; k7 için satır gerekmez. CSP, korumalı çerçeve, boyut ve derinlik sınırları k6 ile aynıdır.
 
-Ölçüm (bu Mac, Chrome 159): işaretsiz 39 eski sahne/oran k7 p50 3,3 / p90 8,1 ms, k6 3,4 / 8,1 ms. İşaretli 36 sahne p50 5,2 / p90 8,3 ms; sahnenin ilk
-karesi hazırlık yüzünden bir kez 58–154 ms.
+Ölçüm (bu Mac, Chrome 159): işaretsiz 39 eski sahne/oran k7 p50 3,3 / p90 8,1 ms, k6 3,4 / 8,1 ms. İşaretli 36 sahne p50 5,5 / p90 8,3 ms; sahnenin ilk
+karesi hazırlık yüzünden bir kez 57–135 ms.
 
 **kp1 sonraki sürüm için** (k7'de düzeltildi, `kp1.html` v5'e dokunulmadı): balon yazısının tabanı; neon kartta ten karşıtlığı; kalabalıkta kol payı;
 balon ve kaynak satırının sahne boyunca sabit yeri; uzak balonun ince iğne gibi kuyruğu; en ince çizgi kuralı; `grup` ve boş kare atlama;
