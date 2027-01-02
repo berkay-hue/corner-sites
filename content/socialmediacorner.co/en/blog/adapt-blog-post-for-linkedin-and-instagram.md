@@ -185,6 +185,8 @@ Adapting a single blog post is easy. The hard part is doing it consistently ever
 5. **Approval:** In corporate structures, legal, product or senior management sign-off may be required. If you don't clarify this step, content can sit waiting for weeks. [Our post on setting up a B2B social media content approval process](/blog/b2b-social-media-content-approval-process) offers a practical framework for this.
 6. **Publishing and measurement:** Content is published according to the calendar, and performance is reviewed after two weeks.
 
+If you do not have a post to adapt yet, our [guide to writing a blog post with AI](/en/guide/write-blog-post-with-ai) shows the steps from topic to draft.
+
 As your team grows, automating the repetitive tasks in this process, such as building the content inventory, populating visual templates and reporting, saves significant time. For companies looking to tackle strategy and automation together, [Corner Group's strategy- and automation-focused approach](https://cornergroup.co) can provide guidance at this stage.
 
 ## Frequently asked questions

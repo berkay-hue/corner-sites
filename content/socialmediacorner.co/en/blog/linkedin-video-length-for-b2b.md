@@ -144,6 +144,8 @@ B2B companies often have long-form video content such as webinar recordings, int
 
 When slotting these clips into your publishing schedule, you can use the structure in [our guide to creating a LinkedIn content calendar for B2B](/blog/b2b-linkedin-content-calendar). Alternating video clips with text posts, document posts and polls keeps your audience from tiring of the same format.
 
+If you have no recording to split, our guide on how to [turn an idea into a video with AI](/en/guide/turn-idea-into-video-with-ai) explains how to start from scratch.
+
 ## Should videos shared from employee profiles be a different length?
 
 Yes. They should generally be shorter and more personal. A video shared by a sales rep or product manager from their own profile creates different expectations from a Company Page video. Viewers want to hear from a person, not an organization. So:

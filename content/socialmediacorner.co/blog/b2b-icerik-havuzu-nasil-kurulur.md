@@ -68,6 +68,8 @@ Araç seçimi, ekibinizin büyüklüğüne ve teknik rahatlığına bağlıdır.
 
 Görseller ve videolar için ayrıca bir dijital varlık klasörü gerekir. Bu bir paylaşımlı sürücü veya bir varlık yönetim sistemi olabilir. Havuzdaki her kayıt, ilgili dosyanın bağlantısını içermelidir.
 
+Logo, görsel ve marka renklerinizi tek yerde toplamanın bir örneğini [marka kiti ve görsel kütüphanesi rehberimizde](/rehber/marka-kiti-ve-gorsel-kutuphanesi) görebilirsiniz.
+
 **Önerimiz:** Mükemmel aracı aramakla haftalar kaybetmeyin. Bir tabloyla başlayın, 2-3 ay kullanın, ihtiyaçlarınız netleşince taşıyın. Etiketleme mantığınız sağlam olduğu sürece veriyi başka bir araca aktarmak kolaydır.
 
 ## Adım 4: Etiketleme sistemini (taksonomi) tasarlayın

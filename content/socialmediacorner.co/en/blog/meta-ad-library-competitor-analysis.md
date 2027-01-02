@@ -194,6 +194,8 @@ A one-off analysis only gives you a snapshot of that moment. To see which ads co
 
 Adding competitor analysis findings as a section in your monthly report helps leadership make budget decisions with more context.
 
+If you also want to follow your competitors' public content alongside their ads, take a look at our [guide to tracking competitors on social media](/en/guide/track-competitor-social-media).
+
 ## What are the most common mistakes?
 
 - **Treating a long run time as definitive proof of success:** Some ads stay live simply because they've been forgotten. Evaluate run time alongside other signals.

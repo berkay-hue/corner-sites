@@ -115,6 +115,8 @@ Reels maliyeti, üretim modeline göre çok geniş bir aralıkta değişir. Kesi
 
 Pratik bir yaklaşım şudur: Ayda bir yarım günlük "toplu çekim günü" planlayın. Tek seferde 6-8 kısa video çekin ve bunları ay boyunca yayınlayın. Bu yöntem hem maliyeti hem de ekip üzerindeki yükü belirgin biçimde azaltır.
 
+Çekim yapma imkânınız yoksa yazılı ve hareketli videolar da bir seçenektir; [kamera karşısına geçmeden Reels hazırlama rehberimiz](/rehber/kamerasiz-reels-hazirlama) bu yolu adım adım gösteriyor.
+
 ## Adım adım B2B Reels stratejisi nasıl kurulur?
 
 Aşağıdaki sekiz adım, sıfırdan başlayan bir B2B şirketin ilk 90 günü için uygulanabilir bir yol haritası sunar.

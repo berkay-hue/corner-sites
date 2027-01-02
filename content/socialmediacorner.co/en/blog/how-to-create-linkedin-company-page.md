@@ -182,6 +182,8 @@ Once you've built an initial follower base, you'll need more systematic methods 
 - Experiment with different formats: text + image, document (carousel) posts, short videos and polls.
 - At the end of the month, check the analytics screen: Which posts received more impressions and engagement? Which industries and seniority levels do your followers come from? To interpret this data correctly, take a look at our [guide to reading LinkedIn page analytics](/blog/how-to-read-linkedin-page-analytics).
 
+If you want to connect LinkedIn to your Social Media Corner panel and see your metrics there, our [guide to connecting a LinkedIn account](/en/guide/connect-linkedin-account) explains the permissions and the steps.
+
 ## Company page or personal profile: which should you focus on?
 
 This question comes up very often, and the answer is "both." On LinkedIn, personal profiles generally get more organic reach than company pages, because people connect with individuals more than with organizations. However, without a company page:

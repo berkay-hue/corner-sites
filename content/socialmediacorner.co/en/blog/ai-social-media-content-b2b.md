@@ -79,6 +79,8 @@ In practice, the most efficient approach is to break the content production proc
 
 In this workflow, AI saves time but doesn't determine the "why it matters" part of the content. If you want to automate repetitive steps and connect your workflows, [the strategy and automation approach of Corner Group, our parent company,](https://cornergroup.co) addresses this process within a broader operational framework.
 
+To see what the drafting step looks like in practice, watch the short video in our [guide to writing a LinkedIn post with AI](/en/guide/write-linkedin-post-with-ai).
+
 ## How do you write an effective prompt?
 
 The quality of what you get from AI depends largely on the quality of your instructions. A good B2B content prompt usually contains six components: **role, context, target audience, goal, format and constraints.**

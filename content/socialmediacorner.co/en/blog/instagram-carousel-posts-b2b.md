@@ -94,6 +94,8 @@ Designing every carousel from scratch both wastes time and undermines brand cons
 
 The card number may seem like a minor detail, but because it shows readers how much content is left, it encourages swiping.
 
+If you would rather start from a draft of both the copy and the design, our [guide to making a carousel with AI](/en/guide/make-carousel-with-ai) walks you through the steps in a short video.
+
 ### 5. Add visual proof
 
 When B2B carousels consist solely of text cards, they start to look like presentation slides. Use real visuals wherever possible: a shot from the production line, a screenshot of the software interface, a simplified version of a diagram, a photo of equipment taken in the field. Images from your own company build more trust than stock photos.

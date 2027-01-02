@@ -163,6 +163,8 @@ Brand voice doesn't belong to the marketing team alone. In B2B, the most visible
 - **Create templates:** Rewrite connection request, follow-up message and proposal email templates for the sales team in the new voice.
 - **Build it into the approval process:** Add a "Is this on-brand?" item to the pre-publication checklist for every piece of content. To make this check systematic, our [guide to setting up a social media content approval process in B2B](/blog/b2b-social-media-content-approval-process) will come in handy.
 
+If you draft content with AI, introduce the voice you defined to the tool as well; our guide on how to [teach AI your brand voice](/en/guide/teach-ai-your-brand-voice) covers the setup step by step.
+
 For teams practicing social selling, it is especially important that the brand voice carries over into sales messages. Speaking like an advisor in marketing content and then switching to aggressive language in a sales email instantly damages the trust you've built. If you want to unify sales and marketing communication in a consistent, data-driven way, [Sales Corner, which builds data-driven B2B sales processes](https://salescorner.co), offers support in this area.
 
 ## How should brand voice differ on LinkedIn and Instagram?
