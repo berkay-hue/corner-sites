@@ -77,7 +77,7 @@ function mesgulOrtam(EN = false) {
   ctx.setInterval = (f) => { ctx.saat.push(f); return ctx.saat.length; };
   ctx.clearInterval = (t) => ctx.silinen.push(t);
   vm.createContext(ctx);
-  vm.runInContext('var adimSaat=0,mesgul=false;' + SABIT[0] + kes(B, 'function bitir(){') + kes(B, 'function mesgulYap(b,G){'), ctx);
+  vm.runInContext('var adimSaat=0,mesgul=false,planAlindi=false;' + SABIT[0] + kes(B, 'function bitir(){') + kes(B, 'function mesgulYap(b,G){'), ctx);
   return ctx;
 }
 
