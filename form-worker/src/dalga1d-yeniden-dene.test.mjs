@@ -77,7 +77,7 @@ const V = {
   "aivideo-seslendir.js": ["f6", "f7", "f8"],
   "aivideo-taslak-liste.js": ["f8", "f9", "f10"],
   "aivideo-viral.js": ["f16", "f17", "f18"],
-  "aivideo-vp-kapi.js": ["p103|p104", "p105|p106|p107|p108", "p109"],
+  "aivideo-vp-kapi.js": ["p103|p104", "p105|p106|p107|p108|p109", "p110"],
   "aivideo.js": ["f101|f102|f103", "f104", "f105"],
   "cms.js": ["f46", "f47", "f48"],
   "editor-ai.js": ["f3", "f4", "f5"],

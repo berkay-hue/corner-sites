@@ -210,10 +210,11 @@
   video3 F1 (p104→p105): VA p79→p80 (örnek çipleri müşteri işine göre, oyun biçimleri sonda ayrı grupta).
   video3 F2 (p106→p107): VK p20→p21 (sahne kabuğu kp1?v=5), V p54→p55 (sürücü kabuk sürümünü /pro/yonet'e bildirir).
   video3 F3 (p107→p108): VK p21→p22, V p55→p56, VA p81→p82 (beklenti/gerçek yapısı: işaret, çip, metinler, ilerleme cümlesi).
-  video3 kp6 (p108→p109): VK p22→p23 (sahne kabuğu kp1?v=6). */
+  video3 kp6 (p108→p109): VK p22→p23 (sahne kabuğu kp1?v=6).
+  video3f9 (p109→p110): VA p82→p83 (önizlemenin ilk karesi gelmezse yeniden denenir, olmazsa hata yazılır). */
 (function (w, d) {
   'use strict';
-  var V = 'p56', VC = 'p59', VA = 'p82', VK = 'p23', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
+  var V = 'p56', VC = 'p59', VA = 'p83', VK = 'p23', VJ = 'p14', VD = 'p14', VS = 'p4', yuklendi = false, soruldu = false, gordu = false, hak = null;   // VK: Pro çekirdeği (yönetim sayfasıyla aynı ?v; vpux27 inceleme p6); gordu: quota yanıtı sarmadan geçti
   var ON = '/assets/aivideo-' + 'pro';
   function meta(n) { var m = d.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute('content') || '' : ''; }
   function jeton() {
