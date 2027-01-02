@@ -10,12 +10,14 @@ import { json, fail, sha, reserve, keyOf, genDay, decr, turnstile, olcum, planCo
 import { parseUtc } from "./plans.js";
 import { hakKalemleri, ayKalan, ekSonra } from "./hak-ek.js";
 import { llmJson, LlmError } from "./llm.js";
-import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
+import { AV, PROJE_RE, TARZ, TUR, plan, SURE, DIL, PALET, BPM_SINIR, REVIZE_SEMA, REVIZE_SEMA_YAR, REVIZE_SEMA_YAR7, metin, sahneTemizle, revizeTemizle, yaraticiRevize, ozelGeri, tavanDurum, sahteMi, mulberry, revizeTok, yonetimMi, ayTavan, SINIRSIZ } from "./aivideo.js";
 import { yaraticiAcik, krediAyar, teknikSec, gorselTarif, sahneMetni, sekilAl } from "./aivideo-sahne.js";
+import { k7Sahne } from "./aivideo-sahne.js";
+import { kisiKalit, kodKalit } from "./aivideo-k7.js";
 import { izCikar, klipGecerli, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
 import { TEKNIK, TEKNIK_KOD } from "./aivideo-sahne-istem.js";
 import { gorselBul, gorselYaz, semaEksik, GORSEL_KOD, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
-import { SISTEM_BLOK, SISTEM_YAR_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
+import { SISTEM_BLOK, SISTEM_YAR_BLOK, SISTEM_YAR7_BLOK, gelistirSema, gelistirMesaji, yonergeTemizle, YONERGE, YONERGE_VARSAYILAN, kacir } from "./aivideo-istem.js";
 
 // Plan §1.4 son imza biçimi (8. alan g:<kart>). aivideo.js IMZA_RE A2'de bu biçime genişler; burada yerel kopya (birebir).
 export const IMZA_TAM_RE = /^[kdrgco]{1,40}\|[cfpoiwu]{1,40}\|[koms-]{1,40}\|(sakin|orta|hizli)\|(soru|rakam|sert)\|(cta|hap|sessiz)(\|(-|[a-z]{2,3}(,[a-z]{2,3}){0,2})(\|g:[a-z]{2})?)?$/;
@@ -206,6 +208,9 @@ const gelSema = () => _gelSema ??= gelistirSema(REVIZE_SEMA);  // aivideo.js ↔
 // F11d (§9): yaratıcı ebeveynin Geliştir şeması aivideo.js yaratıcı revize şemasından (REVIZE_SEMA_YAR) türer (sahne `gorsel` taşır).
 let _gelSemaYar;
 export const gelSemaYar = () => _gelSemaYar ??= gelistirSema(REVIZE_SEMA_YAR);
+// video3 F6: k7 ile planlanmış ebeveynin Geliştir şeması (kadraj + karakterler)
+let _gelSemaYar7;
+export const gelSemaYar7 = () => _gelSemaYar7 ??= gelistirSema(REVIZE_SEMA_YAR7);
 const SONUC_MAX = 8192;
 const normIstek = s => s.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
 const YARATICI_EKLE = `INSERT INTO aivideo_yaratici (user_id, proje_id, day, vg, ozel_plan, ozel_ok, ozel_hata, iade, atama, created_at, tur)
@@ -238,7 +243,7 @@ export function gelistirGirdi(b, { yaratici = false } = {}) {
   const gonderilen = new Map(), secili = [], ozel = new Map();
   for (const x of b.secili) {
     if (!x || typeof x !== "object" || !sec.includes(x.i) || gonderilen.has(x.i)) return { field: "secili" };
-    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true, ...(yaratici ? { ozelKapanis: true } : {}) });
+    const s = sahneTemizle(x.sahne, { tr: oz.dil === "tr", kaynakli: x.sahne?.grafik?.kaynakli === true, ...(yaratici ? { ozelKapanis: true, k7: true } : {}) });
     if (!s) return { field: "secili" };
     delete s.hareket;
     if (s.tur === "ozel") {
@@ -322,8 +327,12 @@ const yarGoster = s => {
   const veri = {};
   for (const k of VERI_ALAN) if (s[k] !== undefined) veri[k] = s[k];
   return { satirlar: s.satirlar, ...(typeof s.gorsel === "string" && s.gorsel ? { gorsel: s.gorsel } : {}), vurus: s.vurus,
+    ...(s.kadraj ? { kadraj: s.kadraj } : {}), ...(s.karakterler ? { karakterler: s.karakterler } : {}),
     ...(Object.keys(veri).length ? { veri } : {}) };
 };
+// F6: yalnız k7 ebeveynde; eski ebeveynin mesajı bayt bayt aynı
+const GELISTIR_K7 = " Her sahnede kadraj (genis|orta|yakin|yandan|ustten) da yaz; karakterler alanını yalnız sahnede kişi varsa doldur, istek kişiyi "
+  + "değiştirmiyorsa adını aynen koru, kişi kalkacaksa boş dizi yaz. Film boyunca en çok iki kişi olur.";
 export function gelistirMesajiYar(b) {
   const { tarz, ...film_ozet } = b.film_ozet;
   const sahneler = b.sahneler.map(({ i, sahne }) => ({ i, sahne: yarGoster(sahne) }));
@@ -333,7 +342,7 @@ export function gelistirMesajiYar(b) {
     + "Gönderilen HER sahneyi {\"sahneler\":[{\"i\":..., \"sahne\":{\"satirlar\":[...], \"gorsel\":\"...\", \"vurus\":..., \"veri\":{...}}, \"yonerge\":{...}}]} "
     + "biçiminde döndür; veri yalnız sahne sayı (grafik), ilişki (dugumler+baglar) ya da kart (kartlar) gösteriyorsa yazılır. yonerge, sahnenin görsel "
     + "kodu için kapalı değişiklik listesidir: tempo (hizli|yavas|ayni), yogunluk (sade|zengin|ayni), vurgu (metin|sekil|sayi|ayni), renk "
-    + "(koyu|acik|vurgu_fazla|ayni), derinlik (artir|ayni), teknik (koru|degistir), sekil (yumusak|ikon|organik|keskin|ayni). İstek görsel bir değişiklik istemiyorsa ayni/koru yaz.";
+    + "(koyu|acik|vurgu_fazla|ayni), derinlik (artir|ayni), teknik (koru|degistir), sekil (yumusak|ikon|organik|keskin|ayni). İstek görsel bir değişiklik istemiyorsa ayni/koru yaz." + (b.k7 ? GELISTIR_K7 : "");
 }
 
 // F11d (§9): yaratıcı Geliştir tekniği yalnız iç etikettir (teknikSec/son teknikler yok, rnd tüketmez). koru: önceki geçerliyse aynen
@@ -369,6 +378,9 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   for (const r of ks.results || []) ebeveynKod.set(Number(r.sahne_i), { id: Number(r.id), teknik: r.teknik });
   let ebAtama = null;
   try { const x = JSON.parse(ys.results?.[0]?.atama || "null"); if (x && Array.isArray(x.s)) ebAtama = x; } catch {}
+  // video3 F6: k7 ile planlanmış ebeveyn (atama) k7 istemi, şeması ve alanlarıyla gelişir; ayar sonradan kapansa da. Eski ebeveyn bugünkü yolda.
+  const k7 = yar && ebAtama?.k7?.v === 1;
+  if (!k7) for (const x of v.secili) { delete x.sahne.kadraj; delete x.sahne.karakterler; }
   // 3) yalnız metin: kod üretmeyen işe kredi alınmaz, satır yazılmaz
   const sinif = gelistirSinif(v, ebeveynKod, { yaratici: yar });
   if (sinif.every(x => x.sinif === "metin")) return fail("yalniz_metin_revize", 409, origin);
@@ -434,18 +446,18 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   await db.prepare("UPDATE aivideo_turev SET vg = ? WHERE user_id = ? AND proje_id = ?").bind(K.vg_gel, uid, proje).run();
 
   // 7) LLM (tek çağrı; serbest istek yalnız burada)
-  const mesaj = { film_ozet: oz, sahneler: v.secili, istek: v.istek };
+  const mesaj = { film_ozet: oz, sahneler: v.secili, istek: v.istek, ...(k7 ? { k7: true } : {}) };
   let o, err, temiz;
   try {
     o = sahteMi(env)
       ? { obj: { sahneler: v.secili.map(x => ({ ...x, yonerge: { ...YONERGE_VARSAYILAN } })) }, usage: { input_tokens: 0, output_tokens: 0 }, model: "fake", ms: 0 }
-      : await llmJson(env, c.io.fetch, { system: yar ? SISTEM_YAR_BLOK : SISTEM_BLOK, user: yar ? gelistirMesajiYar(mesaj) : gelistirMesaji(mesaj), schema: yar ? gelSemaYar() : gelSema(),
+      : await llmJson(env, c.io.fetch, { system: yar ? (k7 ? SISTEM_YAR7_BLOK : SISTEM_YAR_BLOK) : SISTEM_BLOK, user: yar ? gelistirMesajiYar(mesaj) : gelistirMesaji(mesaj), schema: yar ? (k7 ? gelSemaYar7() : gelSemaYar()) : gelSema(),
         maxTokens: revizeTok(v.secili.length), timeout: AV.T_PLAN, model: t.model, tekDeneme: true });
   } catch (e) {
     err = e instanceof LlmError ? e : new LlmError("fail", e?.message?.slice(0, 60) || "error");
   }
   if (o) {
-    temiz = yar ? revizeTemizle(o.obj, v.gonderilen, oz, { yaratici: true }) : revizeTemizle(o.obj, v.gonderilen, oz);
+    temiz = yar ? revizeTemizle(o.obj, v.gonderilen, oz, { yaratici: true, ...(k7 ? { k7: true } : {}) }) : revizeTemizle(o.obj, v.gonderilen, oz);
     if (!temiz.ok) err = new LlmError("fail", temiz.neden, o.usage, { model: o.model, ms: o.ms });
   }
   await olcum(c, "aivideo_gelistir", uid, o, err);
@@ -485,7 +497,7 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
     if (secSet.has(i) || i < 0 || i >= oz.sahne_sayisi) continue;
     const e = ebOge.get(i) || {};
     s.push({ sahne_i: i, teknik: k.teknik, kaynak: "ebeveyn", kod_id: k.id,
-      ...(e.yedek_tur ? { yedek_tur: e.yedek_tur, bolum: e.bolum, sure: e.sure, veri: e.veri } : {}), ...saAl(i) });
+      ...(e.yedek_tur ? { yedek_tur: e.yedek_tur, bolum: e.bolum, sure: e.sure, veri: e.veri } : {}), ...saAl(i), ...(k7 ? k7Alan(e) : {}) });
     kullanilan.add(k.teknik);
   }
   const son = yar ? [] : await sonTeknikler(db, uid, 8);  // yaratıcı etiket son tekniklere bakmaz (D1 okuması yok)
@@ -501,15 +513,19 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
       : sn === "yenile" && y.teknik === "koru" && onceki && !kullanilan.has(onceki) ? onceki : teknikSec(rnd, sh.tur, son, kullanilan);
     kullanilan.add(teknik);
     s.push({ sahne_i: i, teknik, kaynak: "llm", yonerge: y, ...(sn === "yenile" && eski ? { eski_kod_id: eski.id } : {}), yedek_tur: sh.tur, bolum: sh.bolum,
-      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik), ...(yar ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}), ...saYon(i, y.sekil) });
+      sure: Math.round((sh.vurus || 4) * 60 / (oz.bpm || 120) * 10) / 10, veri: veriSekli(sh, oz.baslik), ...(yar ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}), ...saYon(i, y.sekil), ...(k7 ? k7Sahne(sh, oz.dil) : {}) });
     llmOz.set(i, { teknik, ...(yar ? { kapanis: true } : {}) });
   }
   s.sort((p, q) => p.sahne_i - q.sahne_i);
+  const klipler = yar ? klipKalit(ebAtama, s) : {};
+  // F6: kişili yeni sahnede hazır klip düşer (k7Temizle kuralı); kullanıcının kendi varlığı düşmez, kişi düşer
+  if (k7) for (const x of s) if (x.kaynak === "llm" && x.kr) { if (klipGecerli(klipler["klip_" + x.sahne_i])) delete klipler["klip_" + x.sahne_i]; else if (klipler["klip_" + x.sahne_i]) delete x.kr; }
   const iz = new Set(Array.isArray(ebAtama?.iz) ? ebAtama.iz.slice(0, 400) : []);
   // F11d (§9): yaratıcıda sahne görsel tarifleri (kullanıcı metni) de izne girer (yaraticiAta hepsi ile aynı); dil ebeveyn atamasından kalıtılır
   for (const x of izCikar(v.istek, ...(yar ? s.filter(x => x.gorsel).map(x => x.gorsel) : []), ...metinTopla(out, [], ""))) { if (iz.size >= 800) break; iz.add(x); }
   const atama = { v: 2, oran: ebAtama?.oran || "9:16", dil: yar && DIL.includes(ebAtama?.dil) ? ebAtama.dil : oz.dil, gd: eb.gorsel_dil ?? null, iz: [...iz], s,
-    ...(yar ? gelistirSekilDili(sekilAl(ebAtama, false), s) : {}), ...(yar ? klipKalit(ebAtama, s) : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
+    ...(yar ? gelistirSekilDili(sekilAl(ebAtama, false), s) : {}), ...klipler,
+    ...(k7 ? { k7: k7Kalit(ebAtama.k7, s, proje) } : {}) };  // F12-5 inceleme: ebeveynin sd/fh/go'su Geliştir'de de k3 sahne mesajına gider
   const ozel = s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak }));
   const yanit = { ok: true, proje_id: proje, ebeveyn_id: v.ebeveyn, tohum: eb.tohum ?? null, gorsel_dil: eb.gorsel_dil ?? null,
     sahneler: ozelGeri(out, llmOz), ozel, uyarilar: temiz.uyarilar || [] };
@@ -523,6 +539,10 @@ async function gelistirIs(c, a, v, oz, proje, day, month) {
   ]);
   return json({ ...yanit, ...kredi(K.vg_gel, vg), charged: true }, 200, origin);
 }
+
+// F6: seçilmeyen sahnenin k7 alanları (ebeveyn kodu veri kimliklerine ve kişi kodlarına dayanır) ve film düzeyi işaret
+const k7Alan = e => Object.fromEntries(["kd", "kr", "vl"].filter(k => e[k] !== undefined).map(k => [k, e[k]]));
+const k7Kalit = ({ kr, kk, ...eb }, s, proje) => { const y = kisiKalit(kr, s); return { ...eb, ...(y.length ? { kr: y, kk: kodKalit({ kr, kk }, y, proje) } : {}) }; };
 
 // F14-5 inceleme (F3): Geliştir çocuğu ebeveynin Pexels kliplerini kalıtır. Seçilmeyen sahne ebeveynin (klip damgalı) kodunu yeniden
 // kullanır; klip_<i> çocuk satırında yoksa o kod zeminsiz kalırdı. Yalnız çocukta bulunan sahneler + geçerli kayıt; klip_sorgu (Klibi değiştir

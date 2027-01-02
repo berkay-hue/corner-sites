@@ -212,6 +212,10 @@
     });
     return { sinif, hepsiMetin: dz.length > 0 && dz.every(i => sinif[i] === 'metin') };
   }
+  /* video3 F6: proje k7 kabuğuyla mı üretildi (kayıtlı film.kabuk ya da sahnedeki k7 işareti) */
+  const k7Film = f => !!f && (f.kabuk === 7 || (Array.isArray(f.sahneler) && f.sahneler.some(s => s && s.ozel && s.ozel.k7)));
+  /* sunucunun plan yanıtı k7 mi: kadraj yalnız k7 planında vardır; ayar o arada kapandıysa k3 planı döner */
+  const k7Plan = f => !!f && Array.isArray(f.sahneler) && f.sahneler.some(s => s && s.kadraj);
   /* gelistirGovde(film, ebeveynId, dizin, istek, sure, sekil?) → {govde, gon: Map(i → gönderilen sahnenin tam kopyası)} | null
      özel kod (≤12 KB) gövdeye girmez; film_ozet revize ile aynı. F12-6: sekil yalnız SEKIL_YONERGE değerlerinden biriyse
      gövdeye girer ("ayni"/bilinmeyen = alan yok; sunucu bilinmeyene 400 döner) */
@@ -224,13 +228,14 @@
     if (!dz.length || dz.length > (yaraticiMi(film) ? GELISTIR_YAR_MAX : 3) || !dz.every(i => ad.has(i)) || t.length < 3 || t.length > 300) return null;
     const gon = new Map(), secili = dz.map(i => {
       const c = kopyala(film.sahneler[i]); gon.set(i, c);
-      const g = kopyala(c); if (g.ozel) delete g.ozel.kod;
+      const g = kopyala(c); if (g.ozel) { delete g.ozel.kod; delete g.ozel.k7; }
       return { i, sahne: g };
     });
     const b = typeof film.baslik === 'string' ? film.baslik.trim().slice(0, 60) : '';
     const govde = { mod: 'gelistir', ebeveyn_id: ebeveynId, sahneler: dz, istek: t,
       film_ozet: { baslik: b, bpm: film.bpm, sure, dil: film.dil, palet: film.palet, tarz: film.tarz, sahne_sayisi: film.sahneler.length }, secili };
     if (SEKIL_YONERGE.indexOf(sekil) >= 0) govde.sekil = sekil;
+    if (k7Film(film)) govde.kabuk = 7;
     return { gon, govde };
   }
   /* cocukFilm(eb, temiz, y, o?) → {film, secili[]}: temiz = revizeTemizle(...).sahneler [{i, sahne}].
@@ -239,6 +244,7 @@
      o.isaretle(film, y): y.ozel ile özele çevrilen sahneleri işaretler (SmcAvOzel.isaretle). */
   function cocukFilm(eb, temiz, y, o) {
     const f = kopyala(eb), secili = [];
+    if (k7Film(eb)) f.kabuk = 7;
     (Array.isArray(temiz) ? temiz : []).forEach(x => {
       if (!x || !Number.isInteger(x.i) || !f.sahneler[x.i] || !x.sahne) return;
       const c = f.sahneler[x.i], s = kopyala(x.sahne);
@@ -303,6 +309,7 @@
     if (typeof t.palet === 'string' && /^[a-z0-9-]{2,24}$/.test(t.palet)) g.palet = t.palet;
     if (g.palet === 'marka') { const r = (Array.isArray(t.renkler) ? t.renkler : []).map(x => (typeof x === 'string' ? x.trim().toLocaleLowerCase('tr') : '')).filter(x => RENK_RE.test(x)).slice(0, 5); if (r.length) g.renkler = r; else delete g.palet; }
     const gd = dilSuz(t.gecmis_dil); if (gd.length) g.gecmis_dil = gd;
+    if (t.kabuk === 7) g.kabuk = 7;
     return new TextEncoder().encode(JSON.stringify(g)).length <= 4096 ? g : null;
   }
 
@@ -433,5 +440,5 @@
     return { kok: kap, degistir, geri, stil, kilit, esitle };
   }
 
-  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, SAHNE_MAX, GELISTIR_YAR_MAX, SEKIL_YONERGE, yaraticiMi, kipKorur, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde });
+  return Object.freeze({ GERI, form, sahneNot, varyasyon, tasi, kopya, filmTasi, kilitAl, tvAl, OZEL_SAYI, SAHNE_MAX, GELISTIR_YAR_MAX, SEKIL_YONERGE, yaraticiMi, kipKorur, sahneYazi, gelistirAdaylar, gelistirDurum, gelistirGovde, cocukFilm, cocukEtiket, konuNormal, ayniKonu, dilOku, dilYaz, benzerGovde, k7Plan });
 });

@@ -59,6 +59,8 @@
         }, function (e) { zaman.sil(t); return Promise.reject(e); });
     }
     /* yalnız sözleşme alanları; sahne dışında sahne_i yok, sahnede not yok */
+    var kabukAl = null;
+    function kabukBagla(fn) { kabukAl = typeof fn === 'function' ? fn : null; }
     function govdeKur(pid, hedef, sahneI, p) {
       var g = { mod: 'puan', proje_id: pid, hedef: hedef };
       if (hedef === 'sahne') g.sahne_i = sahneI;
@@ -67,6 +69,7 @@
         g.etiketler = (p.etiketler || []).slice(0, ETIKET_MAX);
         if (hedef !== 'sahne') g.not = kirp(p.not || '').trim();
       }
+      if (kabukAl && kabukAl(pid) === 7) g.kabuk = 7;   // video3 F6: puan hangi istem sürümüne yazılacak
       return g;
     }
     function gonder(govde) { return istek(govde); }
@@ -441,7 +444,7 @@
       return { kok: kap, film: film, istem: istem, sahne: sahneW, yukle: yukle, durum: function () { return S; } };
     }
 
-    return { acik: acik, gonder: gonder, puanlar: puanlar, govdeKur: govdeKur, hataMetni: hataMetni, kart: kart, sahne: sahne, depo: depo, yildizlar: yildizlar };
+    return { acik: acik, gonder: gonder, puanlar: puanlar, govdeKur: govdeKur, kabukBagla: kabukBagla, hataMetni: hataMetni, kart: kart, sahne: sahne, depo: depo, yildizlar: yildizlar };
   }
 
   return Object.freeze({ kur: kur, GOVDE_MAX: GOVDE_MAX });

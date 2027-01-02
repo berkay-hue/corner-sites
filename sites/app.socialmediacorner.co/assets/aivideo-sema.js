@@ -172,6 +172,38 @@
     return n;
   };
   const kodIdGecerli = v => (Number.isSafeInteger(v) && v > 0) || (typeof v === 'string' && KOD_ID_RE.test(v));
+  /* F6 (k7 kabuğu): sunucunun yalnız k7 planında yazdığı alanlar; form-worker/src/aivideo-k7.js sahneK7Temizle ile BİREBİR. Yoksa çıktı eskisiyle aynı. */
+  const ANLATI = Object.freeze(['beklenti_gercek', 'once_sonra', 'sorun_cozum', 'itiraz_cevap', 'perde_arkasi', 'veri_soku', 'hikaye']);
+  const KADRAJ = Object.freeze(['genis', 'orta', 'yakin', 'ustten', 'yandan']);
+  const POZ = Object.freeze(['ayakta', 'yuruyor', 'kosuyor', 'oturuyor', 'yaziyor', 'tasiyor', 'isaret', 'omuzsilk', 'cokmus', 'seviniyor']);
+  const IFADE = Object.freeze(['notr', 'mutlu', 'gulen', 'uzgun', 'saskin', 'kizgin', 'dusunceli', 'utangac']);
+  const K7_ISARET_MAX = 8192;
+  const katla = x => String(x == null ? '' : x).normalize('NFC').replace(/[İI]/g, 'i').toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();   // lint-izin: karşılaştırma anahtarı, sunucu katla ile birebir
+  const seciliKod = (x, L) => (typeof x === 'string' && L.includes(x.trim().toLowerCase()) ? x.trim().toLowerCase() : undefined);   // lint-izin: ASCII kod, sunucu ile birebir
+  const adTemiz = x => Array.from(String(typeof x === 'string' ? x : '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>{}"'`\\]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 24).join('').trim();
+  function sahneK7Temizle(x, s) {
+    const k = seciliKod(x.kadraj, KADRAJ), kr = [], gor = new Set();
+    if (k) s.kadraj = k;
+    for (const o of Array.isArray(x.karakterler) ? x.karakterler.slice(0, 6) : []) {
+      const ad = o && typeof o === 'object' ? adTemiz(o.ad) : '', a = katla(ad);
+      if (!a || gor.has(a)) continue;
+      gor.add(a);
+      kr.push({ ad, poz: seciliKod(o.poz, POZ) || 'ayakta', ifade: seciliKod(o.ifade, IFADE) || 'notr' });
+      if (kr.length >= 2) break;
+    }
+    if (kr.length) { s.karakterler = kr; delete s.klip; }
+  }
+  /* veri.k7 işareti (README sözleşmesi): yalnız düz nesne, v 1 ve sınır içindeyse saklanır; alanları kabuk ayrıca süzer */
+  function k7IsaretTemizle(o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o) || o.v !== 1) return null;
+    let j;
+    try { j = JSON.stringify(o); } catch (e) { return null; }
+    return utf8Boy(j) <= K7_ISARET_MAX ? JSON.parse(j) : null;
+  }
+  /* projenin kabuğu: kayıtlı sürümünden (film.kabuk) ya da sahne işaretinden; eski projeler 3 */
+  const filmKabuk = f => (f && typeof f === 'object' && (f.kabuk === 7 || (Array.isArray(f.sahneler) && f.sahneler.some(s => s && s.ozel && s.ozel.k7))) ? 7 : 3);
+
   /* ozelId(sahne, i) → kabuktaki sahne kimliği: 's<i>' (+ '_<kod_id>'); kabuk ID_RE /^[A-Za-z0-9_-]{1,40}$/ ile uyumlu. */
   const ozelId = (s, i) => 's' + i + (s && s.ozel && kodIdGecerli(s.ozel.kod_id) ? '_' + s.ozel.kod_id : '');
 
@@ -186,7 +218,11 @@
       if (!TEKNIK_RE.test(teknik)) return s;           // teknik yoksa düz şablon sahnesi
       const oz = { teknik, yedek_tur: s.tur };
       if (kodIdGecerli(o.kod_id)) oz.kod_id = o.kod_id;
-      if (typeof o.kod === 'string' && o.kod && utf8Boy(o.kod) <= OZEL_KOD_MAX) oz.kod = o.kod;
+      if (typeof o.kod === 'string' && o.kod && utf8Boy(o.kod) <= OZEL_KOD_MAX) {
+        oz.kod = o.kod;
+        const k7 = k7IsaretTemizle(o.k7);
+        if (k7) oz.k7 = k7;
+      }
       s.tur = 'ozel'; s.ozel = oz;
       delete s.hareket;                                // özel sahneye hareket paketi atanmaz
       return s;
@@ -255,6 +291,7 @@
     const kq = typeof x.klip === 'string' ? x.klip.slice(0, 200).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).slice(0, 4) : [];   // lint-izin: ASCII sorgu anahtarı, sunucu sahneTemizle ile birebir
     while (kq.length && kq.join(' ').length > 40) kq.pop();
     if (kq.length) s.klip = kq.join(' ');
+    sahneK7Temizle(x, s);
     const h = hareketTemizle(x.hareket);
     if (h) s.hareket = h;
     return s;
@@ -420,6 +457,9 @@
     if (yn) film.yonetim = yn;
     if (typeof raw.imza === 'string' && IMZA_RE.test(raw.imza)) film.imza = raw.imza;
     if (typeof raw.gorsel_dil === 'string' && GORSEL_KOD.includes(raw.gorsel_dil)) film.gorsel_dil = raw.gorsel_dil;
+    const anlati = seciliKod(raw.anlati, ANLATI);
+    if (anlati) film.anlati = anlati;
+    if (raw.kabuk === 7) film.kabuk = 7;   // yalnız istemci yazar (plan isteği kabuk 7 ile gittiyse)
     uyarilar.push(...temsili(sahneler));
     return { ok: true, film, uyarilar };
   }
@@ -766,7 +806,7 @@
 
   return {
     PALET, TARZ, TARZ_OTO, RUH, TUR, BOLUM, GECIS, KAMERA, EFEKT, MOD, GRAFIK, SURE, DIL, AV,
-    H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, GORSEL_KOD, OZEL_KOD_MAX, TEKNIK_RE, ozelId, bpmSinir, hareketTemizle, yonetimTemizle,
+    H_GIRIS, H_CIKIS, H_EGRI, H_KAMERA, YONETIM, TARZ_BPM, BPM_SINIR, IMZA_RE, GORSEL_KOD, OZEL_KOD_MAX, TEKNIK_RE, ANLATI, KADRAJ, POZ, IFADE, filmKabuk, ozelId, bpmSinir, hareketTemizle, yonetimTemizle,
     metin, sayiDuzelt, kelime, otoTarz, filmTarz, sahneTemizle, enAzVurus, aivideoTemizle, revizeTemizle, yaraticiSahne, yaraticiTamamla,
     filmSuresi, sahneKareleri, sahneBul, kaliteKapisi, otomatikDuzelt, SABLONLAR, sablonUret,
   };
