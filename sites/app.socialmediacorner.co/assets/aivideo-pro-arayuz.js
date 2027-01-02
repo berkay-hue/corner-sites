@@ -212,10 +212,18 @@
      yapiIsaret, istemci yapiIpucu; aivideo-video3-f1 testi), altıncısı yazışma. Oyun örneği çip değil: biçim listesinden oyun seçilince alana
      kendi örneği yine yazılır. Çip yalnız istemi doldurur; biçimi ve görsel dili sabitlemez. 6 çip 1280'de tek satıra sığar
      (karakter bütçesi TR ≤ 56, EN ≤ 57, vpux27 CSS testi). Bugünkü sunucunun üretemediği türün çipi konmaz. */
-  const ORNEK_SIRA = Object.freeze([['once_sonra', 'konu'], ['konu', 'konu'], ['mit_gercek', 'konu'], ['karsilastirma', 'konu'], ['perde_arkasi', 'konu'], ['sohbet', 'sohbet']]
+  const ORNEK_SIRA = Object.freeze([['beklenti_gercek', 'konu'], ['once_sonra', 'konu'], ['konu', 'konu'], ['mit_gercek', 'konu'], ['karsilastirma', 'konu'], ['sohbet', 'sohbet']]
     .map(([id, bicim]) => Object.freeze({ id, bicim })));
+  /* video3 F3: Beklenti/gerçek çipi yalnız sunucu bu yapıyı /gen/quota aivideo_pro.yapi listesinde bildirirse görünür (B.bicim kalıbı). Bildirmeyen
+     eski sunucuda yerini, 1280'deki tek satır düzeni ve 6 çip korunarak, Perde arkası tutar (yeni sunucuda çipten iner; örneği tanınmayı sürdürür). */
+  const ORNEK_YEDEK = Object.freeze({ id: 'perde_arkasi', bicim: 'konu' });
+  function cipListe(B) {
+    const bicim = B && Array.isArray(B.bicim) ? B.bicim : [], yapi = B && Array.isArray(B.yapi) ? B.yapi : [];
+    const l = yapi.indexOf('beklenti_gercek') >= 0 ? ORNEK_SIRA.slice() : ORNEK_SIRA.slice(1, -1).concat(ORNEK_YEDEK, ORNEK_SIRA.slice(-1));
+    return l.filter(o => bicim.indexOf(o.bicim) >= 0);
+  }
   /* çipten kalkan eski konu örnekleri (taslakta ya da geri dönüşte alanda durabilir): örnek olarak tanınmayı sürdürür */
-  const ORNEK_ESKI = Object.freeze(['konu_eski', 'konu2']);
+  const ORNEK_ESKI = Object.freeze(['konu_eski', 'konu2', 'perde_arkasi']);
   /* ornekBicim(M, metin) → alandaki metin bir örneğin aynısıysa o örneğin biçimi, değilse '' */
   function ornekBicim(M, v) {
     if (typeof v !== 'string' || !v) return '';
@@ -227,6 +235,7 @@
       baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'Ne istediğini yaz; uygun viral kalıbı biz seçelim ya da sen seç. AI 15–60 sn’lik dikey videoyu çizer, kontrol eder ve gerekirse düzeltir.',
       istem: 'Nasıl bir video istiyorsun?', istemYer: 'Örnek: {x}',
+      ornek_beklenti_gercek: 'Muhasebe ofisinde ay sonu: beklenti ve gerçek. Karikatür olsun. Beklentide evraklar zamanında ve düzenli gelir; gerçekte hepsi son gün, poşet içinde gelir.',
       ornek_once_sonra: 'Dağınık bir ofisin verimli bir çalışma alanına dönüşümünü önce ve sonra olarak anlat. Aradaki adımları da göster: ölçü, yerleşim planı, uygulama.',
       ornek_konu: 'Kliniklerin randevu yönetiminde en sık yaptığı 3 hata ve her birinin kısa çözümü.',
       ornek_mit_gercek: 'Yurt dışına ilk kez ürün gönderecek firmalar için lojistikte doğru sanılan 3 efsane ve her birinin gerçeği. Dil sade olsun.',
@@ -252,18 +261,20 @@
       k_liste: 'Liste', k_hata: 'Sık hata', k_atliyor: 'Atlanan adım', k_keske: 'Keşke bilseydim', k_karsi_sezgi: 'Ters köşe', k_gizli_bedel: 'Gizli bedel',
       k_kimlik: 'Kitleye seslenme', k_senaryo: 'Bir anla açılış', k_once_sonra: 'Önce ve sonra', k_tek_degisiklik: 'Tek değişiklik', k_soru: 'Soru', k_kontrol: 'Kendini sına',
       k_perde_arkasi: 'Perde arkası', k_karsilastirma: 'Karşılaştırma', k_rakam: 'Çarpıcı rakam', k_uyari: 'Uyarı',
-      cip_once_sonra: 'Önce/sonra', cip_konu: '3 hata', cip_mit_gercek: 'Doğru mu?', cip_karsilastirma: 'Hangisi?', cip_perde_arkasi: 'Perde arkası', cip_sohbet: 'Yazışma', cip_ikili_sec: 'Fincan seç', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk bakış', cip_test: 'Mum seç',
+      cip_beklenti_gercek: 'Beklenti/gerçek', cip_once_sonra: 'Önce/sonra', cip_konu: '3 hata', cip_mit_gercek: 'Doğru mu?', cip_karsilastirma: 'Hangisi?', cip_perde_arkasi: 'Perde arkası', cip_sohbet: 'Yazışma', cip_ikili_sec: 'Fincan seç', cip_burc_izgara: 'Burçlar', cip_ilk_ne_gordun: 'İlk bakış', cip_test: 'Mum seç',
       niyetOneri: 'Önerimiz: {b} · {n}; kesin seçim planda.', niyetGec: '{n}; {b} daha uygun olabilir.', bicimGecti: 'Biçim: {b}.',
       n_konu: 'istemin bir konu anlatımına benziyor', n_ikili_sec: 'istemin bir seçim oyununa benziyor', n_sohbet: 'istemin bir yazışmaya benziyor', n_burc_izgara: 'istemin bir burç ya da karakter skecine benziyor',
       n_ilk_ne_gordun: 'istemin bir algı testine benziyor', n_test: 'istemin cevabı sonraki videoya bırakıyor',
       ny_liste: 'istemin bir listeye benziyor', ny_adim: 'istemin adım adım bir anlatıma benziyor', ny_karsilastirma: 'istemin bir karşılaştırmaya benziyor',
       ny_mit_gercek: 'istemin yaygın inançları ele alıyor', ny_gun_akisi: 'istemin bir günün akışını anlatıyor', ny_perde_arkasi: 'istemin bir perde arkası anlatımına benziyor',
       ny_hikaye: 'istemin bir hikâyeye benziyor', ny_once_sonra: 'istemin bir önce ve sonra anlatımına benziyor', ny_pov: 'istemin birinin gözünden anlatılıyor',
+      ny_beklenti_gercek: 'istemin beklenen ile olanı karşılaştırıyor',
       ya_liste: 'Liste', ya_adim: 'Adım adım', ya_karsilastirma: 'Karşılaştırma', ya_mit_gercek: 'Efsane ve gerçek', ya_gun_akisi: 'Gün akışı',
-      ya_perde_arkasi: 'Perde arkası', ya_hikaye: 'Hikâye', ya_once_sonra: 'Önce ve sonra', ya_pov: 'Karakterin gözünden',
+      ya_perde_arkasi: 'Perde arkası', ya_hikaye: 'Hikâye', ya_once_sonra: 'Önce ve sonra', ya_pov: 'Karakterin gözünden', ya_beklenti_gercek: 'Beklenti ve gerçek',
       yy_liste: '3–6 kısa madde', yy_adim: 'sırayla 3–6 adım', yy_karsilastirma: 'ölçüt ölçüt yan yana kıyas', yy_mit_gercek: '2–5 yaygın inanç ve gerçeği',
       yy_gun_akisi: 'sabahtan akşama saat saat anlar', yy_perde_arkasi: 'aşama aşama perde arkası anları', yy_hikaye: 'dönümü ve sonucu olan bir hikâye',
       yy_once_sonra: 'önce ve sonra hâli sırayla', yy_pov: 'ana karakterin gözünden anlar',
+      yy_beklenti_gercek: 'aynı kişi: beklenen ve gelen',
       gec_konu: 'Konu odaklı’ya geç', gec_ikili_sec: 'İkili seç’e geç', gec_sohbet: 'Sohbet’e geç', gec_burc_izgara: 'Burç ızgarası’na geç', gec_ilk_ne_gordun: 'İlk ne gördün’e geç', gec_test: 'Mum seç testi’ne geç',
       disiBaslik: 'Bu istek kendi ürününün ya da markanın tanıtımına benziyor; AI Video bunu daha iyi yapar.', avAc: 'AI Video’da aç', yineDe: 'Yine de Viral Pro ile yap',
       avTasindi: 'İstemin AI Video’ya taşındı.', avKisaldi: 'İstemin AI Video’nun {n} karakter sınırına göre kısaltıldı; sonunu kontrol et.',
@@ -352,6 +363,7 @@
       dnt_an_sayisi: 'Anlatılan an sayısı videonun süresine uymadı.', dnt_an_saat: 'Bazı anlarda saat yazmıyordu.',
       dnt_an_saat_sira: 'Saatler sırayla ilerlemiyordu.', dnt_an_kapsam: 'Anlar günün yalnız kısa bir dilimini gösterdi; gün akışı en az 6 saati kapsamalı.',
       dnt_an_karakter: 'Ana karakter anların çoğunda görünmüyordu.', dnt_an_once_sonra: 'Önce ve sonra bölümleri eksikti ya da sırası karışıktı.',
+      dnt_an_beklenti: 'Beklenti ve gerçek aynı kişiyle yan yana gelmiyordu ya da sonunda çözüm yoktu.',
       dnt_yapi_rol: 'Bazı sahnelerde başlık, saat ya da kısa açıklama gibi gereken bir yazı eksikti.',
       dnt_yapi_sayac: 'Bu anlatımda sayı sahnesi olmaz ama plan bir sayı sahnesi ekledi.',
       dntBaslikMetin: 'Video planının metni kalite kurallarına uymadı', dntMetinEk: 'Ücretsiz yeniden denemede plan bu kurallara göre yeniden yazılır.',
@@ -412,6 +424,7 @@
       baslik: 'Viral Pro', beta: 'beta',
       aciklama: 'Describe the video you want; we’ll pick the viral format, or you can. The AI draws a 15–60 s vertical video, checks it and fixes it if needed.',
       istem: 'What kind of video do you want?', istemYer: 'Example: {x}',
+      ornek_beklenti_gercek: 'Month-end at an accounting office: expectation vs reality, as a cartoon. Expected: tidy files, on time. Reality: a bag full of receipts on the last day.',
       ornek_once_sonra: 'Show a cluttered office becoming an efficient workspace, before and after. Include the steps in between: measuring, layout plan, build.',
       ornek_konu: 'Show 3 mistakes clinics often make with appointments, and a quick fix for each.',
       ornek_mit_gercek: 'Explain 3 logistics myths, and the facts, for companies shipping abroad for the first time. Keep the language simple.',
@@ -437,18 +450,20 @@
       k_liste: 'List', k_hata: 'Common mistake', k_atliyor: 'Skipped step', k_keske: 'I wish I knew', k_karsi_sezgi: 'Counterintuitive', k_gizli_bedel: 'Hidden cost',
       k_kimlik: 'Calls out the audience', k_senaryo: 'Opens on a moment', k_once_sonra: 'Before and after', k_tek_degisiklik: 'One change', k_soru: 'Question', k_kontrol: 'Self-check',
       k_perde_arkasi: 'Behind the scenes', k_karsilastirma: 'Comparison', k_rakam: 'Striking number', k_uyari: 'Warning',
-      cip_once_sonra: 'Before/after', cip_konu: '3 mistakes', cip_mit_gercek: 'Myths', cip_karsilastirma: 'Compare', cip_perde_arkasi: 'Behind the scenes', cip_sohbet: 'Chat', cip_ikili_sec: 'Pick a cup', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'First look', cip_test: 'Candle',
+      cip_beklenti_gercek: 'Expect vs reality', cip_once_sonra: 'Before/after', cip_konu: '3 mistakes', cip_mit_gercek: 'Myths', cip_karsilastirma: 'Compare', cip_perde_arkasi: 'Behind the scenes', cip_sohbet: 'Chat', cip_ikili_sec: 'Pick a cup', cip_burc_izgara: 'Zodiac', cip_ilk_ne_gordun: 'First look', cip_test: 'Candle',
       niyetOneri: 'Our suggestion: {b} · {n}; final pick in the plan.', niyetGec: '{n}; {b} may fit better.', bicimGecti: 'Format: {b}.',
       n_konu: 'your prompt reads like a topic to explain', n_ikili_sec: 'your prompt sounds like a pick-one game', n_sohbet: 'your prompt sounds like a text conversation', n_burc_izgara: 'your prompt sounds like a zodiac or character skit',
       n_ilk_ne_gordun: 'your prompt sounds like a perception test', n_test: 'your prompt saves the answer for the next video',
       ny_liste: 'your prompt reads like a list', ny_adim: 'your prompt reads like a step-by-step guide', ny_karsilastirma: 'your prompt reads like a comparison',
       ny_mit_gercek: 'your prompt takes on common beliefs', ny_gun_akisi: 'your prompt describes a day in someone’s life', ny_perde_arkasi: 'your prompt reads like a behind-the-scenes look',
       ny_hikaye: 'your prompt reads like a story', ny_once_sonra: 'your prompt reads like a before and after', ny_pov: 'your prompt is told through someone’s eyes',
+      ny_beklenti_gercek: 'your prompt sets expectation against reality',
       ya_liste: 'List', ya_adim: 'Step by step', ya_karsilastirma: 'Comparison', ya_mit_gercek: 'Myth vs. fact', ya_gun_akisi: 'Day in the life',
-      ya_perde_arkasi: 'Behind the scenes', ya_hikaye: 'Story', ya_once_sonra: 'Before and after', ya_pov: 'POV',
+      ya_perde_arkasi: 'Behind the scenes', ya_hikaye: 'Story', ya_once_sonra: 'Before and after', ya_pov: 'POV', ya_beklenti_gercek: 'Expectation vs. reality',
       yy_liste: '3–6 short points', yy_adim: '3–6 steps in order', yy_karsilastirma: 'a point-by-point comparison', yy_mit_gercek: '2–5 common beliefs and the truth',
       yy_gun_akisi: 'timed moments from morning to evening', yy_perde_arkasi: 'behind-the-scenes moments in stages', yy_hikaye: 'a story with a turn and an outcome',
       yy_once_sonra: 'the before and the after, in order', yy_pov: 'moments seen through one person’s eyes',
+      yy_beklenti_gercek: 'one person, hope vs. reality',
       gec_konu: 'Switch to Topic-led', gec_ikili_sec: 'Switch to Pick one', gec_sohbet: 'Switch to Chat', gec_burc_izgara: 'Switch to Zodiac grid', gec_ilk_ne_gordun: 'Switch to What did you see first', gec_test: 'Switch to Candle pick quiz',
       disiBaslik: 'This sounds like a promo for your own product or brand; AI Video does that better.', avAc: 'Open in AI Video', yineDe: 'Use Viral Pro anyway',
       avTasindi: 'Your prompt is now in AI Video.', avKisaldi: 'Your prompt was shortened to AI Video’s {n}-character limit; check the ending.',
@@ -537,6 +552,7 @@
       dnt_an_sayisi: 'The number of moments didn’t fit the video length.', dnt_an_saat: 'Some moments had no time on them.',
       dnt_an_saat_sira: 'The times didn’t move forward in order.', dnt_an_kapsam: 'The moments covered only a short part of the day; a day in the life should span at least 6 hours.',
       dnt_an_karakter: 'The main character was missing from most of the moments.', dnt_an_once_sonra: 'The before and after parts were missing or out of order.',
+      dnt_an_beklenti: 'Expectation and reality weren’t paired with the same person, or the ending had no fix.',
       dnt_yapi_rol: 'Some scenes were missing a text they need, like a title, a time or a short line.',
       dnt_yapi_sayac: 'This kind of story has no number scene, but the plan added one.',
       dntBaslikMetin: 'The video plan’s text didn’t meet our quality rules', dntMetinEk: 'On the free retry, the plan is rewritten to follow these rules.',
@@ -627,7 +643,7 @@
     konu_kopuk: 'dnt_konu_kopuk',   // vpux39: kanca ve metin kalite kuralları (yalnız yeni işler; sunucu PRO_KALITE_KOD)
     /* vpux42: anlatı yapısı kuralları (sunucu vpux41 YAPI_KURAL, yapi_istek_disi, baslik_vaat; yalnız kural 3 işleri) */
     baslik_vaat: 'dnt_baslik_vaat', yapi_istek_disi: 'dnt_yapi_istek', an_sayisi: 'dnt_an_sayisi', an_saat: 'dnt_an_saat', an_saat_sira: 'dnt_an_saat_sira',
-    an_kapsam: 'dnt_an_kapsam', an_karakter: 'dnt_an_karakter', an_once_sonra: 'dnt_an_once_sonra', yapi_rol: 'dnt_yapi_rol', yapi_sayac: 'dnt_yapi_sayac' };
+    an_kapsam: 'dnt_an_kapsam', an_karakter: 'dnt_an_karakter', an_once_sonra: 'dnt_an_once_sonra', an_beklenti: 'dnt_an_beklenti', yapi_rol: 'dnt_yapi_rol', yapi_sayac: 'dnt_yapi_sayac' };
   const DENETIM_GOSTER = 2;
   /* vpux32d: iki rakam kodu birlikteyse birbirine çok benzeyen iki cümle yerine tek birleşik cümle (ilkinin yerinde) */
   const RAKAM_KOD = ['uydurma_oran', 'uydurma_rakam'];
@@ -655,7 +671,7 @@
      yapı rolleri, sayı sahnesi, istenen yapıdan sapma; yanında metin kalitesi ya da kaynaksız rakam olabilir) takıldıysa biçimi değiştirmek
      çözmez (Otomatik yine aynı yapıya daralır): başlık istediği anlatımı söyler, hak varken ek satır ücretsiz denemenin aynı anlatımla
      yeniden yazacağını söyler, ikinci düğme "Forma dön" (odak istemde; form anlatımı istemde açık yazma ipucu verir). */
-  const YAPI_KOD = ['an_sayisi', 'an_saat', 'an_saat_sira', 'an_kapsam', 'an_karakter', 'an_once_sonra', 'yapi_rol', 'yapi_sayac', 'yapi_istek_disi'];
+  const YAPI_KOD = ['an_sayisi', 'an_saat', 'an_saat_sira', 'an_kapsam', 'an_karakter', 'an_once_sonra', 'an_beklenti', 'yapi_rol', 'yapi_sayac', 'yapi_istek_disi'];
   const yalnizYapiMi = kodlar => Array.isArray(kodlar) && kodlar.some(k => YAPI_KOD.indexOf(k) >= 0) &&
     kodlar.every(k => YAPI_KOD.indexOf(k) >= 0 || KALITE_KOD.indexOf(k) >= 0 || RAKAM_KOD.indexOf(k) >= 0);
   const denetimMi = r => !!r && r.durum === 'taslak' && r.taslak_neden === 'denetim';
@@ -824,7 +840,7 @@
      nasıl yorumladığı görünür ama soru sorulmaz, düzenlenemez. Yorum yoksa (eski proje, eski sürücü) alanlar boş. */
   /* vpux42: anlatı yapıları (sunucu PRO_YAPI, vpux41; parite testi). Rol "ust" küçük üst etikettir (saat, Önce/Sonra, ölçüt adı): satırın
      önünde "07:30 · …" olarak durur; yalnız o varsa tek başına. Kartın metasında biçimin yanında yapının adı ("Konu odaklı · Gün akışı"). */
-  const YAPI = Object.freeze(['liste', 'gun_akisi', 'hikaye', 'once_sonra', 'adim', 'karsilastirma', 'mit_gercek', 'pov', 'perde_arkasi']);
+  const YAPI = Object.freeze(['liste', 'gun_akisi', 'hikaye', 'once_sonra', 'adim', 'karsilastirma', 'mit_gercek', 'pov', 'perde_arkasi', 'beklenti_gercek']);
   const yapiSuz = v => (typeof v === 'string' && YAPI.indexOf(v) >= 0 ? v : '');
   const PLAN_SATIR = 6, PLAN_HARF = 60, PLAN_ROL = ['baslik', 'cevap', 'balon', 'gelen', 'giden', 'secenek', 'alt', 'cta', 'ust'];
   function planOzeti(proje, yorum) {
@@ -1204,7 +1220,7 @@
       /* vpux33: çip örnek kimliğiyle (ORNEK_SIRA; iş örnekleri); örneğin biçimi ornekBicimi(metin) ile bulunur (alandaki
          dokunulmamış örnek o biçimin örneğiyse biçim değişince yerinde kalır: "Perde arkası" yazılıyken Konu odaklı seçmek onu silmez) */
       const ornek = b => M['ornek_' + b] || M['ornek_' + otoOrnek], ornekBicimi = v => ornekBicim(M, v), ornekMi = v => !!ornekBicimi(v);
-      const cipler = ORNEK_SIRA.filter(o => Array.isArray(B.bicim) && B.bicim.indexOf(o.bicim) >= 0);
+      const cipler = cipListe(B);
       const cs = el('div', 'av-ornek-cipler avp-ornek-cipler'), csb = el('span', 'av-ornek-cip-baslik', M.ornekBaslik);
       csb.setAttribute('aria-hidden', 'true'); cs.appendChild(csb);
       cs.setAttribute('role', 'group'); cs.setAttribute('aria-label', M.ornekGrup);
@@ -3537,5 +3553,5 @@
 
   return Object.freeze({ METIN, BICIM_SIRA, KOD, kodGor, betaMi, dosyaAdi, ayrintiOzet, kisaIs, sayiYaz, menuYonu, disaOlcu, yayinGirdi, DISA_720, DISA_1080, KAPAK, ORAN, oranOlcu, DENETIM_KOD,
     denetimMetinleri, denetimMi, OTO, baslangicBicim, izinliSure, enYakin, sureNedeni, planOzeti, PLAN_SATIR, avIstem, AV_ISTEM_MAX, NIYET_MS,
-    yalnizRakamMi, yalnizMetinMi, yalnizYapiMi, YAPI_KOD, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, ornekBicim, KALITE_KOD, YAPI, kur });
+    yalnizRakamMi, yalnizMetinMi, yalnizYapiMi, YAPI_KOD, kaynaklar, httpsAdres, YZ_DEPO, YZ_MAX, yzOku, yzYaz, notCiz, ORNEK_SIRA, cipListe, ornekBicim, KALITE_KOD, YAPI, kur });
 });

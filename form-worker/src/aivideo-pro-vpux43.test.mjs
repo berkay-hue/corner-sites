@@ -45,7 +45,7 @@ const pv = (p, id) => proSahneVeri(p, id).veri;
 const user = (p, id) => sahneIstem(p, id, pv(p, id)).user;
 
 test("vpux43 avps5: A/K/M anlatı primitiflerini anar (saat hapı, ortam ilk çizim, zaman çizgisi; elle saat/masa/ekran yok); PRO_DOC kp1 v3 belgesi; vpux41 maddeleri kalır", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps7", "vpux45: M hapı zaman çizgisinin yuvasına çizdirir");
+  assert.equal(PRO_SAHNE_SURUM, "avps8", "vpux45: M hapı zaman çizgisinin yuvasına çizdirir");
   for (const k of ["saat (analog, dijital, hap), zaman çizgisi ve mekân (ortam: masa, ofis, ev, kafe, sahne, sehir)", "y.pro.ortam ile ilk çizim", "kullanıcı mesajında önerilen ortam varsa o",
     "Kullanıcı mesajında önerilen ikonlar varsa nesneleri o adlarla çiz", "y.pro.saat(c, ust, x, y, boy, {tur: 'hap', onceki: y.veri.pro.onceki_saat", "y.veri.pro.isik verildiyse {isik}",
     "y.pro.zamanCizgisi(c, duraklar, y.veri.pro.durak", "ortamın ust bandında", "baslik ve alt ortamın bos alanında", "Saati, masayı, ekranı elle çizme.", "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "rol \"ust\" metni üstte küçük hap",
@@ -226,7 +226,7 @@ test("vpux43 Metni düzelt: rol ust (saat/etiket hapı) sınırı UST_MAX 24 —
 });
 
 test("vpux43 eleştirmen avpe6: görsel anlatım maddesi elle saat/mekânı y.pro.saat / y.pro.ortam'a geçirmeyi ve an sahnelerinde zamanın akışını söyler; vpux41 cümlesi kalır", () => {
-  assert.equal(PRO_ELESTIRI_SURUM, "avpe9");   // vpux44: yeniden alanı (avpe6 maddesi aynen); vpux45: avpe8
+  assert.equal(PRO_ELESTIRI_SURUM, "avpe10");   // vpux44: yeniden alanı (avpe6 maddesi aynen); vpux45: avpe8
   for (const k of ["konu biçiminde görsel anlatım", "bunları yamayla y.ikon ya da y.pro.karakter'e geçir", "elle çizilmiş saati y.pro.saat'e", "y.pro.ortam'a geçir",
     "saat hapı, varsa y.pro.zamanCizgisi ve pencere ışığı sahneden sahneye ilerlemeli", "zemin paleti aynı kalmalı"]) assert.ok(ELESTIRI_SISTEM.includes(k), k);
 });

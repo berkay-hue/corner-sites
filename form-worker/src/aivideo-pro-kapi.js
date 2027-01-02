@@ -206,7 +206,7 @@ async function yenidenYaz(c, a, pro, is, proje, satir, aday, notlar, ilerle) {
   const kabukY = isKabukYeni(is), v = proSahneVeri(proje, id, kabukY);
   if (!v) return { id, ok: false, hata: "sahne_yok" };
   const { model, effort } = sahneModel(pro);
-  const istem = sahneIstem(proje, id, v.veri, "", { neden: kapiNeden(aday, notlar), kod: satir.kod || "" }, kabukY);
+  const istem = sahneIstem(proje, id, v.veri, "", { neden: kapiNeden(aday, notlar), kod: satir.kod || "" }, kabukY, is.girdi);
   const adim = `sahne:${id}:${deneme}`;
   const r = await llmAdim(c, a, pro, is, 0, adim, { istem, schema: SAHNE_KOD_SEMA, maxTokens: SAHNE_MAX_TOKENS, model, effort,
     ozellik: aday.kaynak === "yeniden" || aday.kaynak === "oto" ? YENIDEN_OZELLIK : KAPI_OZELLIK, durum: "tur", ilerle, redAriza: false });

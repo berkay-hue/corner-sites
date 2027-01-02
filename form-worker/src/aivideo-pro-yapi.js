@@ -18,7 +18,7 @@ import { yapiSuz } from "./aivideo-pro-sema.js";
 
 // Öncelik: daha özgül olan önce (POV ve gün akışı listeden ve adımdan önce gelir: "Bir ajansın perde arkası: kampanya nasıl hazırlanır" =
 // perde arkası; "Satış ekiplerinin pazartesi sabahı yaptığı 4 hata" = liste, "sabahı" gün akışı değil).
-export const YAPI_SIRA = Object.freeze(["pov", "gun_akisi", "once_sonra", "mit_gercek", "karsilastirma", "hikaye", "perde_arkasi", "adim", "liste"]);
+export const YAPI_SIRA = Object.freeze(["pov", "beklenti_gercek", "gun_akisi", "once_sonra", "mit_gercek", "karsilastirma", "hikaye", "perde_arkasi", "adim", "liste"]);
 const kalip = l => new RegExp(l.join("|"));
 const satir = (yapi, desen) => Object.freeze({ yapi, desen: Object.freeze(desen), re: kalip(desen) });
 // vpux41 inceleme (doğruluk Y2, sadakat Y1–Y2): iyelikli "günü" deseni sıfatla ("en yoğun günü", "altın günü", "bütün günü") ve deyimle ("günü
@@ -32,6 +32,17 @@ export const YAPI_ISARET = Object.freeze([
   satir("pov", ["\\bpov\\b", "\\bgoz(?:un|um|umuz)den\\b",
     "\\bben bir \\w+(?: \\w+)? olarak\\b(?![^.!?]{0,80}(?:\\?|\\bm[iu]\\b|mal[iy]|mel[iy]|\\bnereden\\b|\\bnasil\\b|\\bne yap))",
     "\\bpoint of view\\b", "\\bthrough the eyes of\\b"]),
+  // video3 F3: beklenti/gerçek, karşılaştırmadan ("expectation vs reality" içinde vs var) ve gün akışından önce. "Beklentileri aşan …", "gerçekçi",
+  // "gerçek zamanlı" işaret değil; karikatür tek başına yapı değildir (karikaturIstek), beklenti ile birlikte bu yapıdır.
+  satir("beklenti_gercek", [
+    "\\bbeklenti\\w* ?(?:ve|ile|vs\\.?|/|-|,|:)? ?(?:\\w+ ){0,2}gerce(?:k|kler|kleri|klik|kligi|kte|gi|gini)\\b(?! (?:zaman|hayat|kisi|musteri|veri))",
+    "\\bgerce(?:k|kler|klik) ?(?:ve|ile|vs\\.?|/) ?beklenti\\w*", "\\bbeklentide\\b[^]{0,160}?\\bgercekte\\b", "\\bbeklenti ?:[^]{0,160}?\\bgercek ?:",
+    "\\bne (?:bekl|um)\\w+[^.!?]{0,30}\\bne (?:bul|al|gor|gel|cik|yas)\\w+", "\\bhayal (?:edilen|ettig\\w*)\\b[^.!?]{0,30}\\b(?:gelen|gercek|gercegi|cikan|aldig\\w*)\\b",
+    "\\bsiparis (?:edilen|ettig\\w*)\\b[^.!?]{0,30}\\bgelen\\b", "\\bexpect(?:ations?|ed|ing)? ?(?:vs\\.?|versus|and|or|/|meets?|-) ?(?:the )?(?:reality|actual)\\b",
+    "\\bexpect(?:ations?|ed) ?:[^]{0,160}?\\breality ?:", "\\binstagram (?:vs\\.?|versus) reality\\b",
+    "\\bwhat (?:\\w+ ){1,3}expect\\w*[^.!?]{0,30}\\bwhat (?:\\w+ ){1,3}(?:get|gets|got|receive|receives|find|finds)\\b",
+    "\\b(?:karikatur|cartoon)[^.!?]{0,60}\\bbeklen(?:ti|en)\\w*\\b(?! (?:as|yonet))", "\\bbeklen(?:ti|en)\\w*\\b(?! (?:as|yonet))[^.!?]{0,60}\\bkarikatur",
+    "\\bcartoon[^.!?]{0,60}\\bexpectations?\\b", "\\bexpectations?\\b[^.!?]{0,60}\\bcartoon"]),
   satir("gun_akisi", [
     // "Day traderın bir günü", "Bir emlak danışmanının bir günü", "trader'ın günü", "bir günüm"; çıplak "bir gün" değil
     "\\bbir gun(?:u|unu|unun)\\b", SIFAT_GUN + "gunu\\b(?! kurtar)", "\\bbir gece(?:si|sini)\\b", "\\bbir gunum\\b",
@@ -72,9 +83,26 @@ const SAYI_EZER = new Set(["gun_akisi", "perde_arkasi"]);
 // istem → { yapi, guclu, celiski }. guclu: işareti tutan bütün yapılar (öncelik sırası); celiski: birden çok yapı (bilgi). Hiç fırlatmaz.
 export function yapiIsaret(istem) {
   const s = otoMetni(istem);
-  const guclu = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
+  const tutan = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
+  // video3 F3: "expectation vs reality" içindeki vs ayrı bir karşılaştırma isteği değil; beklenti/gerçek onu kapsar
+  const guclu = tutan.includes("beklenti_gercek") ? tutan.filter(y => y !== "karsilastirma") : tutan;
   const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) ? guclu.find(y => y === "liste" || y === "adim") : null;
   return { yapi: sayili || guclu[0] || null, guclu, celiski: guclu.length > 1 };
+}
+
+// video3 F3: karikatür isteği yapıdan bağımsız tanınır (görsel dil kartı değişmez; yalnız çizim tonu). Olumsuz istek ("karikatür olmasın", "not a
+// cartoon") kapatır; karikatürün kendisi konuysa (karikatürist, karikatür dergisi, Cartoon Network) istek sayılmaz. true | false | null (söz yok).
+const KARIKATUR_RE = /\b(?:karikatur(?!ist|cu)\w*(?! (?:muze|dergi|yarisma|sergi|kursu|tarih))|cartoon(?!ist|s? network|s? (?:museum|magazine|contest))\w*|caricature\w*|cizgi film (?:gibi|tarzi|olsun|seklinde|havasinda))\b/;
+const KARIKATUR_YOK_RE = /\b(?:karikatur\w*|cizgi film) (?:\w+ ){0,2}(?:olmasin|istemi\w+|yapma\w*|kullanma\w*|degil|olmadan)\b|\b(?:no|not|without|avoid|don't|isn't) (?:\w+ ){0,3}(?:cartoon|caricature)/;
+export function karikaturIstek(istem) {
+  const s = otoMetni(istem);
+  return KARIKATUR_YOK_RE.test(s) ? false : KARIKATUR_RE.test(s) ? true : null;
+}
+// g: yonetAc girdisi; revize notunun açık sözü istemden önce gelir
+export function karikaturSec(g) {
+  if (!nesne(g)) return false;
+  const not = typeof g.revize?.not === "string" ? karikaturIstek(g.revize.not) : null;
+  return not === null ? typeof g.istem === "string" && karikaturIstek(g.istem) === true : not;
 }
 
 const nesne = v => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -104,5 +132,6 @@ export const YAPI_SATIR = Object.freeze({
   karsilastirma: "iki yaklaşımın 3–6 ölçütte yan yana kıyası",
   mit_gercek: "2–5 yaygın inanç ve her birinin gerçeği",
   pov: "ben dilinde, ana karakterin gözünden anlar",
+  beklenti_gercek: "2–3 beklenti/gerçek çifti; aynı kişi iki tarafta, fark bedeninde, olayda ve abartıda; sonra dönüm ve çözüm",
   perde_arkasi: "işin perde arkası ya da günün bir dilimi (sabah rutini, bir sabah, bir hafta); aşama ya da saat etiketli, karakterli anlar",
 });

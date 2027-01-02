@@ -30,8 +30,8 @@ const imza = (db, isId, tur, bayt, govde = {}, o = {}) => call(db, { is_id: isId
 const CALISMA = { kare: 12, cizilemeyen: [{ k: 4, sahne: "cevap_2" }], red: [], boyut: 4096, sahne: [{ s: "cevap_2", kare: 2, n: "calisma" }] };
 
 // ============================================================ (1) ar2 ============================================================
-test("ar2: ARASTIR_SURUM ar2; her yapının olgu tarifi var (PRO_YAPI ile birebir); yapısız gövde ar1 mesajıyla aynı, yapılı gövdede '- yapi:' satırı dilden hemen sonra", () => {
-  assert.equal(AR.ARASTIR_SURUM, "ar2");
+test("ar3: ARASTIR_SURUM ar3; her yapının olgu tarifi var (PRO_YAPI ile birebir); yapısız gövde ar1 mesajıyla aynı, yapılı gövdede '- yapi:' satırı dilden hemen sonra", () => {
+  assert.equal(AR.ARASTIR_SURUM, "ar3");
   assert.deepEqual(Object.keys(AR.ARASTIR_YAPI_OLGU).sort(), [...PRO_YAPI].sort());
   for (const v of Object.values(AR.ARASTIR_YAPI_OLGU)) assert.ok(v.length > 20 && !/[<>`]/.test(v));
   const yapisiz = AR.arastirGovde("Day traderın bir günü", "tr").messages[0].content;
@@ -45,16 +45,16 @@ test("ar2: ARASTIR_SURUM ar2; her yapının olgu tarifi var (PRO_YAPI ile birebi
   assert.match(AR.ARASTIR_SISTEM, /genel bir oran ya da istatistik en çok bir tane olur ve yalnız bağlam içindir/);
 });
 
-test("ar2: önbellek anahtarı yapıyı taşır (aynı istem başka yapıyla başka anahtar; yapısız '-'); ar1 anahtarıyla çakışmaz", async () => {
+test("ar3: önbellek anahtarı yapıyı taşır (aynı istem başka yapıyla başka anahtar; yapısız '-'); ar1 anahtarıyla çakışmaz", async () => {
   const ist = "Day traderın bir günü";
-  assert.equal(AR.arastirNorm(ist, "tr", "gun_akisi"), "ar2|tr|gun_akisi|day traderin bir gunu");
-  assert.equal(AR.arastirNorm(ist, "tr"), "ar2|tr|-|day traderin bir gunu");
+  assert.equal(AR.arastirNorm(ist, "tr", "gun_akisi"), "ar3|tr|gun_akisi|day traderin bir gunu");
+  assert.equal(AR.arastirNorm(ist, "tr"), "ar3|tr|-|day traderin bir gunu");
   assert.equal(AR.arastirNorm(ist, "tr", "uydurma"), AR.arastirNorm(ist, "tr"));
   const [a, b, c] = await Promise.all([AR.arastirAnahtar(ist, "tr", "gun_akisi"), AR.arastirAnahtar(ist, "tr", "liste"), AR.arastirAnahtar(ist, "tr")]);
   assert.equal(new Set([a, b, c]).size, 3);
 });
 
-test("ar2 proArastir: yapı gövdeye ve KV anahtarına gider; aynı istem başka yapıyla önbellekten okunmaz", async () => {
+test("ar3 proArastir: yapı gövdeye ve KV anahtarına gider; aynı istem başka yapıyla önbellekten okunmaz", async () => {
   const db = freshDb(), m = new Map(), yaz = [];
   const kv = { get: async (k, o) => (m.has(k) ? (o?.type === "json" ? JSON.parse(m.get(k)) : m.get(k)) : null), put: async (k, v) => { yaz.push(k); m.set(k, v); } };
   const yanit = () => ({ status: 200, govde: { id: "m", type: "message", role: "assistant", model: AR.ARASTIR_MODEL, stop_reason: "end_turn", content: [{ type: "text", text: '{"olgular":[]}' }], usage: { input_tokens: 10, output_tokens: 5 } } });
@@ -70,7 +70,7 @@ test("ar2 proArastir: yapı gövdeye ve KV anahtarına gider; aynı istem başka
   assert.match(s.istekler[1].body.messages[0].content, /^- dil: tr\n- yapi: liste \(/);
 });
 
-test("ar2 uç: 'Day traderın bir günü' (konu) → araştırma isteğinde '- yapi: gun_akisi' (girdi.yapi yonetAc'tan)", async () => {
+test("ar3 uç: 'Day traderın bir günü' (konu) → araştırma isteğinde '- yapi: gun_akisi' (girdi.yapi yonetAc'tan)", async () => {
   const db = freshDb();
   const yanit = { status: 200, govde: { id: "m", type: "message", role: "assistant", model: AR.ARASTIR_MODEL, stop_reason: "end_turn", content: [{ type: "text", text: '{"olgular":[]}' }], usage: { input_tokens: 10, output_tokens: 5 } } };
   const s = sahteFetch(yanit, { status: 400 });
@@ -80,7 +80,7 @@ test("ar2 uç: 'Day traderın bir günü' (konu) → araştırma isteğinde '- y
   assert.match(s.istekler[0].body.messages[0].content, /\n- yapi: gun_akisi \(bu yapıya hizmet eden olgular: günün akışını/);
 });
 
-test("ar2 yönetmen: araştırma bloğunda an düzenli yapıda olgunun yeri (genel oran an sahnesine sayaç olarak itilmez); madde düzeninde ve yapısız blok bayt bayt eskisi", () => {
+test("ar3 yönetmen: araştırma bloğunda an düzenli yapıda olgunun yeri (genel oran an sahnesine sayaç olarak itilmez); madde düzeninde ve yapısız blok bayt bayt eskisi", () => {
   const ol = [{ metin: "Bireysel day trader'ların %80'i ilk yılda zarar ediyor.", sayi: 80, birim: "%", kaynak_ad: "Ö", tarih: "2024" }];
   const eski = arastirmaSatirlari(ol);
   assert.deepEqual(arastirmaSatirlari(ol, "liste"), eski);
@@ -150,7 +150,7 @@ test("kapiNeden + sahneIstem duzelt: sabit cümleler, eleştirmen notu tırnakl�
 });
 
 test("eleştirmen avpe7: şemada zorunlu 'yeniden' (dizgi dizisi); sistem 'YENİDEN YAZIM' kuralı ve ölçüm sayaçlarının anlamı; yenidenTemizle ≤ 2, tekil, biçimli; kural 5 aynen", () => {
-  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe9");   // vpux45
+  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe10");   // vpux45
   assert.deepEqual(E.ELESTIRI_SEMA.properties.yeniden, { type: "array", items: { type: "string" } });
   assert.equal(E.ELESTIRI_SEMA.required.at(-1), "yeniden");
   assert.match(E.ELESTIRI_SISTEM, /YENİDEN YAZIM \("yeniden"\): yamayla düzeltilemeyecek bir sahne varsa .* turda en çok 2 sahne\. O sahneyi bir sonraki turdan önce sahne yazarı senin notlarınla baştan yazar/);

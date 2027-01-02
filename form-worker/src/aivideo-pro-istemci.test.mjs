@@ -344,7 +344,7 @@ test("pro istemci: ağ isteği yok, eval yok; yalnız hesap/admin.html yükler (
   assert.deepEqual(html, ["hesap/admin.html"]);
   const A = readFileSync(join(SITE, "hesap/admin.html"), "utf8");
   const h = A.indexOf('<script src="/assets/aivideo-sahne-host.js?v=f15" defer></script>');
-  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p21" defer></script>');
+  const p = A.indexOf('<script src="/assets/aivideo-pro.js?v=p22" defer></script>');
   assert.ok(h > 0 && p > h);
   for (const ad of ["ai-video.html", "en/ai-video.html"]) assert.ok(!readFileSync(join(SITE, ad), "utf8").includes("aivideo-pro"), ad);
 });
@@ -397,7 +397,7 @@ test("vpux25 Y7 yeni biçim kontrol listesi: PRO_BICIM = PRO_BICIM_BILGI (sure d
   const kural = sema.slice(sema.indexOf("function bicimKurallari"));
   PRO_BICIM.forEach((b, i) => {
     for (const dil of ["tr", "en"]) for (const on of ["b_", "y_", "ornek_"]) assert.ok(typeof A.METIN[dil][on + b] === "string" && A.METIN[dil][on + b].trim(), `${dil} ${on}${b}`);
-    assert.ok(PRO_SISTEM_BLOK.split("\n").some((x) => x.startsWith(`${i + 1}) ${b} `)), `istem §1 satırı: ${b}`);
+    assert.ok(PRO_SISTEM_BLOK.split("\n").some((x) => /^\d\) /.test(x) && x.slice(3).startsWith(`${b} `)), `istem §1 satırı: ${b}`);
     assert.ok(kural.includes(`obj.bicim === "${b}"`), `bicimKurallari dalı: ${b}`);
   });
 });

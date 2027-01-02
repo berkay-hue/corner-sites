@@ -410,7 +410,7 @@ export async function sahneYaz(c, a, pro, is, sahneId, ilerle, o = {}) {
     try { const o = JSON.parse(p?.sonuc || "null"); onceki = o?.red ? "model reddi" : sahneOnar(o?.kod).hata || ""; } catch { onceki = ""; }
   }
   const { model, effort } = sahneModel(pro);
-  const istem = sahneIstem(proje, sahneId, v.veri, onceki, null, kabukY);
+  const istem = sahneIstem(proje, sahneId, v.veri, onceki, null, kabukY, is.girdi);
   const adim = `sahne:${sahneId}:${deneme}`;
   const r = await llmAdim(c, a, pro, is, 0, adim, { istem, schema: SAHNE_KOD_SEMA, maxTokens: SAHNE_MAX_TOKENS, model, effort,
     ozellik: "avpro_sahne", durum: "sahne", ilerle, redAriza: false });

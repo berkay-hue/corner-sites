@@ -25,7 +25,7 @@ import { PRO_BICIM, PRO_SEMA, PRO_SEMA_SURUM, PRO_SINIR, PRO_KURAL_SURUM, PRO_KU
   proOtoIzinli, burcBaslikIsaret, kancaAdaySuz, yapiSuz, YAPI_KURAL } from "./aivideo-pro-sema.js";
 import { proOtoIzinliIstem } from "./aivideo-pro-oto.js";
 import { kancaAday } from "./aivideo-pro-kanca.js";
-import { yapiSec } from "./aivideo-pro-yapi.js";
+import { yapiSec, karikaturSec } from "./aivideo-pro-yapi.js";
 import { kabukSec } from "./aivideo-pro-kutuphane-doc.js";
 import { proIstem, istemTemizle, niyetCevapSuz, markaSesiSuz, PRO_ISTEM_MIN, PRO_ISTEM_MAX, PRO_SURE_SN, PRO_ISTEM_SURUM } from "./aivideo-pro-istem.js";
 import { proArastir, ARASTIR_HTTP_MS } from "./aivideo-pro-arastir.js";
@@ -431,11 +431,11 @@ export async function yonetAc(c, a, pro, g0, kaynak = null, onceki = null, kayna
   // vpux32b: kanca adayları da taşınmaz — ücretsiz tekrar (kaynak) yeni tohumla yeni aday üretir; revize (revizeGirdi) kaynağın listesini taşır
   // vpux39: kural sürümü de taşınmaz; her yeni iş (ilk, ücretsiz tekrar, revize) bugünkü sürümü alır (kalite kuralları yeni işlerde)
   // vpux41: yapı da taşınmaz; her yeni iş (ilk, ücretsiz tekrar, revize) yapıyı yeniden çıkarır (yapiSec: revize notu > revizede önceki proje > istem)
-  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, kanca_aday: eskiKanca, kural: _eskiKural, yapi: _eskiYapi, ...g1 } = g0 || {};
+  const { oto_izinli: _eskiIzin, kabuk: _eskiKabuk, metin: _eskiMetin, kanca_aday: eskiKanca, kural: _eskiKural, yapi: _eskiYapi, karikatur: _eskiKarikatur, ...g1 } = g0 || {};
   // vpux41: girdi.yapi D1'e yazılır; kuyruk (aivideo-pro-arka.js arkaIstem) aynı değeri ...g ile okur, yeniden üretmez. Acil kapama: yapi = null
   // (kullanıcı mesajı eskisi olur; yalnız sistem bloğu avp6 kalır)
   const yapi = yapiSec(g1, onceki);
-  const g = { ...g1, kural: PRO_KURAL_SURUM, ...(yapi && { yapi }) };
+  const g = { ...g1, kural: PRO_KURAL_SURUM, ...(yapi && { yapi }), ...(karikaturSec(g1) && { karikatur: true }) };   // video3 F3: karikatür isteği yapıdan bağımsız
   const tohum = tohumUret();
   // vpux32b: kanca aileleri kullanıcıya sorulmaz; sunucu istemden 3 aday çıkarır, yönetmen seçer, denetim kanca_tur ∈ aday ister
   // ücretsiz tekrarda kaynağın seçtiği aile (kancaHaric) yeni adaylara girmez. vpux41: yapı verilince yapıya uyan aileler çapa olur

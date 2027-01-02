@@ -233,11 +233,12 @@ test("proIstem: statik sistem bloğu tek parça, cache_control, girdiden bağım
   assert.equal(JSON.stringify(a.system), JSON.stringify(b.system), "önbellek öneki bayt bayt aynı");
   assert.ok(PRO_SISTEM_BLOK.length > 4500, `blok ${PRO_SISTEM_BLOK.length} karakter`);
   assert.ok(!PRO_SISTEM_BLOK.includes("kedi"));
-  assert.equal(PRO_ISTEM_SURUM, "avp6");
-  // biçim sırası: ikili_sec ilk sırada anlatılır
-  const sira = PRO_BICIM.map(x => PRO_SISTEM_BLOK.indexOf(x));
+  assert.equal(PRO_ISTEM_SURUM, "avp7");
+  // biçim sırası (video3 F3): konu başta, sonra yazışma, oyunlar sonda (yalnız açık istekle seçilir)
+  const k1 = PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf("§1"), PRO_SISTEM_BLOK.indexOf("§2")), sira = ["konu", "sohbet", "ikili_sec", "burc_izgara", "ilk_ne_gordun", "test"].map((x, i) => k1.indexOf(`${i + 1}) ${x}`));
+  assert.equal(sira.length, PRO_BICIM.length);
   assert.ok(sira.every(i => i > 0));
-  assert.ok(sira[0] < sira[1] && sira[1] < sira[2], "ikili_sec → sohbet → burc_izgara");
+  assert.ok(sira.every((x, i) => !i || x > sira[i - 1]), "konu → sohbet → ikili_sec → burc_izgara → ilk_ne_gordun → test");
   assert.ok(!/\bk6\b/.test(PRO_SISTEM_BLOK));
 });
 
@@ -808,7 +809,7 @@ test("vpux32b proIstem: '- kanca_aday: …' satırı tohumun hemen altında, yal
 
 test("vpux32b istem avp5 §7 + §0 + §4: kanca kütüphanesi tablodan (17 aile satırı), kopyalama yok, kancada CTA yok, 8 kelime, 'Merhaba' girişi yok, rakam yalnız istemde/araştırmada (D1); §0 sırayı söyler, §1 başlığı 'önce' demez", async () => {
   const { kancaSatirlari } = await import("./aivideo-pro-kanca.js");
-  assert.equal(PRO_ISTEM_SURUM, "avp6");
+  assert.equal(PRO_ISTEM_SURUM, "avp7");
   const s7 = PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf("# 7. Kanca kütüphanesi\n"));
   assert.ok(s7.length > 0 && PRO_SISTEM_BLOK.endsWith(kancaSatirlari().join("\n") + "\n"), "§7 bloğun sonunda, aile satırları tablodan");
   for (const k of ["kanca_aday satırı", "kanca_tur'a yaz", "(ikili_sec, burc_izgara, ilk_ne_gordun, test) kanca_tur her zaman oyun", "Kalıbı kopyalama: ailenin açısını al; kalıptaki somut anı, sayıyı ya da süreyi (ör. \"bir dakika\") kopyalama, cümleyi konuya özgü yaz.",
@@ -818,7 +819,7 @@ test("vpux32b istem avp5 §7 + §0 + §4: kanca kütüphanesi tablodan (17 aile 
   // §0: önce brif, sonra kanca ailesi, sonra biçim; §1 başlığı artık "önce" demez (vpux32a inceleme 6)
   const s0 = PRO_SISTEM_BLOK.slice(PRO_SISTEM_BLOK.indexOf("# 0."), PRO_SISTEM_BLOK.indexOf("# 1."));
   assert.match(s0, /Her şeyden önce, biçimden de önce brif'i yaz:/);
-  assert.match(s0, /Sıra: brif, sonra yapı \(§1 6\), sonra kanca ailesi \(§7\), sonra biçim\. Başlığı brif\.aci ve brif\.vaat'ten türet\./);
+  assert.match(s0, /Sıra: brif, sonra yapı \(§1 1\), sonra kanca ailesi \(§7\), sonra biçim\. Başlığı brif\.aci ve brif\.vaat'ten türet\./);
   assert.ok(PRO_SISTEM_BLOK.includes("\n# 1. Biçim\n") && !PRO_SISTEM_BLOK.includes("# 1. Önce"));
   // §4: kanca_tur satırı brif satırının altında (vpux41: arada yapi satırı; sıra brif → yapi → kanca_tur)
   const sat = PRO_SISTEM_BLOK.split("\n");
@@ -1047,7 +1048,7 @@ test("vpux39 ONARIM_ACIKLAMA: yeni beş kod insan diliyle tarif edilir (sınır 
   assert.ok(onarimSatirlari(proDenetle(kel, KAL()).hatalar)[0].startsWith("- baslik_uzun (baslik; en çok: 9; bulunan: 10; birim: kelime): "));
   assert.ok(!s.join("\n").includes("Gizli"), "model metni yok");
   assert.match(onarimSatirlari([{ yol: "", kod: "konu_kopuk", min: 2, n: 0 }])[0], /^- konu_kopuk \(proje; en az: 2; bulunan: 0\): görünür metinler istemin konusundan uzaklaştı/);
-  assert.equal(PRO_ISTEM_SURUM, "avp6");
+  assert.equal(PRO_ISTEM_SURUM, "avp7");
   assert.ok(!PRO_SISTEM_BLOK.includes("kanca_giris") && !PRO_SISTEM_BLOK.includes("konu_kopuk"), "kodlar sistem bloğuna girmez (sha aynı)");
 });
 
