@@ -196,3 +196,8 @@ test("yapiIsaret + karikaturIstek: 2000 kod noktalı kötü istemlerde ortanca �
   const { medyan, p99 } = await butceOlc(() => { const s = kotu[i++ % kotu.length]; yapiIsaret(s); karikaturIstek(s); }, { isinma: 60, ornek: 400, kosul: s => s.medyan <= 1 && s.p99 <= 8 });
   assert.ok(medyan <= 1, "ortanca " + medyan); assert.ok(p99 <= 8, "p99 " + p99);
 });
+test("bilinmeyen yapı: plan özeti boş yapı adıyla açılır (eski istemci yeni yapıyı böyle görür)", () => {
+  assert.equal(V.planOzeti({ ...TAM(), yapi: "ileride_gelecek" }).yapi, "");
+  const o = V.planOzeti(TAM());
+  assert.deepEqual([o.yapi, o.n], ["beklenti_gercek", 6]);
+});

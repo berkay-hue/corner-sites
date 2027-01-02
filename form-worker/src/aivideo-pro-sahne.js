@@ -289,9 +289,9 @@ const veriKacis = v => JSON.stringify(v).replace(/</g, "\\u003c");
 // video3 F3: beklenti/gerçek sahnesinin sunucuca atanmış yerleşimi. Sahne yazarı komşu sahneyi görmez; çift sırasından deterministik verilir ki
 // art arda iki sahne aynı kare düzenini ve duruşu kullanmasın. Yalnız sabit metin; kullanıcı metni geçmez.
 const CIFT_DUZEN = Object.freeze([
-  Object.freeze({ kare: "iki kare üst üste (y.kareler 2, yon 'dikey', oran [1, 1.5])", b: "seviniyor", g: "omuzsilk" }),
-  Object.freeze({ kare: "iki kare yan yana (y.kareler 2, yon 'yatay', oran [1, 1.25], egim 0.08; kişi dar karede, yazı kısa)", b: "ayakta", g: "cokmus" }),
-  Object.freeze({ kare: "iki kare üst üste (y.kareler 2, yon 'dikey', oran [1, 2], egim 0.06; gerçek karesi baskın)", b: "oturuyor", g: "tasiyor" }),
+  Object.freeze({ kare: "iki kare üst üste (y.kareler 2, yon 'dikey', oran [1, 1.5])", b: "seviniyor", g: "omuzsilk", s: "balon kişinin yanında (yon 'sag', w en az 420 * u), üst karede kişi solda ve en çok k.boy * 0.8" }),
+  Object.freeze({ kare: "iki kare yan yana (y.kareler 2, yon 'yatay', oran [1, 1.25], egim 0.08; kişi dar karede, yazı kısa)", b: "ayakta", g: "cokmus", s: "balon kişinin başının üstünde (en çok 3 kelime)" }),
+  Object.freeze({ kare: "iki kare üst üste (y.kareler 2, yon 'dikey', oran [1, 2], egim 0.06; gerçek karesi baskın)", b: "oturuyor", g: "tasiyor", s: "balon kişinin yanında (yon 'sag', w en az 420 * u), üst karede kişi solda ve en çok k.boy * 0.8" }),
 ]);
 const TEK_DUZEN = "tek kare, tam ekran sahne (y.kareler kullanma)";
 const ORTAK_KURAL = "İki tarafta aynı kim, aynı giysi ve aynı renk; yer ve iş de aynı, değişen yalnız kişinin duruşu, yüzü, olay ve abartı.";
@@ -302,7 +302,7 @@ export function beklentiSatirlari(proje, s) {
   const taraf = ciftTaraf(anlar[i]), no = anlar.slice(0, i + 1).filter(x => ["iki", "beklenti"].includes(ciftTaraf(x))).length;
   const d = CIFT_DUZEN[(Math.max(1, no) - 1) % CIFT_DUZEN.length];
   const durusNot = "Duruşlar öneridir, olaya uymazsa başka duruş seç; ama iki taraf aynı duruşta olmasın.";
-  if (taraf === "iki") return [`Beklenti/gerçek çifti ${no} (sunucu atadı, uygula): ${d.kare}; ilk kare beklenti, ikinci kare gerçek. Beklenti: düzenli, abarti 0.3, poz '${d.b}', gülen yüz. Gerçek: olay büyümüş, abarti 0.9, poz '${d.g}', eşya sayısı ve boyu belirgin artmış. Gerçek karesi yaklaşık 1 sn sonra açılır. ${ORTAK_KURAL} ${durusNot} Yazı ve ses kapalıyken hangi karenin beklenti olduğu anlaşılmalı.`];
+  if (taraf === "iki") return [`Beklenti/gerçek çifti ${no} (sunucu atadı, uygula): ${d.kare}; ilk kare beklenti, ikinci kare gerçek. Beklenti: düzenli, abarti 0.3, poz '${d.b}', gülen yüz. Gerçek: olay büyümüş, abarti 0.9, poz '${d.g}', eşya sayısı ve boyu belirgin artmış. Gerçek karesi yaklaşık 1 sn sonra açılır. ${ORTAK_KURAL} ${durusNot} Söz yeri: ${d.s}; balon ikona, eşyaya ve kare etiketine değmez (çakışan ikon ekrandan düşer). Yazı ve ses kapalıyken hangi karenin beklenti olduğu anlaşılmalı.`];
   if (taraf === "beklenti") return [`Beklenti/gerçek çifti ${no}, beklenti sahnesi (sunucu atadı, uygula): ${TEK_DUZEN}; düzenli ve ferah, kişi sahnenin solunda, abarti 0.3, poz '${d.b}', gülen yüz. ${ORTAK_KURAL} Sonraki sahne aynı yeri dağılmış gösterecek. ${durusNot}`];
   if (taraf === "gercek") return [`Beklenti/gerçek çifti ${no}, gerçek sahnesi (sunucu atadı, uygula): ${TEK_DUZEN}; aynı yer, olay büyümüş ve kadraja taşıyor, kişi sahnenin sağında, abarti 0.9, poz '${d.g}', y.kamera ile kısa yaklaşma. ${ORTAK_KURAL} ${durusNot}`];
   const son = i === anlar.length - 1;
