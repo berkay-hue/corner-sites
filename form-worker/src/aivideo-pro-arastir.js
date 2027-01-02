@@ -34,7 +34,7 @@ const API = "https://api.anthropic.com/v1/messages";
 export const ARASTIR_MODEL = "claude-opus-5-6";
 export const ARASTIR_ARAC = "web_search_20260318";
 export const ARASTIR_OZELLIK = "avpro_arastir";
-export const ARASTIR_SURUM = "ar2";            // istem / şema değişince önbellek anahtarı değişir (vpux44: yapı satırı + anahtarda yapı)
+export const ARASTIR_SURUM = "ar3";            // istem / şema değişince önbellek anahtarı değişir (vpux44: yapı satırı + anahtarda yapı)
 export const ARASTIR_MAX_USES = 3;
 export const ARASTIR_MAX_TOKENS = 6000;
 export const ARASTIR_EFFORT = "low";
@@ -133,6 +133,7 @@ export const ARASTIR_YAPI_OLGU = Object.freeze({
   mit_gercek: "yaygın inancı ölçülmüş veriyle çürüten ya da doğrulayan olgular",
   pov: "bu rolün gününü ve deneyimini somutlaştıran olgular (çalışma saatleri, sık yaşanan durumların ölçüsü)",
   perde_arkasi: "işin aşamalarını ve süresini taşıyan olgular (hazırlık süresi, aşama sayısı, içeriden bilinen ölçüler)",
+  beklenti_gercek: "beklenti ile gerçek arasındaki farkı ölçen olgular (insanların ne beklediği, gerçekte ne olduğu, farkın neye mal olduğu)",
 });
 const kacis = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const KONTROL = /[\u0000-\u0008\u000b-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;

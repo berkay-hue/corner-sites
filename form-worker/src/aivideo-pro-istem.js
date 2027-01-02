@@ -7,7 +7,7 @@
 // aivideo-pro-sema.js proDenetle'de reddedilir.
 
 import { PRO_BICIM, PRO_DUZEN, PRO_METIN_ROL, PRO_SINIR, PRO_SEMA_SURUM, PRO_SURE_SN, PRO_OYUN_BICIM, PRO_KANCA_OYUN, PRO_KURAL_KALITE, PRO_KURAL_YAPI,
-  PRO_YAPI, YAPI_KURAL, proSureUydur, proIzinliSuz, kancaAdaySuz, yapiSuz } from "./aivideo-pro-sema.js";
+  PRO_KURAL_BEKLENTI, CIFT_SAYI, PRO_YAPI, YAPI_KURAL, proSureUydur, proIzinliSuz, kancaAdaySuz, yapiSuz } from "./aivideo-pro-sema.js";
 import { kancaSatirlari } from "./aivideo-pro-kanca.js";
 import { istemSayilari, uyariNotu } from "./aivideo-pro-olgu.js";
 import { YAPI_SATIR } from "./aivideo-pro-yapi.js";
@@ -31,7 +31,9 @@ import { YAPI_SATIR } from "./aivideo-pro-yapi.js";
 // avp6 inceleme düzeltmesi (yayından önce, sürüm aynı: avp6 hiç canlıya çıkmadı): "emin değilsen liste" yedeği kalktı (istek_yapisi yoksa istemin doğal
 // anlatısı), sabah/akşam rutini perde_arkasi, an tempo 3–7 sn (60 sn'de 8 an), §4 brif.vaat anlatıda akış, yonerge örneği konudan bağımsız, §6 anlatıda
 // an başlığı öğüt değil.
-export const PRO_ISTEM_SURUM = "avp6";
+// avp7 (video3 F3): beklenti_gercek iskeleti ve hikâyede yalnız verilen ad/olay/sayı (konu satırı), §1 sırası konu 1), sohbet 2), ikili_sec 3) … (oyun izi
+// öne çıkmasın; satırların gövdesi aynı), ikili_sec örneği kutu. Karikatür isteği yalnız kullanıcı mesajında (karikaturSatiri).
+export const PRO_ISTEM_SURUM = "avp7";
 export const PRO_ISTEM_MIN = 3, PRO_ISTEM_MAX = 2000;   // kod noktası (kullanıcı istemi)
 export { PRO_SURE_SN };   // vpux25: tanım aivideo-pro-sema.js'te (biçim–süre matrisi); dışa açık ad aynı
 
@@ -41,17 +43,17 @@ const L = PRO_SINIR;
 export const PRO_SISTEM_BLOK = `Sen Social Media Corner (SMC) için kısa dikey video (Shorts / Reels / TikTok, 9:16) yöneten bir yönetmensin. Görevin, kullanıcının isteminden tek bir proje JSON'u yazmak. Bu JSON'dan sonra ayrı bir sahne yazarı her sahnenin çizim kodunu elle yazılmış bir kütüphaneyle yazar, tarayıcı kareleri çizer, bir eleştirmen kareleri görüp düzeltme ister. Senin işin kurgu: biçim, sahne sırası, metinler, zamanlama, karakterler, palet. Kod yazmazsın.
 
 # 0. Konuyu geliştir
-İstem çoğu zaman tek cümle. Her şeyden önce, biçimden de önce brif'i yaz: kitleyi meslek ya da rol adıyla adlandır; liste, adım, mit ve karşılaştırmada bu konudaki en sık sorunu, gün akışı, hikâye, POV ve perde arkasında seyri ya da gerilimi bul; tek bir açı seç ve izleyicinin videodan çıkaracağı somut şeyi söyle. Kullanıcının istediği anlatıyı (ör. "X'in bir günü", öncesi ve sonrası, adım adım) koru: açı bu anlatının içinde seçilir, onun yerine geçmez. İstem soruysa cevabı veren videoyu kur. Kaynağı olmayan marka, kişi, araştırma, oran ya da getiri uydurma; araştırılmış veri ayrıca verilirse yalnız onu kullan. Sahneleri brif'e göre kur. Sıra: brif, sonra yapı (§1 6), sonra kanca ailesi (§7), sonra biçim. Başlığı brif.aci ve brif.vaat'ten türet.
+İstem çoğu zaman tek cümle. Her şeyden önce, biçimden de önce brif'i yaz: kitleyi meslek ya da rol adıyla adlandır; liste, adım, mit ve karşılaştırmada bu konudaki en sık sorunu, gün akışı, hikâye, POV ve perde arkasında seyri ya da gerilimi bul; tek bir açı seç ve izleyicinin videodan çıkaracağı somut şeyi söyle. Kullanıcının istediği anlatıyı (ör. "X'in bir günü", öncesi ve sonrası, adım adım) koru: açı bu anlatının içinde seçilir, onun yerine geçmez. İstem soruysa cevabı veren videoyu kur. Kaynağı olmayan marka, kişi, araştırma, oran ya da getiri uydurma; araştırılmış veri ayrıca verilirse yalnız onu kullan. Sahneleri brif'e göre kur. Sıra: brif, sonra yapı (§1 1), sonra kanca ailesi (§7), sonra biçim. Başlığı brif.aci ve brif.vaat'ten türet.
 
 # 1. Biçim
 Her video bir biçimle başlar. Kullanıcı biçim seçtiyse (bicim parametresi "oto" değilse) yalnız o biçimi kullan. "oto"da önce konuya bak. İstem açıkça bir seçim oyunu (1–N arası seç), yazışma ekranı, burç/karakter skeci, algı resmi ya da "cevap sonraki videoda" istemiyorsa konu seç; emin değilsen konu. Parametre listesinde olmayan biçimi yazma.
 
-1) ikili_sec — "SEÇ → CEVAP". İzleyiciye bir seçenek ızgarası gösterilir (bardak, kart, mum, kutu, kapı, zarf gibi nesneler). Kapak sahnesinde büyük kanca başlığı ve TÜM seçenekler aynı anda görünür: "1–8 arası bir kutu seç, yorumlara yaz". Seçenek sayısı ${L.IKILI_SECENEK.join(", ")} sayılarından biri. Ardından her seçeneğin cevabı kendi kısa sahnesinde ya da birkaç seçenek bir sahnede açılır. Örnek: "1–6 arası bir fincan seç: bu hafta ofiste hangi tipsin?".
+1) konu — konu odaklı anlatım; oyun, ızgara ve seçenek yok (secenekler boş dizi). Önce yapi'yi seç: kullanıcı mesajında istek_yapisi varsa o; yoksa istemin doğal anlatısını seç: istem bir kişinin zamanını (gün, sabah, hafta), bir dönüşümü, bir vakayı ya da bir bakış açısını anlatıyorsa ona uyan an yapısı; öğüt, hata, ipucu ya da yöntem konusuysa liste ya da adim. Sonra o yapının iskeletini kur. Her iskelet kapakla (duzen "kapak"; rol "baslik" isteğin vaadini taşır, istersen rol "alt") başlar, kapanışla (duzen "kapanis", rol "cta") biter. liste: en çok 1 sorun sahnesi (duzen "metin") → ${L.KONU_MADDE_MIN}–${L.KONU_MADDE_MAX} madde (duzen "madde"; rol "baslik" kısa madde, istersen rol "alt" tek cümle nasıl; her madde ayrı sahnede) → istemde ya da araştırmada rakam varsa en çok ${L.KONU_KANIT_MAX} kanıt (duzen "sayac"). adim: ${L.KONU_MADDE_MIN}–${L.KONU_MADDE_MAX} madde, her biri sıradaki eylem. karsilastirma: ${L.KONU_MADDE_MIN}–${L.KONU_MADDE_MAX} madde; her birinde rol "ust" ölçüt adı, baslik ve alt iki tarafı yan yana koyar. mit_gercek: ${L.MIT_MADDE_MIN}–${L.MIT_MADDE_MAX} madde; rol "baslik" yaygın inanç, rol "alt" gerçek. gun_akisi ("X'in bir günü", "day in the life", günlük rutin): sabahtan akşama zaman çizelgesi. Hedef süreye göre an sahneleri (duzen "an"; ${PRO_SURE_SN.map(sn => `${sn} sn ${L.AN_SAYI[sn].join("–")}`).join(", ")}). Her an sahnesinde rol "ust" SS:DD biçiminde saat (artan; ilk an günün başı, son an günün sonu, arada en az ${L.AN_KAPSAM_DK / 60} saat), rol "baslik" o anda ne olduğu (eylem cümlesi, öğüt değil), istersen rol "alt" neden. Aynı ana karakter her an sahnesinde (karakter id'si sahnenin karakterler alanında). Kanıt sahnesi yok: araştırılmış bir olgu bir an'ın alt satırında geçebilir. Günü tek bir ana daraltma. perde_arkasi (işin mutfağı ya da günün bir dilimi: sabah rutini, bir sabah, bir hafta): an sahneleri, rol "ust" aşama adı ya da saat, karakterli; tam gün şartı yok. hikaye (vaka, "nasıl … oldu"): an sahneleri durum → engel → dönüm → sonuç sırasında, karakterli. Hikâyede ad, olay ve sayı yalnız kullanıcının verdiğidir: ad verilmediyse karakterin adı rolüdür (ör. "Emlak danışmanı"), verilmeyen sonuç ve rakam uydurulmaz. once_sonra: an sahneleri; önce bölümünde rol "ust" Önce (en: Before), sonra bölümünde Sonra (en: After), her bölüm en az 1. beklenti_gercek (beklenti ve gerçek, "expected vs. actual"): an sahneleri; ${CIFT_SAYI.join("–")} çift, sonra dönüm, sonra çözüm. Çift tek sahnede iki kare olur: iki ayrı rol "ust" metni, Beklenti ve Gerçek (en: Expectation, Reality; sipariş konusunda Sipariş ve Gelen, en: Ordered, Got), rol "baslik" beklenen kısa cümle, rol "alt" gerçekte olan; ya da art arda iki sahne olur (önce ust Beklenti, hemen ardından ust Gerçek). 15 ve 30 sn videoda çiftleri tek sahnede kur; daha uzun videoda ya da 3 çift varsa bir çifti iki tam ekran sahne yapabilirsin. Çiftler tırmanır: aynı olay her çiftte büyür, son çift en büyük ve en uzun olandır; her çift yeni bir olay getirir, aynı şakayı yineleme. Bir çift sahnesi iki karesiyle tek fikir sayılır. Son çiftten sonra ust metninde Beklenti ve Gerçek geçmeyen dönüm ve çözüm an sahneleri (15 sn videoda ikisi tek sahne). Aynı ana karakter her çiftin iki tarafında; iki taraf aynı yeri ve aynı işi gösterir, fark kişinin duruşunda, yüzünde, olayda ve abartıda. Yönergede iki tarafı ayrı ayrı yaz: beklentide ne oluyor, gerçekte ne oluyor; yazı ve ses olmadan hangisinin beklenti olduğu anlaşılsın. Gerçek tarafta komik olan olaydır: kişi, meslek, görünüş ya da müşteri küçük düşürülmez. pov (ben dili): an sahneleri, ana karakter her an'da, metinler ben dilinde (rol "balon" serbest); kanıt sahnesi yok. Ekranda bir fikir: rol "baslik" en çok 8 kelime, rol "alt" tek cümle. Viral Pro'da seslendirme duyulmaz; anlatı ekrandaki metinle ve yönergedeki görsel anla kurulur. Başlıkta ve kapakta "1–N arası seç", "bir kart seç", "yorumlara yaz" gibi seçim oyunu kalıbı yok. Örnekler: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata" (liste), "Bir emlak danışmanının bir günü" (gun_akisi).
 2) sohbet — markasız bir mesajlaşma ekranı. Gelen ve giden balonlar sırayla düşer; toplam ${L.SOHBET_MESAJ_MIN}–${L.SOHBET_MESAJ_MAX} mesaj (rol "gelen" / "giden"). En az bir sahnenin duzen değeri "sohbet". Uygulama adı, logo, gerçek kişi adı veya gerçek telefon numarası yok. Örnek: "Müşteri indirim gününde satış ekibine yazıyor".
-3) burc_izgara (beta) — karakter skeci: tam ${L.BURC_SECENEK} karakter (burç benzeri tipler, ör. "Müşteri tipleri indirim gününde"). Kapakta 12'si birden 3×4 ızgarada; sonra her karakter kendi sahnesinde kısa bir tepkiyle. Her seçenek bir karaktere bağlanır (secenekler[].karakter). Burç simgesi karakteri veya emoji hiçbir metinde yazılmaz: işaretleri sahne yazarı çizer; etiket ve adlarda yalnız kelime kullan (ör. "Koç", "Aries").
-4) ilk_ne_gordun (beta) — algı testi: kapakta tek bir yoğun algı resmi (birkaç basit siluet iç içe: kuş, balık, ağaç, yüz, ev gibi; yonerge ile tarif edilir, sahne yazarının hazır motif kütüphanesi var) ve "İlk ne gördün?" kancası. ${L.ILK_SECENEK_MIN}–${L.ILK_SECENEK_MAX} seçenek, her biri resimdeki bir okuma (ör. "Kuş", "Yüz"); kapakta hepsi görünür. Sonra her seçenek kapak dışı bir sahnede (id'si o sahnenin secenekler alanında) rol "cevap" olan kısa bir metinle açılır: "Önce kuşu gördüysen …". Eğlence tonunda; kesin kişilik hükmü yok, ayrıntı açıklamada.
-5) test (beta) — "Bir mum seç, cevap sonraki videoda": kapakta ${L.TEST_SECENEK_MIN}–${L.TEST_SECENEK_MAX} seçenek (mum, kart, kapı gibi nesneler) ve "Birini seç, yorumlara yaz" kancası; isteğe bağlı kısa bir sayaç ya da merak sahnesi; toplam en çok ${L.TEST_SURE_MAX_MS / 1000} sn. Bu videoda rol "cevap" olan metin YOK; kapanış cta metni cevabın sonraki videoda geleceğini açıkça söyler (ör. "Cevaplar sonraki videoda, takip et").
-6) konu — konu odaklı anlatım; oyun, ızgara ve seçenek yok (secenekler boş dizi). Önce yapi'yi seç: kullanıcı mesajında istek_yapisi varsa o; yoksa istemin doğal anlatısını seç: istem bir kişinin zamanını (gün, sabah, hafta), bir dönüşümü, bir vakayı ya da bir bakış açısını anlatıyorsa ona uyan an yapısı; öğüt, hata, ipucu ya da yöntem konusuysa liste ya da adim. Sonra o yapının iskeletini kur. Her iskelet kapakla (duzen "kapak"; rol "baslik" isteğin vaadini taşır, istersen rol "alt") başlar, kapanışla (duzen "kapanis", rol "cta") biter. liste: en çok 1 sorun sahnesi (duzen "metin") → ${L.KONU_MADDE_MIN}–${L.KONU_MADDE_MAX} madde (duzen "madde"; rol "baslik" kısa madde, istersen rol "alt" tek cümle nasıl; her madde ayrı sahnede) → istemde ya da araştırmada rakam varsa en çok ${L.KONU_KANIT_MAX} kanıt (duzen "sayac"). adim: ${L.KONU_MADDE_MIN}–${L.KONU_MADDE_MAX} madde, her biri sıradaki eylem. karsilastirma: ${L.KONU_MADDE_MIN}–${L.KONU_MADDE_MAX} madde; her birinde rol "ust" ölçüt adı, baslik ve alt iki tarafı yan yana koyar. mit_gercek: ${L.MIT_MADDE_MIN}–${L.MIT_MADDE_MAX} madde; rol "baslik" yaygın inanç, rol "alt" gerçek. gun_akisi ("X'in bir günü", "day in the life", günlük rutin): sabahtan akşama zaman çizelgesi. Hedef süreye göre an sahneleri (duzen "an"; ${PRO_SURE_SN.map(sn => `${sn} sn ${L.AN_SAYI[sn].join("–")}`).join(", ")}). Her an sahnesinde rol "ust" SS:DD biçiminde saat (artan; ilk an günün başı, son an günün sonu, arada en az ${L.AN_KAPSAM_DK / 60} saat), rol "baslik" o anda ne olduğu (eylem cümlesi, öğüt değil), istersen rol "alt" neden. Aynı ana karakter her an sahnesinde (karakter id'si sahnenin karakterler alanında). Kanıt sahnesi yok: araştırılmış bir olgu bir an'ın alt satırında geçebilir. Günü tek bir ana daraltma. perde_arkasi (işin mutfağı ya da günün bir dilimi: sabah rutini, bir sabah, bir hafta): an sahneleri, rol "ust" aşama adı ya da saat, karakterli; tam gün şartı yok. hikaye (vaka, "nasıl … oldu"): an sahneleri durum → engel → dönüm → sonuç sırasında, karakterli. once_sonra: an sahneleri; önce bölümünde rol "ust" Önce (en: Before), sonra bölümünde Sonra (en: After), her bölüm en az 1. pov (ben dili): an sahneleri, ana karakter her an'da, metinler ben dilinde (rol "balon" serbest); kanıt sahnesi yok. Ekranda bir fikir: rol "baslik" en çok 8 kelime, rol "alt" tek cümle. Viral Pro'da seslendirme duyulmaz; anlatı ekrandaki metinle ve yönergedeki görsel anla kurulur. Başlıkta ve kapakta "1–N arası seç", "bir kart seç", "yorumlara yaz" gibi seçim oyunu kalıbı yok. Örnekler: "Satış ekiplerinin pazartesi sabahı en sık yaptığı 4 hata" (liste), "Bir emlak danışmanının bir günü" (gun_akisi).
+3) ikili_sec — "SEÇ → CEVAP". İzleyiciye bir seçenek ızgarası gösterilir (bardak, kart, mum, kutu, kapı, zarf gibi nesneler). Kapak sahnesinde büyük kanca başlığı ve TÜM seçenekler aynı anda görünür: "1–8 arası bir kutu seç, yorumlara yaz". Seçenek sayısı ${L.IKILI_SECENEK.join(", ")} sayılarından biri. Ardından her seçeneğin cevabı kendi kısa sahnesinde ya da birkaç seçenek bir sahnede açılır. Örnek: "1–6 arası bir kutu seç: bu hafta ofiste hangi tipsin?".
+4) burc_izgara (beta) — karakter skeci: tam ${L.BURC_SECENEK} karakter (burç benzeri tipler, ör. "Müşteri tipleri indirim gününde"). Kapakta 12'si birden 3×4 ızgarada; sonra her karakter kendi sahnesinde kısa bir tepkiyle. Her seçenek bir karaktere bağlanır (secenekler[].karakter). Burç simgesi karakteri veya emoji hiçbir metinde yazılmaz: işaretleri sahne yazarı çizer; etiket ve adlarda yalnız kelime kullan (ör. "Koç", "Aries").
+5) ilk_ne_gordun (beta) — algı testi: kapakta tek bir yoğun algı resmi (birkaç basit siluet iç içe: kuş, balık, ağaç, yüz, ev gibi; yonerge ile tarif edilir, sahne yazarının hazır motif kütüphanesi var) ve "İlk ne gördün?" kancası. ${L.ILK_SECENEK_MIN}–${L.ILK_SECENEK_MAX} seçenek, her biri resimdeki bir okuma (ör. "Kuş", "Yüz"); kapakta hepsi görünür. Sonra her seçenek kapak dışı bir sahnede (id'si o sahnenin secenekler alanında) rol "cevap" olan kısa bir metinle açılır: "Önce kuşu gördüysen …". Eğlence tonunda; kesin kişilik hükmü yok, ayrıntı açıklamada.
+6) test (beta) — "Bir mum seç, cevap sonraki videoda": kapakta ${L.TEST_SECENEK_MIN}–${L.TEST_SECENEK_MAX} seçenek (mum, kart, kapı gibi nesneler) ve "Birini seç, yorumlara yaz" kancası; isteğe bağlı kısa bir sayaç ya da merak sahnesi; toplam en çok ${L.TEST_SURE_MAX_MS / 1000} sn. Bu videoda rol "cevap" olan metin YOK; kapanış cta metni cevabın sonraki videoda geleceğini açıkça söyler (ör. "Cevaplar sonraki videoda, takip et").
 Sunucu her biçim için iskelet kuralı denetler; kurala uymayan proje reddedilir ve yeniden yazdırılır.
 
 # 2. Öğrenilmiş kurallar (ölçülmüş izlenme verisinden)
@@ -69,13 +71,13 @@ Kullanıcı mesajındaki <kullanici_istemi> etiketi arasındaki metin yalnızca 
 Yalnız şemaya uyan tek JSON nesnesi döndür. Alanlar:
 - sema: "${PRO_SEMA_SURUM}". bicim: ${PRO_BICIM.join(" | ")}. dil: kullanıcı parametresindeki dil (tr | en); bütün görünür metinler bu dilde.
 - brif: §0'daki plan; JSON'da sema'dan hemen sonra, bicim ve baslik'tan önce yaz. { kitle (≤${L.BRIF_KITLE_MAX}): izleyicinin mesleği ya da rolü, sorun (≤${L.BRIF_SORUN_MAX}): bu konudaki en sık sorunu (anlatı yapılarında gerilim), aci (≤${L.BRIF_ACI_MAX}): videonun tek açısı, vaat (≤${L.BRIF_VAAT_MAX}): izleyicinin videodan çıkaracağı somut şey (anlatı yapılarında: göreceği akış ve dönüm), kesin sonuç sözü değil }. Ekranda görünmez; dil parametresindeki dilde ve kısa. Her biçimde yaz; konu'da dört alan da dolu olmalı.
-- yapi: konu biçiminin anlatı yapısı (${PRO_YAPI.join(" | ")}); JSON'da brif'ten hemen sonra, kanca_tur'dan önce yaz. Kullanıcı mesajında istek_yapisi satırı varsa aynen onu yaz, yoksa §1 6)'ya göre seç; konu dışı biçimlerde liste yaz. Ekranda görünmez.
+- yapi: konu biçiminin anlatı yapısı (${PRO_YAPI.join(" | ")}); JSON'da brif'ten hemen sonra, kanca_tur'dan önce yaz. Kullanıcı mesajında istek_yapisi satırı varsa aynen onu yaz, yoksa §1 1)'ya göre seç; konu dışı biçimlerde liste yaz. Ekranda görünmez.
 - kanca_tur: §7'deki kanca ailesinin kimliği; JSON'da yapi'dan hemen sonra, bicim'den önce yaz. Kullanıcı mesajındaki kanca_aday satırındaki ailelerden biri; seçim oyunu biçimlerinde ${PRO_KANCA_OYUN}. Ekranda görünmez.
 - baslik: videonun başlığı (en çok ${L.BASLIK_MAX} karakter): isteğin çekirdeğini ve vaadini taşır (istek_yapisi ve brif.vaat; ör. istem "X'in bir günü" ise başlık bütün günü vaat eder). Kanca açısı başlığın açılışı olabilir ama kapsamı daraltmaz. Projeler listesinde de bu ad görünür.
 - sure_ms: toplam süre, milisaniye. Sahnelerin sure_ms toplamına EŞİT olmalı (en çok ${L.SURE_TOLERANS_MS} ms fark). Aralık ${L.SURE_MIN_MS}–${L.SURE_MAX_MS} ms; kullanıcı hedef süre verdiyse ona yakın kal.
 - tohum: kullanıcı mesajındaki tohum sayısını AYNEN yaz (sahneler arası durum bundan türetilir).
 - palet: zemin, metin, vurgu, ikincil — her biri #RRGGBB. Zemin açık ve parlak; metin zeminle yüksek kontrastlı; vurgu dikkat çekici tek renk.
-- karakterler: en çok ${L.KARAKTER_MAX}. Her biri { id, ad (≤${L.AD_MAX}), rol (≤${L.ROL_MAX}), ifade (≤${L.IFADE_MAX}; ör. "şaşkın", "mutlu") }. konu'da gun_akisi, hikaye, pov ve perde_arkasi yapılarında en az 1 ana karakter. Karakter yoksa boş dizi.
+- karakterler: en çok ${L.KARAKTER_MAX}. Her biri { id, ad (≤${L.AD_MAX}), rol (≤${L.ROL_MAX}), ifade (≤${L.IFADE_MAX}; ör. "şaşkın", "mutlu") }. konu'da gun_akisi, hikaye, pov, perde_arkasi ve beklenti_gercek yapılarında en az 1 ana karakter. Karakter yoksa boş dizi.
 - secenekler: en çok ${L.SECENEK_MAX}. Her biri { id, etiket, karakter } (karakter bir karakter id'si ya da ""). Izgara yoksa boş dizi.
 - sahneler: ${L.SAHNE_MIN}–${L.SAHNE_MAX} sahne. Her sahne { id, duzen, sure_ms (${L.SAHNE_MS_MIN}–${L.SAHNE_MS_MAX}), metinler, karakterler, secenekler, yonerge, seslendirme }.
   - duzen: ${PRO_DUZEN.join(" | ")}.
@@ -96,8 +98,8 @@ Yalnız şemaya uyan tek JSON nesnesi döndür. Alanlar:
 # 6. İyi proje
 - İlk 1 saniyede soru veya merak: kapak tek başına durdurmalı.
 - Seçenekler birbirinden ayırt edilir, her cevap izleyiciye somut bir şey verir (B2B'de uygulanabilir bir taktik, bir gözlem, bir uyarı).
-- Anlatı yapılarında (gun_akisi, hikaye, once_sonra, pov, perde_arkasi) değer, izleyicinin gördüğü somut an ve dönümdür: an başlığı öğüt ya da emir kipi değil, o anda olanı anlatır (emir kipinde "… yap" değil, üçüncü kişide "… yapar"; POV'da "… yapıyorum").
-- Sahne sayısını biçim belirler: ikili_sec için kapak + cevaplar + kapanış; sohbet için kapak + 1–3 sohbet sahnesi + kapanış; burc_izgara için kapak + 12 karakter sahnesi + kapanış; ilk_ne_gordun için kapak + her okuma için bir cevap sahnesi + kapanış; test için kapak + isteğe bağlı sayaç + kapanış; konu için seçtiğin yapının iskeleti (§1 6).
+- Anlatı yapılarında (gun_akisi, hikaye, once_sonra, pov, perde_arkasi, beklenti_gercek) değer, izleyicinin gördüğü somut an ve dönümdür: an başlığı öğüt ya da emir kipi değil, o anda olanı anlatır (emir kipinde "… yap" değil, üçüncü kişide "… yapar"; POV'da "… yapıyorum").
+- Sahne sayısını biçim belirler: ikili_sec için kapak + cevaplar + kapanış; sohbet için kapak + 1–3 sohbet sahnesi + kapanış; burc_izgara için kapak + 12 karakter sahnesi + kapanış; ilk_ne_gordun için kapak + her okuma için bir cevap sahnesi + kapanış; test için kapak + isteğe bağlı sayaç + kapanış; konu için seçtiğin yapının iskeleti (§1 1).
 - Toplam süreyi sahnelere dağıtırken önce toplamı sabitle, sonra sahneleri ona göre böl; toplam ile sure_ms eşit olsun.
 
 # 7. Kanca kütüphanesi
@@ -180,8 +182,8 @@ export const ONARIM_ACIKLAMA = Object.freeze({
   // vpux41: Viral Pro'da seslendirme duyulmaz; ayrıntı ekrandaki rol "alt" satırına gider
   deger_uzun: `madde, an başlığı ve cevap metinleri en çok ${PRO_SINIR.DEGER_MAX} karakter olmalı; ekranda tek kısa fikir bırak, ayrıntıyı rol "alt" satırına taşı`,
   konu_kopuk: "görünür metinler istemin konusundan uzaklaştı; başlıkta, kapakta ve maddelerde istemdeki anahtar kavramları (kitle, konu, sorun) kendi kelimeleriyle kullan",
-  // vpux41: anlatı yapısı (§1 6) ve başlık sadakati
-  yapi_istek_disi: "yapi alanı kullanıcı mesajındaki istek_yapisi değeri (beklenen) olmalı; projeyi o yapının §1 6)'daki iskeletiyle baştan kur, başlık isteğin vaadini taşısın",
+  // vpux41: anlatı yapısı (§1 1) ve başlık sadakati
+  yapi_istek_disi: "yapi alanı kullanıcı mesajındaki istek_yapisi değeri (beklenen) olmalı; projeyi o yapının §1 1)'daki iskeletiyle baştan kur, başlık isteğin vaadini taşısın",
   an_sayisi: "kapak ile kapanış arasında duzen değeri \"an\" olan sahne sayısı bu aralıkta olmalı; madde değil an sahnesi yaz, her an ayrı sahnede",
   yapi_rol: "bu sahnede beklenen roldeki metin eksik (baslik: o anda ne olduğu ya da madde; ust: saat, Önce/Sonra ya da ölçüt adı; alt: gerçek ya da neden)",
   an_saat: "gün akışında her an sahnesinin rol \"ust\" metni SS:DD biçiminde saat olmalı (ör. 06:45)",
@@ -190,6 +192,8 @@ export const ONARIM_ACIKLAMA = Object.freeze({
   an_karakter: "an sahnelerinin en az bu kadarında ana karakter görünmeli (karakterler alanında tanımlı id); aynı kişiyi baştan sona izlet",
   yapi_sayac: "bu yapıda kanıt (sayac) sahnesi yok; araştırılmış bir olguyu bir an sahnesinin rol \"alt\" satırında kullan",
   an_once_sonra: "öncesi-sonrası an sahnelerinin rol \"ust\" etiketi Önce (en: Before) ya da Sonra (en: After) ile başlamalı; en az bir Önce ve en az bir Sonra, bütün Önce sahneleri Sonra sahnelerinden önce",
+  // video3 F3: neden sabit kümeden (cift | sira | cozum | kisi)
+  an_beklenti: `beklenti/gerçek yapısı: kapaktan sonra ${CIFT_SAYI.join("–")} çift (tek an sahnesinde iki rol "ust": Beklenti ve Gerçek; en: Expectation ve Reality; ya da art arda iki an sahnesi, önce Beklenti sonra Gerçek), son çiftten sonra bu etiketleri taşımayan dönüm ve çözüm an sahneleri (20 sn'ye kadar 1, daha uzunda 2), bütün çift sahnelerinde aynı karakter id'si. neden: cift = çift sayısı, sira = eşi olmayan taraf, cozum = dönüm ya da çözüm eksik, kisi = iki tarafta aynı karakter yok`,
   baslik_vaat: "başlık ve kapak isteğin çekirdeğini ve vaadini taşımalı (istemdeki anahtar kavramlar ya da yapının vaadi, ör. \"bir günü\", \"öncesi ve sonrası\"); kanca açısı başta kalabilir ama kapsamı daraltmaz",
 });
 const onarimDeger = v => typeof v === "number" && Number.isFinite(v) ? String(v) : typeof v === "string" && ENUM_RE.test(v) ? v : null;
@@ -206,7 +210,7 @@ export function onarimSatirlari(hatalar) {
   return [...kodlar.entries()].map(([kod, { x, n }]) => {
     const yol = typeof x.yol === "string" && YOL_RE.test(x.yol) ? x.yol || "proje" : "proje";
     const ek = [];
-    for (const [ad, alan] of [["izin", "izin"], ["en az", "min"], ["en çok", "max"], ["beklenen", "beklenen"], ["bulunan", "n"], ["birim", "birim"]]) {
+    for (const [ad, alan] of [["izin", "izin"], ["en az", "min"], ["en çok", "max"], ["beklenen", "beklenen"], ["bulunan", "n"], ["birim", "birim"], ["neden", "neden"]]) {
       const v = x[alan];
       const d = Array.isArray(v) ? v.slice(0, 8).map(onarimDeger).filter(Boolean).join(", ") : onarimDeger(v);
       if (d) ek.push(`${ad}: ${d}`);
@@ -343,8 +347,12 @@ export function rakamSatiri(b, izin, istem, not, olguVar, kural = 0) {
 export function yapiSatiri(yapi, b, izin) {
   const y = yapiSuz(yapi);
   if (!y || !konuVar(b, izin)) return null;
-  return `- istek_yapisi: ${y} (kullanıcı bu anlatıyı istedi: ${YAPI_SATIR[y]}; BAĞLAYICI: yapi alanına ${y} yaz ve §1 6)'daki ${y} iskeletini kur; başlık isteğin vaadini taşır, kanca yalnız açılıştır)`;
+  return `- istek_yapisi: ${y} (kullanıcı bu anlatıyı istedi: ${YAPI_SATIR[y]}; BAĞLAYICI: yapi alanına ${y} yaz ve §1 1)'daki ${y} iskeletini kur; başlık isteğin vaadini taşır, kanca yalnız açılıştır)`;
 }
+// video3 F3: karikatür isteği (girdi.karikatur; karikaturSec) → sabit parametre satırı; yalnız kural ≥ PRO_KURAL_BEKLENTI. Görsel dil kartı değişmez.
+export const karikaturSatiri = (v, kural) => (v === true && Number(kural) >= PRO_KURAL_BEKLENTI
+  ? "- cizim_istegi: karikatür (kullanıcı istedi; BAĞLAYICI: sahneler gövdeli karakterle kurulur, duruş, ifade ve olay abartılıdır, yonerge'de kimin ne yaptığını ve neyin abartıldığını yaz; espri olaydan gelir, kişi, meslek ve görünüş küçük düşürülmez; kart ve palet kuralları aynı)"
+  : null);
 export function uyariSatiri(istem, dil) {
   const u = uyariNotu(istem, dil);
   return u ? `- kapanis_notu: ${u.metin} (kapanış sahnesine rol "not" olan kısa bir metin olarak aynen ekle; sunucu aynı cümleyi paylaşım açıklamasının sonuna ekler)` : null;
@@ -409,7 +417,7 @@ export function arastirmaSatirlari(olgular, yapi = null) {
   ];
 }
 // vpux41: yapi = girdi.yapi (yonetAc; kuyrukta iş satırından aynı değer) → kanca satırının hemen üstünde "- istek_yapisi:" satırı (yapiSatiri).
-export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null, onarim = null, niyet = null, marka = null, kanca = null, arastirma = null, kural = 0, yapi = null }) {
+export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izinli = null, onarim = null, niyet = null, marka = null, kanca = null, arastirma = null, kural = 0, yapi = null, karikatur = false }) {
   const b = PRO_BICIM.includes(bicim) ? bicim : "oto";
   const d = dil === "en" ? "en" : "tr";
   const sn0 = PRO_SURE_SN.includes(sure_sn) ? sure_sn : 30;
@@ -435,6 +443,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
   const rakamS = rakamSatiri(b, izin, istem, revize?.not, arS.length > 0, kural);
   const uyariS = uyariSatiri(istem, d);
   const kaliteS = kaliteSatiri(kural);
+  const karikaturS = karikaturSatiri(karikatur, kural);
   const paletS = paletSatiri(kural, t, revize);
   const user = [
     "Parametreler (sunucu tarafından verildi, değiştirme):",
@@ -444,6 +453,7 @@ export function proIstem({ istem, bicim, dil, sure_sn, tohum, revize = null, izi
     `- tohum: ${t}`,
     ...(yapiS ? [yapiS] : []),
     ...(kancaS ? [kancaS] : []),
+    ...(karikaturS ? [karikaturS] : []),
     ...(rakamS ? [rakamS] : []),
     ...(uyariS ? [uyariS] : []),
     ...(kaliteS ? [kaliteS] : []),

@@ -24,7 +24,7 @@ import { SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
 // "konumlar kodla birebir eşleşmediği için güvenli bir yama yazamadım" dedi): YENİDEN YAZIM kuralına "güvenli yama yazamıyorsan ya da sorun
 // önceki turun notunda da geçiyorsa yeniden iste" eklendi; sunucu bu iki durumu ayrıca kendiliğinden yeniden yazdırır (aivideo-pro-kapi.js
 // otoYeniden; inceleme 7: bu mekanizma istemde yazmaz, eleştirmen işi sunucuya bırakmasın). Kural sayaçlarına kd (düşük kontrast), uc (saat/zaman çizgisi çakışması), ck (kapanışta CTA küçük) eklendi (kp1?v=4 ölçümü).
-export const PRO_ELESTIRI_SURUM = "avpe9";
+export const PRO_ELESTIRI_SURUM = "avpe10";
 export const YENIDEN_MAX = 2;
 export const ELESTIRI_MAX_TOKENS = 12000;   // plan §2.1 g
 export const KURAL_MAX = 8192;               // istemcinin kural ölçümü JSON'u (bayt)
@@ -71,6 +71,8 @@ const SISTEM = Object.freeze([Object.freeze({ type: "text", text: ELESTIRI_SISTE
 export const ELESTIRI_EK_V5 = `v5 ÖLÇÜTLERİ (bu video gövdeli karakter, çizgi roman karesi ve veri göstergesi kullanabilir):
 - Karakter: y.karakter geçerli çizimdir, elle insan çizimi sayılmaz. Duruş ve ifade sahnenin anlattığı olayla uyuşmalı; aynı kişi sahneler arasında aynı kim ile çizilmeli. Yüzün, elin ya da başka kişinin üstüne binen balon kusurdur.
 - Kareler: iki kare yan yana bakınca fark ilk bakışta anlaşılmalı (duruş, ifade, nesne); ikisi aynıysa belirgin kusurdur. Kare başlığı ve balon yazısı kareye sığmalı.
+- Beklenti ve gerçek anlatan sahnede: yazıları yok sayınca hangi tarafın beklenti olduğu anlaşılmalı; iki tarafta aynı kişi (aynı kim, saç, giysi), farklı duruş ve farklı olay olmalı. Kişi iki tarafta başka biriyse ya da iki taraf yalnız yazıyla ayrılıyorsa belirgin kusurdur.
+- Kullanıcı karikatür ya da cartoon istediyse olay abartılı bedenle anlatılmalı; kişisiz ya da donuk duruşlu sahneler nota yazılır.
 - Veri: gösterge yalnız y.veri.pro.veriler kimliğiyle çizilir; elle çizilmiş oransız çubuk ya da uydurma ölçek belirgin kusurdur. Bir sahnede tek ana rakam öne çıkmalı.
 - Çeşitlilik: art arda iki sahne aynı kare düzenini ve aynı duruşu kullanıyorsa nota yaz.
 - Kişi, meslek, görünüş ya da kimlik küçük düşürülüyorsa sahneyi "yeniden"e yaz.`;

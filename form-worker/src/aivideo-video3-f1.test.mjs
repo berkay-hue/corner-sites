@@ -18,7 +18,7 @@ const OYUN_SOZ = /fincan|\bmum\b|burç|zodyak|ilk ne gördün|kart seç|\bcups?\
 /* uydurma iddia: yüzde, katlı artış, "araştırmaya göre", büyük sayı */
 const IDDIA = /%|\byüzde\b|percent|\b\d+\s*(kat|x)\b|araştırma(ya|lara) göre|studies show|according to|\b\d{3,}\b/i;
 /* örnek kimliği → beklenen konu yapısı (Yazışma konu değil, kendi biçimi) */
-const YAPI = { once_sonra: "once_sonra", konu: "liste", mit_gercek: "mit_gercek", karsilastirma: "karsilastirma", perde_arkasi: "perde_arkasi" };
+const YAPI = { beklenti_gercek: "beklenti_gercek", once_sonra: "once_sonra", konu: "liste", mit_gercek: "mit_gercek", karsilastirma: "karsilastirma" };
 
 test("Viral Pro çipleri: her örnek istem TR ve EN'de istemcide ve sunucuda beklenen yapıya düşer, güçlü oyun işareti yok", () => {
   assert.deepEqual(A.ORNEK_SIRA.map((o) => o.id), [...Object.keys(YAPI), "sohbet"]);
@@ -82,14 +82,14 @@ test("ilk ekran: çiplerde, örnek istemlerde ve varsayılan örnekte oyun adı 
   assert.ok(A.ORNEK_SIRA.every((o) => !OYUN.includes(o.bicim)));
 });
 
-test("çip bütçesi: TR ≤56, EN ≤57 karakter toplam; bugün üretilemeyen tür (beklenti/gerçek, veri hikâyesi) çip olarak görünmez", () => {
+test("çip bütçesi: TR ≤56, EN ≤57 karakter toplam; bugün üretilemeyen tür (veri hikâyesi) çip olarak görünmez", () => {
   for (const [dil, ust] of [["tr", 56], ["en", 57]]) {
     const c = A.ORNEK_SIRA.map((o) => A.METIN[dil]["cip_" + o.id]);
     assert.ok(c.join("").length <= ust, dil + " " + c.join("").length);
     assert.equal(new Set(c).size, c.length);
-    assert.ok(!/beklenti|karikatür|rakamlarla|expectation|cartoon|by the numbers|in numbers/i.test(c.join(" ")), dil);
+    assert.ok(!/rakamlarla|by the numbers|in numbers/i.test(c.join(" ")), dil);
   }
-  for (const k of ["beklenti_gercek", "veri_hikayesi"]) assert.ok(!A.ORNEK_SIRA.some((o) => o.id === k) && !("cip_" + k in A.METIN.tr), k);
+  for (const k of ["veri_hikayesi"]) assert.ok(!A.ORNEK_SIRA.some((o) => o.id === k) && !("cip_" + k in A.METIN.tr), k);
 });
 
 test("biçim listesi: oyunlar sonda ama duruyor; Otomatik oyuna yalnız açık istekle gider (TR/EN)", () => {
@@ -137,10 +137,10 @@ test("önceki sürümün örnek metinleri tanınır: alanda kalan eski örnek ku
   }
 });
 
-test("sayfalar: yeni sürümler iki dilde yükleniyor; kapı arayüzü p81 ile çağırır", () => {
+test("sayfalar: yeni sürümler iki dilde yükleniyor; kapı arayüzü p82 ile çağırır", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = readFileSync(new URL(p, SITE), "utf8");
-    for (const s of ['/assets/aivideo.js?v=f105"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f33"', '/assets/aivideo-vp-kapi.js?v=p107"']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['/assets/aivideo.js?v=f105"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f33"', '/assets/aivideo-vp-kapi.js?v=p109"']) assert.ok(h.includes(s), p + " " + s);
   }
-  assert.ok(readFileSync(yol("aivideo-vp-kapi.js"), "utf8").includes("VA = 'p81'"));
+  assert.ok(readFileSync(yol("aivideo-vp-kapi.js"), "utf8").includes("VA = 'p82'"));
 });

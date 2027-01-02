@@ -573,9 +573,9 @@
       konu: ['Building the hook and the opening frame.', 'Placing each point on its own scene.', 'Placing the ending and the call to follow.'],
     },
   };
-  /* vpux42: konu biçiminde "an" düzenli anlatı yapıları (sunucu YAPI_KURAL düzeni an: gün akışı, perde arkası, hikâye, öncesi-sonrası, POV)
+  /* vpux42: konu biçiminde "an" düzenli anlatı yapıları (sunucu YAPI_KURAL düzeni an: gün akışı, perde arkası, hikâye, öncesi-sonrası, POV, beklenti/gerçek)
      sahne aşamasında maddeden değil anlardan söz eder (yapi verilmezse ya da madde yapısıysa bugünkü konu cümleleri) */
-  const AN_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra', 'pov']);
+  const AN_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra', 'pov', 'beklenti_gercek']);
   const MESAJ_AN = {
     tr: ['Kanca ve açılış karesi kuruluyor.', 'Anlar sırayla kendi sahnelerine yerleşiyor.', 'Kapanış ve takip çağrısı yerleşiyor.'],
     en: ['Building the hook and the opening frame.', 'Placing each moment on its own scene, in order.', 'Placing the ending and the call to follow.'],

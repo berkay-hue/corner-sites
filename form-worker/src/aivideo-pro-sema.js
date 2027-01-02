@@ -72,7 +72,7 @@ export const PRO_METIN_ROL = Object.freeze(["baslik", "alt", "balon", "secenek",
 // vpux41 (Berkay 26.12: "Day traderın bir günü" → kapak/sorun/4 ipucu kalıbı = "anlaşılmıyorum"): konu biçiminin anlatı yapısı. Kullanıcının
 // istediği biçim (aivideo-pro-yapi.js yapiIsaret) BAĞLAYICIDIR; yapı konu biçiminin içindeki alt kurgudur, otomatik seçilir (soru yok).
 // Sıra = şema enum sırası; liste ilk (bugünkü iskelet; istek yoksa yönetmen istemin doğal anlatısını seçer, avp6).
-export const PRO_YAPI = Object.freeze(["liste", "gun_akisi", "hikaye", "once_sonra", "adim", "karsilastirma", "mit_gercek", "pov", "perde_arkasi"]);
+export const PRO_YAPI = Object.freeze(["liste", "gun_akisi", "hikaye", "once_sonra", "adim", "karsilastirma", "mit_gercek", "pov", "perde_arkasi", "beklenti_gercek"]);
 // girdi.yapi / opt.yapi / proje.yapi → bilinen yapı ya da null (kancaAdaySuz deseni; istem ile denetimin ortak süzgeci)
 export const yapiSuz = v => (typeof v === "string" && PRO_YAPI.includes(v) ? v : null);
 export const PRO_PALET = Object.freeze(["zemin", "metin", "vurgu", "ikincil"]);
@@ -114,8 +114,9 @@ export const PRO_SINIR = Object.freeze({
 // olan işte opt.kalite verir. Alansız ya da küçük sürümlü kayıtlı projeler eski kurallarla denetlenir (/pro/is, ücretsiz tekrar, Projeler).
 // vpux41: sürüm 3 = yapı kuralları (YAPI_KURAL, yapi_istek_disi, baslik_vaat). Eşikler ayrıldı: kalite kuralları (vpux39) kural ≥ PRO_KURAL_KALITE
 // olan bütün işlerde, yapı kuralları yalnız kural ≥ PRO_KURAL_YAPI olan yeni işlerde koşar (kural 2 işleri vpux39 kurallarını kaybetmez).
-export const PRO_KURAL_SURUM = 3;
-export const PRO_KURAL_KALITE = 2, PRO_KURAL_YAPI = 3;
+// video3 F3: sürüm 4 = karikatür isteği ve beklenti/gerçek sahne satırları (PRO_KURAL_BEKLENTI); kural 2–3 işinin iletileri değişmez.
+export const PRO_KURAL_SURUM = 4;
+export const PRO_KURAL_KALITE = 2, PRO_KURAL_YAPI = 3, PRO_KURAL_BEKLENTI = 4;
 export const PRO_KALITE_KOD = Object.freeze(["kanca_giris", "kanca_yem", "baslik_uzun", "deger_uzun", "konu_kopuk"]);
 // vpux41: istek uyumu kodları — başlığı gizlemez (denetimOzeti). PRO_KALITE_KOD'a bilerek eklenmedi: istemci parite testi yeni kodun istemci
 // metni olmadan oraya girmesine izin vermiyor (istemci metinleri sonraki PR).
@@ -458,6 +459,7 @@ export const YAPI_VAAT = Object.freeze({
   gun_akisi: /\bgun(?:u|um|un|unu|unun)?\b|\bsabahtan\b|\baksama\b|\b24 saat|\bday\b(?! ?traders?\b)|\bdaily\b|\bmorning to\b/,
   once_sonra: /\bonce(?:si)?\b[^]{0,80}?\bsonra(?:si)?\b|\bsonra(?:si)?\b[^]{0,80}?\bonce(?:si)?\b|\bbefore\b[^]{0,80}?\bafter\b|\bafter\b[^]{0,80}?\bbefore\b/,
   pov: /\bpov\b|\bben\b|\bgoz(?:un|um|umuz)den\b|(?<!')\bi\b/,
+  beklenti_gercek: /\bbeklen(?:ti|en)|\bne (?:bekl|um)\w+[^]{0,60}?\bne\b|\bhayal\b[^]{0,60}?\b(?:gelen|gerce[kg])|\bexpect|\breality\b/,
   perde_arkasi: /\bperde\b|\brutin|\bmutfa|\bbehind\b|\broutines?\b|\bsabah|\bhafta/,
 });
 const RUTIN_VAAT = /\brutin|\broutines?\b/;
@@ -649,6 +651,8 @@ export const YAPI_KURAL = Object.freeze({
   hikaye: K({ duzen: "an", karakter: 0.5, sayac: PRO_SINIR.KONU_KANIT_MAX }),
   once_sonra: K({ duzen: "an", min: 2, rol: Object.freeze(["ust"]), sayac: PRO_SINIR.KONU_KANIT_MAX, etiket: true }),
   pov: K({ duzen: "an", karakter: 1, sayac: 0 }),
+  // video3 F3: 2–3 çift (tek sahnede iki "ust" ya da art arda iki sahne), ardından dönüm ve çözüm; iki tarafta aynı karakter (ciftDenetle)
+  beklenti_gercek: K({ duzen: "an", min: 3, karakter: 1, sayac: PRO_SINIR.KONU_KANIT_MAX, cift: true }),
 });
 // hedef süre (ms) → [en az, en çok] an sahnesi: round(sn)'ye en yakın PRO_SURE_SN (eşitlikte kısa olan)
 export function anSayisi(sure_ms) {
@@ -671,6 +675,49 @@ export const saatDk = v => {
 const ONCE_RE = /^(?:once|before)\b/, SONRA_RE = /^(?:sonra|after)\b/;
 // gece yarısı sarması yalnız geç saatten (≥ 18:00) erken saate (< 06:00): 12:00 → 09:30 sarma değil, sıra hatasıdır
 const SARMA_ONCE = 18 * 60, SARMA_SONRA = 6 * 60;
+// video3 F3: beklenti/gerçek çiftleri. Taraf rol "ust" etiketinden okunur (katlanmış; "/" iki etiketi ayırır). Açık söz (beklenti, hayal, gerçek,
+// gelen) önce; yoksa zayıf söz ("Sipariş", "Umduğun", "Bulduğun", "Ordered", "Got"). Çift: iki etiket tek sahnede ya da Beklenti sahnesinin hemen
+// ardından Gerçek sahnesi. En az iki çift kapandıktan sonra eşi olmayan etiket ("Gerçek çözüm", "Beklentiyi baştan yaz") çift değil, dönüm ya da
+// çözümdür. Son çiftten sonra an: kısa videoda (≤ 20 sn) en az 1 (dönüm ve çözüm birlikte), uzunda 2. Tek kod an_beklenti; neden sabit kümeden
+// (cift | sira | cozum | kisi). O(sahne × metin).
+export const CIFT_SAYI = Object.freeze([2, 3]);
+const BEKLENTI_RE = /\b(?:beklen|hayal|expect|imagin)/, GERCEK_RE = /\b(?:gerce[kg]|gelen\b|realit|actual)/;
+const BEKLENTI_ZAYIF_RE = /\b(?:bekledi|siparis|umdu|umul|order|dream|reklamda|fotografta)/, GERCEK_ZAYIF_RE = /\b(?:buldu|bulun|aldigi|got\b|gets?\b|received)/;
+export const ciftTaraf = sh => {
+  let b = false, g = false;
+  for (const m of sh.metinler) if (m.rol === "ust") for (const p of katla(m.metin).split(/[/|]/)) {
+    const gb = BEKLENTI_RE.test(p), gg = GERCEK_RE.test(p);
+    if (gb || gg) { b ||= gb; g ||= gg; } else { b ||= BEKLENTI_ZAYIF_RE.test(p); g ||= GERCEK_ZAYIF_RE.test(p); }
+  }
+  return b && g ? "iki" : b ? "beklenti" : g ? "gercek" : "";
+};
+// Çift sayımının tek yeri: denetim ve sahne yazarının iletisi aynı sonucu okur. Girdi kapak ile kapanış arasındaki sahneler;
+// an[i] = { taraf: iki | beklenti | gercek | "" (dönüm/çözüm ya da an dışı), no: kaçıncı çift }.
+export function ciftAkisi(sahneler) {
+  const an = [], tr = sahneler.map(sh => sh.duzen === "an" ? ciftTaraf(sh) : "");
+  let cift = 0, acik = false, sira = true, son = 0;
+  sahneler.forEach((sh, i) => {
+    let t = tr[i];
+    if (!acik && cift >= CIFT_SAYI[0] && (t === "gercek" || (t === "beklenti" && tr[i + 1] !== "gercek"))) t = "";
+    if (acik && t !== "gercek") sira = false;
+    if (t === "gercek" && !acik) sira = false;
+    if (!t && sh.duzen === "an") son++;
+    if (t === "iki" || (t === "gercek" && acik)) { cift++; son = 0; }
+    acik = t === "beklenti" || (acik && sh.duzen !== "an");
+    an.push({ taraf: t, no: t === "beklenti" ? cift + 1 : cift });
+  });
+  return { an, cift, son, sira: sira && !acik };
+}
+function ciftDenetle(h, obj, sahneler) {
+  const hata = neden => h.push({ yol: "sahneler", kod: "an_beklenti", neden });
+  const ic = sahneler.slice(1, -1), { an, cift, son, sira } = ciftAkisi(ic);
+  let ortak = null;
+  ic.forEach((sh, i) => { if (an[i].taraf) ortak = ortak === null ? sh.karakterler.slice() : ortak.filter(x => sh.karakterler.includes(x)); });
+  if (!sira) hata("sira");
+  else if (cift < CIFT_SAYI[0] || cift > CIFT_SAYI[1]) hata("cift");
+  else if (son < (Number(obj.sure_ms) <= 20000 ? 1 : 2)) hata("cozum");
+  if (ortak && !ortak.length) hata("kisi");
+}
 function yapiKurallari(h, obj, sahneler, k) {
   const son = sahneler.length - 1;
   let deger = 0, kanit = 0, kar = 0, sonOnce = -1, ilkSonra = -1;
@@ -701,6 +748,7 @@ function yapiKurallari(h, obj, sahneler, k) {
     if (deger < min || deger > b) h.push({ yol: "sahneler", kod: "an_sayisi", min, max: b, n: deger });
   }
   if (k.etiket && deger && (sonOnce < 0 || ilkSonra < 0 || ilkSonra < sonOnce)) h.push({ yol: "sahneler", kod: "an_once_sonra" });
+  if (k.cift) ciftDenetle(h, obj, sahneler);
   if (kanit > k.sayac) h.push(k.sayac === 0 ? { yol: "sahneler", kod: "yapi_sayac", max: 0, n: kanit } : { yol: "sahneler", kod: "kanit_cok", max: k.sayac, n: kanit });
   if (k.karakter && deger) {
     const gerek = k.karakter >= 1 ? Math.max(1, deger - 1) : Math.ceil(deger * k.karakter);

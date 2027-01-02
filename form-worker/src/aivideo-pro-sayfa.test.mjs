@@ -110,7 +110,7 @@ test("sayfa: PNG Opus'a base64 görsel blok gider; yamalar sunucuda uygulanır, 
   assert.equal(r.body.durum, "tur");
   assert.equal(r.body.puan, 6);
   assert.equal(r.body.esik, 8);
-  assert.equal(r.body.surum, "avpe9");   // vpux44: yeniden alanı; vpux45: yama yazamıyorsan yeniden
+  assert.equal(r.body.surum, "avpe10");   // vpux44: yeniden alanı; vpux45: yama yazamıyorsan yeniden
   assert.deepEqual(r.body.uygulanan, [0]);
   assert.deepEqual(r.body.hatalar.map(h => [h.i, h.hata]), [[1, "denetim:yasak:window"], [2, "yok"]]);
   assert.equal(r.body.tekrar, false);
@@ -467,7 +467,7 @@ test("vpux36 inceleme 1: günlük Pro havuzu bu eleştiriye yetmiyorsa kuyruk yo
 // ---- vpux310: eleştirmen içerik puanı (avpe4 → avpe5 vpux41: istek alanı; yalnız ölçüm) ve istem geçişi ----
 test("vpux310 avpe5: şemada zorunlu icerik {kanca, deger, konu, istek} tamsayı; sistemde içerik puanı 'yalnız ölçüm' ve istem VERİ; istem önbellekli veri bloğunda kaçışlı, etiket kapatılamaz", async () => {
   const E = await import("./aivideo-pro-elestir.js");
-  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe9");   // vpux45
+  assert.equal(E.PRO_ELESTIRI_SURUM, "avpe10");   // vpux45
   const S = E.ELESTIRI_SEMA;
   assert.deepEqual(S.required, ["bitti", "puan", "notlar", "yamalar", "icerik", "yeniden"], "vpux44: yeniden en sonda");
   assert.deepEqual(Object.keys(S.properties).slice(0, 4), ["bitti", "puan", "notlar", "yamalar"], "eski alanların sırası aynı (görsel puan önce)");

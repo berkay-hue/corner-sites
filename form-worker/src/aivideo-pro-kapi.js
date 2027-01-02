@@ -25,7 +25,7 @@
 import { nesne, sahneModel, PRO_KILIT_MS } from "./aivideo-pro.js";
 import { llmAdim, projeOku } from "./aivideo-pro-is.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
-import { isKabukYeni } from "./aivideo-pro-kutuphane-doc.js";
+import { isKabukNo, isKabukYeni } from "./aivideo-pro-kutuphane-doc.js";
 import { elestiriTemizle } from "./aivideo-pro-elestir.js";
 import { utf8, TOPLAM_MAX } from "./aivideo-pro-yama.js";
 
@@ -203,10 +203,10 @@ export async function oncekiYeniden(c, isId, tur, idler = null) {
 // Tek sahnenin yeniden yazımı (kalite turunda, iş 'tur'). → { id, ok, kod?, hata?, son? } — son: işi bitiren hata (tavan, arıza) [kod, durum, ek]
 async function yenidenYaz(c, a, pro, is, proje, satir, aday, notlar, ilerle) {
   const id = satir.id, deneme = Number(satir.deneme) || 0, isId = is.is_id;
-  const kabukY = isKabukYeni(is), v = proSahneVeri(proje, id, kabukY);
+  const kabukY = isKabukYeni(is), v = proSahneVeri(proje, id, isKabukNo(is));
   if (!v) return { id, ok: false, hata: "sahne_yok" };
   const { model, effort } = sahneModel(pro);
-  const istem = sahneIstem(proje, id, v.veri, "", { neden: kapiNeden(aday, notlar), kod: satir.kod || "" }, kabukY);
+  const istem = sahneIstem(proje, id, v.veri, "", { neden: kapiNeden(aday, notlar), kod: satir.kod || "" }, kabukY, is.girdi);
   const adim = `sahne:${id}:${deneme}`;
   const r = await llmAdim(c, a, pro, is, 0, adim, { istem, schema: SAHNE_KOD_SEMA, maxTokens: SAHNE_MAX_TOKENS, model, effort,
     ozellik: aday.kaynak === "yeniden" || aday.kaynak === "oto" ? YENIDEN_OZELLIK : KAPI_OZELLIK, durum: "tur", ilerle, redAriza: false });

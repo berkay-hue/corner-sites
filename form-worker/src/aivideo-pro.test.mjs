@@ -276,7 +276,7 @@ test("yönetici: akışlı yönetmen → 200 proje + denetim, tohum sunucunun, i
   assert.equal(r.status, 200);
   assert.equal(r.body.ok, true);
   assert.equal(r.body.sema, "pro1");
-  assert.equal(r.body.istem_surum, "avp6");
+  assert.equal(r.body.istem_surum, "avp7");
   assert.equal(r.body.proje.baslik, "1–4 arası bir kutu seç");
   assert.notEqual(r.body.proje.tohum, 999);          // model tohumu ezilir
   assert.ok(Number.isInteger(r.body.proje.tohum) && r.body.proje.tohum >= 0);
@@ -1191,7 +1191,7 @@ test("vpux32a uç: kısa istemde tek çağrı — şema brif'i sema'dan hemen so
   assert.equal(r.status, 200);
   assert.equal(s.istekler.length, 1, "ek LLM çağrısı yok");
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.equal(r.body.istem_surum, "avp6");
+  assert.equal(r.body.istem_surum, "avp7");
   assert.deepEqual(r.body.proje.brif, BRIF);
   const b = s.istekler[0].body;
   assert.deepEqual(Object.keys(b.output_config.format.schema.properties).slice(0, 5), ["sema", "brif", "yapi", "kanca_tur", "bicim"], "vpux41: yapi brif'ten sonra");
@@ -1293,7 +1293,7 @@ test("vpux32b uç: yeni işte kanca adayları tohumdan (kancaAday) — kullanıc
   assert.equal(r.status, 200);
   assert.equal(s.istekler.length, 1, "ek LLM çağrısı yok");
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.equal(r.body.istem_surum, "avp6");
+  assert.equal(r.body.istem_surum, "avp7");
   const { tohum } = db.prepare("SELECT tohum FROM aivideo_pro_is WHERE is_id = ?").get(r.body.is_id);
   const aday = kancaAday(DAY.istem, tohum, "tr");
   assert.deepEqual(isGirdi(db, r.body.is_id).kanca_aday, aday, "girdide saklı (oto_izinli deseni)");
@@ -1456,7 +1456,7 @@ test("vpux39 uç: yeni iş girdisinde kural 2; 'Merhaba' girişli ve uzun cevapl
   assert.deepEqual(s.istekler[1].body.system, s.istekler[0].body.system, "sistem bloğu (avp5) aynı");
   let is = db.prepare("SELECT durum, girdi FROM aivideo_pro_is").get();
   assert.equal(is.durum, "sahne");
-  assert.equal(JSON.parse(is.girdi).kural, 3, "vpux41: bugünkü kural sürümü 3 (kalite kuralları ≥ 2'de aynen)");
+  assert.equal(JSON.parse(is.girdi).kural, 4, "video3 F3: bugünkü kural sürümü 4 (kalite kuralları ≥ 2'de aynen)");
   // ikinci plan da kuralsız → denetim taslağı; /pro/is kodları kayıtlı girdiyle (kural 3) yeniden kurulur
   db = freshDb(); db.exec(M("0059_avpro_arka"));
   r = await call(db, { ...GOVDE, bicim: "ikili_sec" }, { f: siraliFetch([akis(kotu()), akis(kotu())]).f });
@@ -1486,7 +1486,7 @@ test("vpux39 isDenetle: kural yok / 1 / bozuk → kalite yok; kural ≥ 2 → va
   db.prepare("UPDATE aivideo_pro_is SET durum = 'bitti', girdi = json_remove(girdi, '$.kural') WHERE is_id = ?").run(r0.body.is_id);
   const rv = await call(db, { revize: r0.body.is_id, not: "Daha kısa olsun" }, { f: sahteFetch(akis()).f });
   assert.equal(rv.status, 200);
-  assert.equal(JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(rv.body.is_id).girdi).kural, 3);
+  assert.equal(JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(rv.body.is_id).girdi).kural, 4);
   assert.equal(JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is WHERE is_id = ?").get(r0.body.is_id).girdi).kural, undefined, "kaynak dokunulmaz");
 });
 

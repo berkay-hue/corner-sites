@@ -141,7 +141,7 @@ const DERLEM_INCELEME = [
 
 test("vpux41 derlem: 27 istemde yapı işareti beklenen yapıyı verir (TR + EN; yanlış pozitif tuzakları null); öncelik sırası tablo ile aynı", () => {
   for (const [istem, beklenen] of [...DERLEM, ...DERLEM_INCELEME]) assert.equal(yapiIsaret(istem).yapi, beklenen, istem);
-  assert.deepEqual([...YAPI_SIRA], ["pov", "gun_akisi", "once_sonra", "mit_gercek", "karsilastirma", "hikaye", "perde_arkasi", "adim", "liste"]);
+  assert.deepEqual([...YAPI_SIRA], ["pov", "beklenti_gercek", "gun_akisi", "once_sonra", "mit_gercek", "karsilastirma", "hikaye", "perde_arkasi", "adim", "liste"]);
   assert.deepEqual(new Set(YAPI_SIRA), new Set(PRO_YAPI), "her yapının bir öncelik yeri var");
   assert.deepEqual([...PRO_YAPI_AD], [...PRO_YAPI], "sahne modülündeki kopya sema ile birebir");
   for (const y of PRO_YAPI) assert.ok(typeof YAPI_SATIR[y] === "string" && YAPI_SATIR[y].length > 10 && !/[<>]/.test(YAPI_SATIR[y]), y);
@@ -206,7 +206,7 @@ test("vpux41 kanca: kimlik eki (traderın, founderlar, CEO'lar) tanınır, İngi
 
 // ---------------------------------------------------------------- istem avp6 ----------------------------------------------------------------
 test("vpux41 proIstem avp6: istek_yapisi satırı tam bir kez, kanca satırından önce, kullanıcı metni yok; yapısız istemde kullanıcı mesajı satır dışında aynı; sistem bloğu girdiden bağımsız", () => {
-  assert.equal(PRO_ISTEM_SURUM, "avp6");
+  assert.equal(PRO_ISTEM_SURUM, "avp7");
   const gir = { istem: GUN, bicim: "oto", dil: "tr", sure_sn: 30, tohum: 7, kanca: ["perde_arkasi", "kimlik", "senaryo"], izinli: ["konu"], kural: 3 };
   const y = proIstem({ ...gir, yapi: "gun_akisi" }), n = proIstem(gir);
   assert.equal(JSON.stringify(y.system), JSON.stringify(n.system), "sistem bloğu yapıdan bağımsız (önbellek)");
@@ -214,19 +214,19 @@ test("vpux41 proIstem avp6: istek_yapisi satırı tam bir kez, kanca satırında
   assert.ok(y.user.indexOf("- istek_yapisi:") < y.user.indexOf("- kanca_aday:"), "yapı kancadan önce");
   const satir = y.user.split("\n").find(x => x.startsWith("- istek_yapisi:"));
   assert.ok(!satir.includes("trader"), "satırda kullanıcı metni yok");
-  assert.match(satir, /BAĞLAYICI: yapi alanına gun_akisi yaz ve §1 6\)'daki gun_akisi iskeletini kur; başlık isteğin vaadini taşır, kanca yalnız açılıştır\)$/);
+  assert.match(satir, /BAĞLAYICI: yapi alanına gun_akisi yaz ve §1 1\)'daki gun_akisi iskeletini kur; başlık isteğin vaadini taşır, kanca yalnız açılıştır\)$/);
   assert.equal(n.user, y.user.replace(satir + "\n", ""), "satır dışında bayt bayt aynı");
   for (const v of [null, undefined, "", "uydurma", 5]) assert.equal(proIstem({ ...gir, yapi: v }).user, n.user, String(v));
   // sistem bloğunda yapı iskeletleri (sayılar sınır tablosundan) ve an düzeni
   for (const k of ["Önce yapi'yi seç: kullanıcı mesajında istek_yapisi varsa o", "15 sn 3–4, 30 sn 4–6, 45 sn 5–7, 60 sn 6–8", "arada en az 6 saat", "Günü tek bir ana daraltma.",
     "\"Bir emlak danışmanının bir günü\" (gun_akisi)"]) assert.ok(PRO_SISTEM_BLOK.includes(k), k);
-  assert.match(PRO_SISTEM_BLOK, /- yapi: konu biçiminin anlatı yapısı \(liste \| gun_akisi \| hikaye \| once_sonra \| adim \| karsilastirma \| mit_gercek \| pov \| perde_arkasi\)/);
+  assert.match(PRO_SISTEM_BLOK, /- yapi: konu biçiminin anlatı yapısı \(liste \| gun_akisi \| hikaye \| once_sonra \| adim \| karsilastirma \| mit_gercek \| pov \| perde_arkasi \| beklenti_gercek\)/);
   assert.match(PRO_SISTEM_BLOK, /duzen: [^\n]*\| madde \| an\./);
   assert.match(PRO_SISTEM_BLOK, /rol: [^\n]*\| ust\b/);
 });
 
 test("vpux41 istem kural eşikleri: kalite satırı kural ≥ 2'de (kural 2 metni aynı), kural 3 varyantı an başlığını sayar; rakam satırı saat damgasını yalnız kural 3'te anar", () => {
-  assert.equal(PRO_KURAL_SURUM, 3);
+  assert.equal(PRO_KURAL_SURUM, 4);
   assert.deepEqual([PRO_KURAL_KALITE, PRO_KURAL_YAPI], [2, 3]);
   assert.equal(kaliteSatiri(1), null);
   assert.match(kaliteSatiri(2), /cevap metinleri ve konu maddeleri \(rol "baslik"\) en çok 60 karakter/);
@@ -396,7 +396,7 @@ test("vpux41 rakam: an saatleri (06:45) ve an sayısı yapısal; saatli başlık
 
 // ---------------------------------------------------------------- sahne yazarı avps4 ----------------------------------------------------------------
 test("vpux41 sahne avps4 (vpux43: avps5): göreli ölçü, kod bütçesi satırı yalnız konuda (n=8 → 4608, n=24 → 1194), J–M yalnız konu, kadro ve yerleşim, an düzeni; açı veride değil ≤ 16 KB", () => {
-  assert.equal(PRO_SAHNE_SURUM, "avps7", "vpux43: anlatı primitifleri + öneri satırları; vpux45: hap zaman çizgisinin yuvasında, N kapanış, O kontrast");
+  assert.equal(PRO_SAHNE_SURUM, "avps9", "vpux43: anlatı primitifleri + öneri satırları; vpux45: hap zaman çizgisinin yuvasında, N kapanış, O kontrast");
   for (const k of ["Bütün ölçüler göreli: var u = y.w / 1080", "sabit piksel yazma", "Kullanıcı mesajında kod bütçesi varsa", "yoksa KURALLAR 8 (en çok 12 KB, hedef 10 KB)", "İKON ADLARI",
     "J–M yalnız y.veri.pro.bicim \"konu\" iken geçerlidir", "elle yol çizerek insan, ekran, masa yapma", "y.pro.karakter(c, k.kim, x, y, boy, {renk: k.renk",
     "Arka düzlem bir mekândır", "y.pro.kapak'ın kendi dekoru serbest", "y.veri.pro.yerlesim verildiyse uygula", "gorsel_ust", "gorsel_alt", "yakin_plan",
@@ -473,7 +473,7 @@ test("vpux41 sahne paritesi: PRO_SAHNE_EK'te anılan her y yardımcısı kp1 YAR
 
 // ---------------------------------------------------------------- eleştirmen avpe5 ----------------------------------------------------------------
 test("vpux41 eleştirmen avpe5 (vpux43: avpe6): içerik puanında istek alanı (yalnız ölçüm); avpe4 üç alanlı kayıt üç alanla döner; görsel anlatım maddesi yalnız konu", async () => {
-  assert.equal(PRO_ELESTIRI_SURUM, "avpe9", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar; vpux44: yeniden alanı; vpux45: yama yazamıyorsan yeniden");
+  assert.equal(PRO_ELESTIRI_SURUM, "avpe10", "vpux43: görsel anlatım maddesi anlatı primitiflerini anar; vpux44: yeniden alanı; vpux45: yama yazamıyorsan yeniden");
   assert.deepEqual([...ICERIK_ALAN], ["kanca", "deger", "konu", "istek"]);
   assert.deepEqual(icerikTemizle({ kanca: 8, deger: 7, konu: 9, istek: 2 }), { kanca: 8, deger: 7, konu: 9, istek: 2 });
   // inceleme (doğruluk D5): avpe4 kaydı (istek yok) ölçümü kaybetmez; başka alan eksikse yine null
@@ -511,7 +511,7 @@ test("vpux41 uç 1: 'Day traderın bir günü' → örnek liste planı reddedili
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(s.istekler.length, 2, "tek onarım çağrısı");
   assert.deepEqual(r.body.denetim, { ok: true, hatalar: [] });
-  assert.equal(r.body.istem_surum, "avp6");
+  assert.equal(r.body.istem_surum, "avp7");
   assert.equal(r.body.proje.yapi, "gun_akisi");
   const m0 = mesajMetni(s.istekler[0]), m1 = mesajMetni(s.istekler[1]);
   assert.equal(m0.match(/^- istek_yapisi: gun_akisi \(/gm).length, 1);
@@ -528,7 +528,7 @@ test("vpux41 uç 1: 'Day traderın bir günü' → örnek liste planı reddedili
   const g = JSON.parse(is.girdi);
   assert.equal(g.yapi, "gun_akisi");
   assert.deepEqual(g.oto_izinli, ["konu"]);
-  assert.equal(g.kural, 3);
+  assert.equal(g.kural, 4);
   assert.ok(g.kanca_aday.length === 3 && g.kanca_aday.includes("senaryo") && g.kanca_aday.every(x => YAPI_KANCA.gun_akisi.includes(x)), g.kanca_aday.join());
 });
 
@@ -564,7 +564,7 @@ test("vpux41 uç 5–6: seçili sohbet → istek satırı ve yapı yok; yapısı
   assert.ok(!mesajMetni(s.istekler[0]).includes("istek_yapisi"));
   let g = JSON.parse(db.prepare("SELECT girdi FROM aivideo_pro_is").get().girdi);
   assert.equal("yapi" in g, false);
-  assert.equal(g.kural, 3);
+  assert.equal(g.kural, 4);
   db = freshDb();
   s = siraliFetch([akis()]);
   await call(db, { istem: "1–4 arası bir kutu seç: pazarlama taktiği", bicim: "oto", dil: "tr", sure_sn: 30 }, { f: s.f, path: YONET });

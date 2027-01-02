@@ -30,7 +30,7 @@ import {
 } from "./aivideo-pro.js";
 import { PRO_BICIM, PRO_SURE_SN, proBaslikGecer } from "./aivideo-pro-sema.js";
 import { proSahneVeri, sahneIstem, sahneOnar, SAHNE_KOD_SEMA, SAHNE_MAX_TOKENS, SAHNE_DENEME_MAX } from "./aivideo-pro-sahne.js";
-import { kabukYeni, isKabukYeni } from "./aivideo-pro-kutuphane-doc.js";
+import { kabukNo, isKabukNo, isKabukYeni } from "./aivideo-pro-kutuphane-doc.js";
 import { ozgunBoy } from "./aivideo-pro-metin.js";
 import { elestiriDurum } from "./aivideo-pro-sayfa.js";
 import { geciciSil, geciciAnahtarlar } from "./aivideo-pro-gecici.js";
@@ -226,7 +226,7 @@ export async function proIsRoute(c) {
   } else {
     const satir = await sahneSatir(c, is.is_id);
     sahneler = (Array.isArray(proje?.sahneler) ? proje.sahneler : []).filter(s => s && typeof s.id === "string").map(s => {
-      const v = proSahneVeri(proje, s.id, kabukYeni(g?.kabuk)), r = satir.get(s.id);
+      const v = proSahneVeri(proje, s.id, kabukNo(g?.kabuk)), r = satir.get(s.id);
       return { id: s.id, sure: v?.sure ?? 0, veri: v?.veri ?? null, kod: r?.kod ?? null, yedek: Number(r?.yedek) === 1, deneme: Number(r?.deneme) || 0 };
     });
   }
@@ -400,7 +400,7 @@ export async function sahneYaz(c, a, pro, is, sahneId, ilerle, o = {}) {
   if (is.durum !== "sahne") return hataYanit("durum", 409, { durum: is.durum });
   if (o.deneme !== undefined && (Number(r0?.deneme) || 0) !== o.deneme) return hataYanit("eski_deneme", 409);
   const proje = projeOku(is);
-  const kabukY = isKabukYeni(is), v = proje && proSahneVeri(proje, sahneId, kabukY);
+  const kabukY = isKabukYeni(is), v = proje && proSahneVeri(proje, sahneId, isKabukNo(is));
   if (!v) return hataYanit("sahne_yok", 404);
   const deneme = Number(r0?.deneme) || 0;
   // yeniden yazımda önceki denemenin denetim hatası istemde (kayıtlı sonuçtan yeniden hesaplanır; ek LLM yok)
@@ -410,7 +410,7 @@ export async function sahneYaz(c, a, pro, is, sahneId, ilerle, o = {}) {
     try { const o = JSON.parse(p?.sonuc || "null"); onceki = o?.red ? "model reddi" : sahneOnar(o?.kod).hata || ""; } catch { onceki = ""; }
   }
   const { model, effort } = sahneModel(pro);
-  const istem = sahneIstem(proje, sahneId, v.veri, onceki, null, kabukY);
+  const istem = sahneIstem(proje, sahneId, v.veri, onceki, null, kabukY, is.girdi);
   const adim = `sahne:${sahneId}:${deneme}`;
   const r = await llmAdim(c, a, pro, is, 0, adim, { istem, schema: SAHNE_KOD_SEMA, maxTokens: SAHNE_MAX_TOKENS, model, effort,
     ozellik: "avpro_sahne", durum: "sahne", ilerle, redAriza: false });

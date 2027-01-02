@@ -37,7 +37,7 @@ import { f18Acik, f18PlanDurum } from "./aivideo-posttan.js";
 import { hakemRoute, hakemIsaret } from "./gonderi-hakem.js";
 import { zamanliYanit } from "./aivideo-altyazi.js";
 import { proYonetRoute, proGorunur, proAyar, turMax, sayiAyar, PRO_VARSAYILAN } from "./aivideo-pro.js";
-import { PRO_BICIM, PRO_BICIM_BETA } from "./aivideo-pro-sema.js";
+import { PRO_BICIM, PRO_BICIM_BETA, PRO_YAPI } from "./aivideo-pro-sema.js";
 import { PRO_SURE_SN } from "./aivideo-pro-istem.js";
 import { proIsRoute, proSahneRoute, proListeRoute, proSilRoute } from "./aivideo-pro-is.js";
 import { proImzaRoute, proSayfaRoute } from "./aivideo-pro-sayfa.js";
@@ -1056,7 +1056,7 @@ async function refinePlan(c, v, a) {
 function proBilgi(env, yon = false) {
   const p = proAyar(env);
   if (!p) return null;
-  return { bicim: [...PRO_BICIM], beta: [...PRO_BICIM_BETA], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p),
+  return { bicim: [...PRO_BICIM], beta: [...PRO_BICIM_BETA], yapi: [...PRO_YAPI], sure_sn: [...PRO_SURE_SN], tur_max: turMax(p),
     gunluk: yon ? null : Math.floor(sayiAyar(p.gunluk, PRO_VARSAYILAN.gunluk)), hak: 0, ...(yon && { sinirsiz: true }) };
 }
 

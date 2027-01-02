@@ -87,7 +87,7 @@ export const PRO_KANCA = Object.freeze([
   satir("uyari", "{Kitle}, bunu kontrol etmeden başlama", "Don't {action} before you check this",
     "risk, uyum, güvenlik; dikkat, önce kontrol", "korku tellallığı; finansta kesin hüküm",
     "\\b(?:risk|dikkat|uyari|uyar|once kontrol|sakinca|tehlike|ceza|warnings?\\b|careful|danger|before you\\b|never\\b|asla)"),
-  satir(PRO_KANCA_OYUN, "1–6 arası bir fincan seç: …", "Pick a cup from 1 to 6: …",
+  satir(PRO_KANCA_OYUN, "1–6 arası bir kutu seç: …", "Pick a box from 1 to 6: …",
     "yalnız seçim oyunu biçimleri (ikili_sec, burc_izgara, ilk_ne_gordun, test)", "konu ve sohbet", ""),
 ]);
 const ISARETLI = PRO_KANCA.filter(k => k.isaret);
@@ -115,6 +115,7 @@ export const YAPI_KANCA = Object.freeze({
   hikaye: Object.freeze(["keske", "once_sonra", "kimlik", "karsi_sezgi", "tek_degisiklik"]),
   perde_arkasi: Object.freeze(["perde_arkasi", "kimlik", "uyari", "senaryo", "keske"]),
   once_sonra: Object.freeze(["once_sonra", "tek_degisiklik", "gizli_bedel", "keske", "karsi_sezgi"]),
+  beklenti_gercek: Object.freeze(["once_sonra", "karsi_sezgi", "keske", "gizli_bedel", "kimlik"]),
   adim: Object.freeze(["atliyor", "liste", "kontrol", "uyari", "hata"]),
   karsilastirma: Object.freeze(["karsilastirma", "karsi_sezgi", "soru", "gizli_bedel", "kimlik"]),
   mit_gercek: Object.freeze(["karsi_sezgi", "hata", "soru", "uyari", "keske"]),

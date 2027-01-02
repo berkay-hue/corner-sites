@@ -48,11 +48,12 @@ test("v4 sözleşmesi: belge, sahne ve eleştirmen istemi, sahne verisi F2 önce
   assert.equal(JSON.stringify(proSahneVeri(q, "s2", false)), JSON.stringify(v));
 });
 
-test("kabuk seçimi: bildirilmeyen, v4 ve bozuk değer eski; v5 ve üstü bu sunucunun sürümü; iş satırı bozuksa eski", () => {
-  assert.deepEqual([PRO_KABUK_ESKI, PRO_KABUK_KAYIT], ["kp1?v=4", "kp1?v=5"]);
+test("kabuk seçimi: bildirilmeyen, v4 ve bozuk değer eski; v5 bildiren sayfa v5, v6 ve üstü bu sunucunun sürümü; iş satırı bozuksa eski", () => {
+  assert.deepEqual([PRO_KABUK_ESKI, PRO_KABUK_KAYIT], ["kp1?v=4", "kp1?v=6"]);
   for (const k of [undefined, null, "", "kp1", "kp1?v=1", "kp1?v=4", "kp1?v=05x", "k5?v=9", "KP1?v=5", " kp1?v=5", "kp1?v=5\n", "kp1?v=5&x", 5, {}, ["kp1?v=5"], "kp1?v=99999"])
     assert.equal(kabukSec(k), PRO_KABUK_ESKI, JSON.stringify(k));
-  for (const k of ["kp1?v=5", "kp1?v=6", "kp1?v=99"]) assert.equal(kabukSec(k), PRO_KABUK_KAYIT, k);
+  assert.equal(kabukSec("kp1?v=5"), "kp1?v=5", "önbellekte kalan v5 istemcisi");
+  for (const k of ["kp1?v=6", "kp1?v=7", "kp1?v=99"]) assert.equal(kabukSec(k), PRO_KABUK_KAYIT, k);
   assert.equal(kabukYeni(PRO_KABUK_KAYIT), true);
   for (const g of [undefined, null, "", "{", "null", "{}", "[]", '{"kabuk":"kp1?v=4"}', '{"kabuk":null}']) assert.equal(isKabukYeni({ girdi: g }), false, String(g));
   assert.equal(isKabukYeni(null), false);
@@ -147,9 +148,9 @@ const eles = async (db, id) => {
 };
 const kabukYaz = (db, id, k) => { const g = JSON.parse(isOku(db, id).girdi || "{}"); if (k === undefined) delete g.kabuk; else g.kabuk = k; db.prepare("UPDATE aivideo_pro_is SET girdi = ? WHERE is_id = ?").run(JSON.stringify(g), id); };
 
-test("uçtan uca: yeni istemcinin işi v5 (belge, kural ve dil); alanı göndermeyen ya da v4 bildiren eski istemcinin işi v4; yönetmen istemi üçünde de aynı", async () => {
+test("uçtan uca: yeni istemcinin işi v5 (belge, kural ve dil); alanı göndermeyen ya da v4 bildiren eski istemcinin işi v4; yönetmen istemi hepsinde aynı", async () => {
   const db = freshDb(), yon = [];
-  for (const [ek, kabuk, yeni] of [[{ kabuk: "kp1?v=5" }, "kp1?v=5", true], [{}, "kp1?v=4", false], [{ kabuk: "kp1?v=4" }, "kp1?v=4", false]]) {
+  for (const [ek, kabuk, yeni] of [[{ kabuk: "kp1?v=6" }, "kp1?v=6", true], [{ kabuk: "kp1?v=5" }, "kp1?v=5", true], [{}, "kp1?v=4", false], [{ kabuk: "kp1?v=4" }, "kp1?v=4", false]]) {
     db.exec("DELETE FROM aivideo_pro_is");
     const { id, ist } = await ac(db, ek);
     yon.push(h(ist.body.system));
@@ -159,8 +160,22 @@ test("uçtan uca: yeni istemcinin işi v5 (belge, kural ve dil); alanı gönderm
     assert.equal(metin.includes(EK_BAS), yeni);
     assert.equal(metin.includes('\\\\\\"dil\\\\\\":') || metin.includes('\\"dil\\":\\"tr\\"'), yeni);
     assert.equal(r.veri ? r.veri.pro.dil === "tr" : yeni, yeni);
+    assert.equal(/kabuk[\\"]*:6/.test(metin), kabuk === "kp1?v=6", "kp6 işareti yalnız v6 işinde");
   }
   assert.equal(new Set(yon).size, 1, "yönetmenin statik öneki kabuktan bağımsız");
+});
+
+test("video3 kp6: v5 işinin verisi bayt bayt aynı, v6 yalnız kabuk işaretini ekler; belge tabure ve grubu, kurallar T ile U'yu taşır", () => {
+  const p = ornek({ veriler: [V("a")] });
+  const v5 = proSahneVeri(p, "s2", 5), v6 = proSahneVeri(p, "s2", 6);
+  assert.equal(JSON.stringify(v5), JSON.stringify(proSahneVeri(p, "s2", true)));
+  assert.equal("kabuk" in v5.veri.pro, false);
+  const { kabuk, ...kalan } = v6.veri.pro;
+  assert.equal(kabuk, 6);
+  assert.deepEqual(kalan, v5.veri.pro);
+  assert.equal(JSON.stringify(proSahneVeri(p, "s2", 4)), JSON.stringify(proSahneVeri(p, "s2")), "v4 işi eskisi gibi");
+  for (const k of ["kp1?v=", "kp1?v=06x", "k7?v=9", 6, {}, null]) assert.equal(kabukSec(k), "kp1?v=4", String(k));
+  assert.equal(kabukSec("kp1?v=99"), "kp1?v=6", "bilinmeyen ileri sürüm sunucunun bildiğine iner");
 });
 
 test("eleştirmen: v5 iş yeni belgeyle, v4 ve kabuğu kayıtsız eski iş eski belgeyle incelenir", async () => {
@@ -228,12 +243,15 @@ async function surucu({ kaynak, eskiSunucu } = {}) {
   const sonraki = llm.istekler.slice(1).map(gov);
   return { db, r, kabuk: JSON.parse(isOku(db, r.is_id).girdi).kabuk, govde: w.govdeler[0], yeni: sonraki.map(x => x.includes(EK_BAS)) };
 }
-test("sürücü gerçek uçlara karşı: yeni istemci + yeni sunucu v5; yeni istemci + eski sunucu v4; eski istemci (bildirim yok) + yeni sunucu v4; üçü de 'bitti'", async () => {
-  assert.ok(KAYNAK.endsWith("/kp1?v=5"));
+test("sürücü gerçek uçlara karşı: yeni istemci + yeni sunucu v6; önbellekteki v5 istemcisi v5; yeni istemci + eski sunucu v4; eski istemci (bildirim yok) + yeni sunucu v4; hepsi 'bitti'", async () => {
+  assert.ok(KAYNAK.endsWith("/kp1?v=6"));
   const a = await surucu({ kaynak: KAYNAK });
-  assert.equal(a.govde.kabuk, "kp1?v=5");
-  assert.equal(a.kabuk, "kp1?v=5");
+  assert.equal(a.govde.kabuk, "kp1?v=6");
+  assert.equal(a.kabuk, "kp1?v=6");
   assert.ok(a.yeni.length === 7 && a.yeni.every(Boolean), "6 sahne + eleştiri");
+  const d = await surucu({ kaynak: KAYNAK.replace("v=6", "v=5") });
+  assert.equal(d.kabuk, "kp1?v=5");
+  assert.ok(d.yeni.every(Boolean));
   const b = await surucu({ kaynak: KAYNAK, eskiSunucu: true });
   assert.equal(b.kabuk, "kp1?v=4");
   assert.ok(b.yeni.every(x => !x));
@@ -241,7 +259,7 @@ test("sürücü gerçek uçlara karşı: yeni istemci + yeni sunucu v5; yeni ist
   assert.equal("kabuk" in c.govde, false);
   assert.equal(c.kabuk, "kp1?v=4");
   assert.ok(c.yeni.every(x => !x));
-  for (const k of [a.kabuk, b.kabuk, c.kabuk, null, "kp1?v=1"]) assert.equal(P.kabukUyum(k, KAYNAK), "uyumlu", String(k));
-  // eski sekme (kp1?v=4) v5 işi açmaz, sayfayı yeniletir; yayın sırası bu yüzden istemci → sunucu
-  assert.equal(P.kabukUyum("kp1?v=5", KAYNAK.replace("v=5", "v=4")), "yeni");
+  for (const k of [a.kabuk, b.kabuk, c.kabuk, d.kabuk, null, "kp1?v=1"]) assert.equal(P.kabukUyum(k, KAYNAK), "uyumlu", String(k));
+  // eski sekme (kp1?v=5) v6 işi açmaz, sayfayı yeniletir; yayın sırası bu yüzden istemci → sunucu
+  assert.equal(P.kabukUyum("kp1?v=6", KAYNAK.replace("v=6", "v=5")), "yeni");
 });

@@ -27,6 +27,8 @@
    - vpux45 (?v=p20): KAYNAK kp1?v=4; olcum'a kd/uc/ck (kontrast, saat/zaman çizgisi çakışması, kapanışta küçük CTA); kd yalnız sahnenin
      yerel süresinin %20–%80'indeki karelerde sayılır (giriş/çıkış animasyonu ihlal değil).
    - video3 F2 (?v=p21): KAYNAK kp1?v=5 (yalnız ekleme; eski işler aynı kabukta oynar).
+   - video3 F3 (?v=p22): beklenti_gercek yapısı (işaret sunucuyla aynı, karsilastirma'dan önce; otomatik daraltma konu'ya).
+   - video3 kp6 (?v=p23): KAYNAK kp1?v=6 (balon, kaynak satırı, karakter ve veri çizimi düzeltmeleri; v4 ve öncesi sahneler piksel piksel aynı).
    - Arayüz yok, kendiliğinden çalışmaz: yalnız hesap/admin.html yükler; sunucu kapısı AIVIDEO_F18.pro F19 sunucu şeridindedir.
    Klasik <script defer>; tek genel ad window.SmcAvPro; Node'da module.exports. */
 (function (kok, kur) {
@@ -38,9 +40,10 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (kok, gerek) {
   'use strict';
 
-  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=5';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum); v=3 (vpux43): saat, zamanCizgisi, ortam;
+  const KAYNAK = 'https://smc-sahne.pages.dev/kp1?v=6';   // v=2: F19-11 beta çizimleri (burc, burcIzgara, ilkGor, mum); v=3 (vpux43): saat, zamanCizgisi, ortam;
   // v=4 (vpux45): zamanCizgisi saat yuvası + ölçüm ekleri (kontrastDusuk, ustCakisma, ctaKucuk); v3 çizimleri piksel piksel aynı
   // v=5 (video3 F2): gövdeli karakter, çizgi roman kareleri, kamera, veri göstergeleri; yalnız ekleme, eski sahneler aynı çizilir. Sürücü bu sürümü /pro/yonet'e bildirir
+  // v=6 (video3 kp6): v5 işlevlerinin çizim düzeltmeleri + y.grup; hazırlık kuralları yalnız veri.pro.kabuk 6 olan sahnede açılır
   const SURUM = 'pro1';
   const PRO_SAHNE_MAX = 24, AKTIF_IFRAME = 3, VERI_MAX = 16384, KOD_MAX = 12288, TOPLAM_MAX = 40960;
   const SAYFA = Object.freeze({ w: 1080, h: 2560, sutun: 3, satir: 4, kw: 360, kh: 640 });
@@ -166,8 +169,8 @@
      otoYapiDaralt). Katlama sunucu otoMetni ile aynı (niyetMetni + 4000 UTF-16 kesimi). yapiIpucu(istem) → { yapi, guclu, celiski }.
      DARALT_YAPI: sunucunun Otomatik'te listeyi konuya daralttığı "an" yapıları (YAPI_KURAL düzeni an, POV hariç; vpux42 inceleme 5: ad
      daraltmaya özgü, sürücünün an düzeni listesi AN_YAPI POV'u da içerir). */
-  const YAPI_SIRA = Object.freeze(['pov', 'gun_akisi', 'once_sonra', 'mit_gercek', 'karsilastirma', 'hikaye', 'perde_arkasi', 'adim', 'liste']);
-  const DARALT_YAPI = Object.freeze(['gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra']);
+  const YAPI_SIRA = Object.freeze(['pov', 'beklenti_gercek', 'gun_akisi', 'once_sonra', 'mit_gercek', 'karsilastirma', 'hikaye', 'perde_arkasi', 'adim', 'liste']);
+  const DARALT_YAPI = Object.freeze(['beklenti_gercek', 'gun_akisi', 'perde_arkasi', 'hikaye', 'once_sonra']);
   const ysatir = (yapi, desen) => Object.freeze({ yapi, re: kalip(desen) });
   const SIFAT_GUN = '(?<!\\ben )\\b(?!(?:yogun|uzun|butun|altin|uygun|olgun|derin|serin|kalin)\\b)\\w+\u0027?(?:in|un|nin|nun) (?:bir )?';
   const RUTIN_EK = '(?:i|im|imiz|in|iniz)?\\b(?! (?:is|gorev|kontrol|rapor|takip))';
@@ -175,6 +178,22 @@
     ysatir('pov', ['\\bpov\\b', '\\bgoz(?:un|um|umuz)den\\b',
       '\\bben bir \\w+(?: \\w+)? olarak\\b(?![^.!?]{0,80}(?:\\?|\\bm[iu]\\b|mal[iy]|mel[iy]|\\bnereden\\b|\\bnasil\\b|\\bne yap))',
       '\\bpoint of view\\b', '\\bthrough the eyes of\\b']),
+    ysatir('beklenti_gercek', [
+      '\\bbekle?nti\\w{0,12} ?(?:ve|ile|vs\\.?|/|-|,|:)? ?(?:\\w{1,20} ){0,2}gerce(?:k|kler|kleri|klik|kligi|kte|gi|gini|gimiz)\\b(?! (?:zaman|hayat\\w|kisi|mus[t]eri|veri|bir\\b|getiri|teslim|piyasa|fiyat|maliyet|ihtiyac|neden|vaka|hikaye))',
+      '\\bgerce(?:k|kler|klik) ?(?:ve|ile|vs\\.?|/) ?bekle?nti\\w{0,12}\\b', '\\bbeklentide\\b[^]{0,160}?\\bgercekte\\b', '\\bbeklenti ?:[^]{0,160}?\\bgercek ?:',
+      '\\bbeklenen ?(?:ve|ile|vs\\.?|/|-) ?(?:gelen|gerceklesen|cikan|bulunan|alinan)\\b(?! (?:rakam|oran|deger|veri))',
+      '\\b(?:bekledig|umdug|hayal ettig|sandig)\\w{0,8}\\b[^.!?]{0,30}?(?: (?:ve|ile|vs\\.?|ama) |/ ?|, ?)[^.!?]{0,30}?\\b(?:aldig|buldug|gordug|yasadig|karsilastig|gercekte|gercegi|gelen)\\w{0,8}\\b',
+      '\\bne (?:bekl(?:iyor|en|er|ed)|um(?:uyor|ar|du))\\w{0,8}[^.!?]{0,30}\\bne (?:bul(?:uyor|du|ur)|al(?:iyor|di|ir)|gor(?:uyor|du|ur)|gel(?:iyor|di|ir)|c[i]k(?:iyor|ti|ar)|yas(?:iyor|adi|ar))\\w{0,6}\\b',
+      '\\bne (?:san|bekli|umu)\\w{1,10}[^.!?]{0,30}[ ,]gercekte\\b', '\\bhayal(?:ler|leri|lerimiz)? ?(?:ve|ile|vs\\.?|/|,|-) ?(?:gercek(?:ler|leri|lik|te)?|hayatlar)\\b(?! (?:ol|bir\\b|zaman|hikaye))',
+      '\\bhayal (?:edilen|ettig\\w{0,6})\\b[^.!?]{0,30}\\b(?:gelen|gercek|gercegi|cikan|aldig\\w{0,6})\\b', '\\bsiparis (?:edilen|ettig\\w{0,6})\\b[^.!?]{0,30}\\bgelen\\b',
+      '\\b(?:aldig\\w{0,5}|reklamda(?:ki)?|fotografta(?:ki)?|internetteki|katalogdaki|kafa\\w{0,6}daki|umdug\\w{0,5}|bekledig\\w{0,5}) (\\w{2,20}) (?:ve|ile|vs\\.?) (?:gelen|gercekteki|gercek|yasadig\\w{0,6}|buldug\\w{0,6}) \\1',
+      '\\b(?:fotografta|reklamda|katalogda|internette|kagitta|kagit uzerinde|gozunde)(?: \\w{1,20}){0,2} (?:ve|ile|vs\\.?) gercekte\\b',
+      '\\bexpect(?:ations?|ed|ing)? ?(?:vs\\.?|versus|and|or|/|meets?|-) ?(?:the )?(?:real{1,2}ity|actual)\\b', '\\breality ?(?:vs\\.?|versus|and|/) ?(?:the )?expectations?\\b',
+      '\\bexpect(?:ations?|ed) ?:[^]{0,160}?\\breality ?:', '\\b(?:instagram|dreams?|fantasy) (?:vs\\.?|versus) reality\\b',
+      '\\bwhat (?:\\w{1,15} ){1,3}(?:expect|order|want)\\w{0,3}\\b[^.!?]{0,30}\\bwhat (?:\\w{1,15} ){1,3}(?:get|gets|got|receive|receives|find|finds)\\b(?! (?:ready|started))',
+      '\\b(?:thinks?|thought|imagined?)\\b[^.!?]{0,40}\\b(?:vs\\.?|versus|and) (?:how|what) [^.!?]{0,20}\\b(?:really|actually)\\b',
+      '\\b(?:kari?katur|cartoon)[^.!?]{0,60}\\bbeklen(?:ti|en|il)\\w{0,12}\\b(?! (?:as|yonet))', '\\bbeklen(?:ti|en|il)\\w{0,12}\\b(?! (?:as|yonet))[^.!?]{0,60}\\bkari?katur',
+      '\\bcartoon[^.!?]{0,60}\\bexpectations?\\b', '\\bexpectations?\\b[^.!?]{0,60}\\bcartoon']),
     ysatir('gun_akisi', [
       '\\bbir gun(?:u|unu|unun)\\b', SIFAT_GUN + 'gunu\\b(?! kurtar)', '\\bbir gece(?:si|sini)\\b', '\\bbir gunum\\b',
       '\\bolarak (?:bir|1) gun(?:um|u)?\\b', '\\b\\w+(?:da|de|ta|te) (?:bir|1) gun(?:um|u)?(?=$|\\s?[:?!.,;()\\-\u2013\u2014])', '\\bilk gun(?:u|um|umuz)\\b',
@@ -205,12 +224,13 @@
   const SAYILI_RE = new RegExp(['\\b\\d{1,2} (?:hata|ipucu|yol|madde|kural|sey|taktik|yontem|aliskanlik|soru|neden|isaret|arac)',
     '\\b\\d{1,2} (?:mistakes|tips|ways|things|rules|habits|reasons|signs|tools|questions)\\b', '\\btop \\d{1,2}\\b',
     '\\b\\d{1,2} adim(?:da)?\\b', '\\b\\d{1,2} steps?\\b'].join('|'));
-  const SAYI_EZER = new Set(['gun_akisi', 'perde_arkasi']);
+  const SAYI_EZER = new Set(['beklenti_gercek', 'gun_akisi', 'perde_arkasi']), CIZIM_RE = /\b(?:kari?katur|cartoon|caricatur|cizgi film|comic)/;
 
   function yapiIpucu(istem) {
     const s = niyetMetni(typeof istem === 'string' ? istem.slice(0, 4000) : istem == null ? '' : String(istem).slice(0, 4000));
-    const guclu = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
-    const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) ? guclu.find(y => y === 'liste' || y === 'adim') : null;
+    const tutan = s ? YAPI_ISARET.filter(k => k.re.test(s)).map(k => k.yapi) : [];
+    const guclu = tutan.indexOf('beklenti_gercek') >= 0 ? tutan.filter(y => y !== 'karsilastirma') : tutan; // "expectation vs reality" karşılaştırma sayılmaz
+    const sayili = SAYI_EZER.has(guclu[0]) && SAYILI_RE.test(s) && !(guclu[0] === 'beklenti_gercek' && CIZIM_RE.test(s)) ? guclu.find(y => y === 'liste' || y === 'adim') : null;
     return { yapi: sayili || guclu[0] || null, guclu, celiski: guclu.length > 1 };
   }
   /* vpux42 inceleme 1: otoYapiKonu(istem, izin) → sunucu Otomatik'te listeyi konuya daraltacaksa o yapı, yoksa ''. Sunucu

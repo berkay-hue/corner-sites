@@ -54,6 +54,19 @@ Geri alma: yalnız worker geri alınır, site v5'te kalır.
 Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.
+video3 kp6 (`kp1?v=6`): k7'de sınanan düzeltmeler kp1'de. Çizim düzeltmeleri (balon yazısının tabanı ve kuyruğu, neon kartta ten karşıtlığı,
+yan yana kişilerin gömlek ayrımı, veri işlevlerinin sıralaması, milyon eki, kaynak denetimi, kişinin baş/gövde oranı ve
+şaşkın ağzı) v5 kök işlevlerinde her zaman geçerlidir: v5 ile üretilmiş karikatür sahnesi açılınca kişi aynı kişidir, çizgileri biraz değişir;
+v2–v4 `y.pro.*` çizimleri aynıdır. Karenin tümüne uygulanan kurallar (balon ve kaynak satırının sahne boyunca sabit yeri, boş kare atlama,
+rol adlı kişinin (`musteri`, `garson`) saç ve aksesuarının adından gelmesi,
+en ince çizgi 6 px, en küçük yazı, `y.grup`, `y.kareler` `sira` gecikmesinin panel başına en çok 0,15 sn olması) yalnız `veri.pro.kabuk` sayısı 6 ya da üstüyse açılır;
+bu alanı worker yalnız v6 isteyen yeni işlere yazar, v5 işinin verisi bayt bayt aynı kalır. Yeni seçenek: `y.karakter` `tabure: false`
+(oturan kişi koltuğa oturuyorsa tabure çizilmez). Yayın sırası: 1) bu Pages projesi, 2) site (`aivideo-pro.js?v=p23` `KAYNAK` `kp1?v=6`,
+`aivideo-vp-kapi.js?v=p109`), 3) en son worker (belge `pro4`, sahne kuralları `avps9`). Yayından önce `kp1?v=6` ve p23/p109 adreslerini çağırmayın.
+Geri alma: yalnız worker. Bilinen: karenin dışında başlayan büyük kutuyu k5 çakışma çözücüsü içeri iter; `y.grup` içinde çizin.
+Ölçüm (`guvenlik.mjs --yalniz kp1 --sure`, 1080x1920): Pro ağır medyan 6,9 ms, p90 10,7 ms; beta 5,4 / 7,7 ms. Balon ve kaynak planı sahne + en-boy oranı başına bir kez kurulur:
+ilk kare bu Mac'te 48–364 ms, sonraki kareler medyan 3–16 ms (host kare sınırı 2 sn; yavaş telefonda ölçülmedi).
+kp1 için koşum: `cakisma.mjs --k5 apps/smc-sahne/public/kp1.html`, `esitlik.mjs --taban k5 --kaynak kp1 --yalniz kp1 --sifir`.
 
 ## k7: AI Video, karakter ve veri sahneleri (video3 F5)
 
@@ -132,7 +145,7 @@ Başka alan (ör. `olgu`, iç içe nesne) alınmaz; sonuç dondurulur. Genel sı
 sahne(function (c, t, y) {
   var p = y.palet, m = y.veri.metinler, dik = y.h > y.w * 1.2;
   c.fillStyle = p.bg; c.fillRect(0, 0, y.w, y.h);
-  y.kareler(2, { baslik: ['BEKLENTİ', 'GERÇEK'], yon: dik ? 'dikey' : 'yatay', sira: [0, 0.9] }, function (k, i) {
+  y.kareler(2, { baslik: ['BEKLENTİ', 'GERÇEK'], yon: dik ? 'dikey' : 'yatay', sira: [0, 0.15] }, function (k, i) {
     y.kutu(c, k.x - 20, k.zemin - 20, k.w + 40, y.h, { r: 0, dolgu: i ? p.ikincil : p.vurgu });
     var a = y.karakter('usta', { x: k.cx, y: k.zemin, h: k.boy * (dik ? 0.9 : 0.66), poz: i ? 'omuzsilk' : 'seviniyor', ifade: i ? 'saskin' : 'gulen' });
     if (i) y.etki('ter', a);
@@ -153,10 +166,7 @@ sahne(function (c, t, y) {
 Ölçüm (bu Mac, Chrome 159): işaretsiz 39 eski sahne/oran k7 p50 3,3 / p90 8,1 ms, k6 3,4 / 8,1 ms. İşaretli 36 sahne p50 5,5 / p90 8,3 ms; sahnenin ilk
 karesi hazırlık yüzünden bir kez 57–135 ms.
 
-**kp1 sonraki sürüm için** (k7'de düzeltildi, `kp1.html` v5'e dokunulmadı): balon yazısının tabanı; neon kartta ten karşıtlığı; kalabalıkta kol payı;
-balon ve kaynak satırının sahne boyunca sabit yeri; uzak balonun ince iğne gibi kuyruğu; en ince çizgi kuralı; `grup` ve boş kare atlama;
-bağırma balonunun gövdeyi örtmesi; kaynak satırının kişinin üstünden geçmesi ve veriden uzak durması; verinin altındaki kişinin etikete değmesi; milyon ekinin boyu;
-serinin dönem sıralaması; tamama varmayan `ilerleme`; kaynak türünün dizge denetimi, yıl aralığı ve kesilen metinde yarım vekil; şaşkın ağız, şapka siperi, yan yana kişilerin benzerliği.
+k7'de düzeltilen çizim ve veri kusurları kp1'e `kp1?v=6` ile taşındı (yukarıda "video3 kp6").
 
 ## Araçlar ve testler
 
