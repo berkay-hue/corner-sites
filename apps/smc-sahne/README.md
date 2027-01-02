@@ -160,7 +160,8 @@ sahne(function (c, t, y) {
   k7 sessizce k6 gibi davranır; bu satır ile `KAYNAK` adresinin k7'ye geçişi aynı PR'da olmalı. Aynı süzgeç `metinler`i 6×200, `sayilar` ve `etiketler`i 8 ile sınırlar.
 - Sunucunun sahne verisi kurucusu `veri.k7`yi yazmalı; modele yalnız kimlik, etiket ve birim verilir, değeri kod yazmaz.
 - Model belgesi `form-worker/src/aivideo-sahne-istem.js` içindedir; yukarıdaki işlevler oraya F6'da girer. Taban yardımcılar (`metin`, `kutu`, `ikon`, `ease`, `doku`) k6 ile aynıdır, belgesi de oradadır.
-- Yayın sırası: Pages (k7), site (`k7?v=1`), en son worker (belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce `k7?v=1` adresini çağırmayın.
+- Yayın sırası: Pages (k7), site (`k7?v=2`, `aivideo-sahne-host.js?v=f17`), en son worker (belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce yeni `?v` adreslerini çağırmayın.
+- v2 (video3 F8): işaretli karede `y.metin` ve `y.kinetik` `hiza` almadan kenara yakın `x` (kenardan en çok %15) ve `maxGenislik` ile çağrılırsa ve ortalanmış yazı kareden taşıyorsa yazı o kenara yaslanır. Açık `hiza`, ortadaki yazı ve işaretsiz kare değişmez.
 - `_headers` bütün yolları `/*` ile kapsar; k7 için satır gerekmez. CSP, korumalı çerçeve, boyut ve derinlik sınırları k6 ile aynıdır.
 
 Ölçüm (bu Mac, Chrome 159): işaretsiz 39 eski sahne/oran k7 p50 3,3 / p90 8,1 ms, k6 3,4 / 8,1 ms. İşaretli 36 sahne p50 5,5 / p90 8,3 ms; sahnenin ilk

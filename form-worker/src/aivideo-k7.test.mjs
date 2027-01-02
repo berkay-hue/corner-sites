@@ -428,3 +428,23 @@ test("veri: kaynaksız rakamın kaynak satırı \"örnek veri\"dir, \"firma veri
   assert.equal("kaynakAd" in k7Veriler(g(true), "tr")[0], false);
   assert.equal(k7Veriler(g(false), "tr")[0].donem, "");
 });
+
+test("F8 iç not: kaynaklı rakam yokluğunu anlatan sahne ve açıklama cümlesi çıkar; meşru cümle ve kullanıcının sözü kalır", () => {
+  for (const s of ["Güncel, kaynaklı rakamlar bu videoda yok", "Kaynaklı rakam verilmedi. Bu yüzden sayı uydurmuyoruz.", "KAYNAKLI SAYI YOK", "Brifte rakam verilmedi",
+    "No sourced numbers here", "Verified figures were not provided", "We don't make up numbers"]) assert.ok(K.icNot(s), s);
+  for (const s of ["Kaynak yoksa karar da yok", "Güncel stok verisi yok mu?", "Boş oda, geri gelmeyen gece", "Rakam uydurmayın, faturaya bakın", "Kaynaklı rakam yoksa tahmin edersiniz",
+    "Net bir brif hazırlayın", "Your data is missing", "We don't share your data"]) assert.ok(!K.icNot(s), s);
+  const sh = (...satirlar) => ({ satirlar, gorsel: "oda", vurus: 4 }), ob = { aciklama: "Boş oda gelir getirmez. Kaynaklı rakam verilmedi. Doluluğu planlayın.",
+    sahneler: [sh("Boş oda"), sh("Kaynaklı rakam", "verilmedi"), sh("Gece geçti"), sh("Planlayın")] }, once = JSON.stringify(ob), uy = [];
+  const r = K.icNotSil(ob, "Otelde boş oda neye mal olur? Güncel ve kaynaklı rakamlarla anlat.", uy);
+  assert.deepEqual(r.sahneler, [ob.sahneler[0], ob.sahneler[2], ob.sahneler[3]]);
+  assert.equal(r.aciklama, "Boş oda gelir getirmez. Doluluğu planlayın.");
+  assert.deepEqual(uy, [{ kod: "ic_not_silindi", sahne: 1 }]);
+  assert.equal(JSON.stringify(ob), once);
+  const u2 = [];
+  assert.equal(K.icNotSil(ob, "Sayı uydurmuyoruz diyen bir video", u2), ob);
+  assert.equal(K.icNotSil({ ...ob, sahneler: Array(3).fill(ob.sahneler[1]) }, "", u2).sahneler.length, 2, "en az 2 sahne");
+  const temiz = { aciklama: "Tamam.", sahneler: [ob.sahneler[0]] };
+  assert.equal(K.icNotSil(temiz, "", []), temiz);
+  assert.equal(K.icNotSil(null, "", []), null);
+});

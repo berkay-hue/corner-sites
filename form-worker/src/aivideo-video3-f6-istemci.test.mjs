@@ -129,11 +129,11 @@ test("aivideo.js: kabuk 7 ve paletSec yalnız yaratıcı + k7Acik; paletSec doku
   assert.ok(AV.includes("if(govde.mod==='istem'&&govde.kip==='yaratici'&&OZ.k7Acik())govde.kabuk=7;"));
   assert.ok(AV.includes("if(AK.k7Plan(y.film))r.film.kabuk=7;")); assert.equal((AV.match(/paletSec=true/g) || []).length, 1);
   assert.equal(typeof PU.kur, "function"); assert.match(oku("assets/aivideo-puan.js"), /kabukAl\(pid\) === 7\) g\.kabuk = 7/);
-  assert.match(HOST, /https:\/\/smc-sahne\.pages\.dev\/k7\?v=1/);
+  assert.match(HOST, /https:\/\/smc-sahne\.pages\.dev\/k7\?v=2/);
 });
 
 test("?v: değişen dosyalar TR+EN'de aynı yeni sürümde; sahne-host yönetimde de", () => {
-  const V = { "aivideo-sema.js": "f12", "aivideo-sahne-host.js": "f16", "aivideo-ozel.js": "f17", "aivideo-taslak-db.js": "f3", "aivideo-akis.js": "f10", "aivideo-puan.js": "f14", "aivideo-arayuz.js": "f33", "aivideo.js": "f105" };
+  const V = { "aivideo-sema.js": "f12", "aivideo-sahne-host.js": "f17", "aivideo-ozel.js": "f17", "aivideo-taslak-db.js": "f3", "aivideo-akis.js": "f10", "aivideo-puan.js": "f14", "aivideo-arayuz.js": "f33", "aivideo.js": "f105" };
   for (const p of ["ai-video.html", "en/ai-video.html"]) { const h = oku(p); for (const [d, v] of Object.entries(V)) assert.deepEqual([...h.matchAll(new RegExp(`/${d.replace(".", "\\.")}\\?v=(f\\d+)`, "g"))].map(m => m[1]), [v], p + " " + d); }
-  assert.match(oku("hesap/admin.html"), /aivideo-sahne-host\.js\?v=f16/);
+  assert.match(oku("hesap/admin.html"), /aivideo-sahne-host\.js\?v=f17/);
 });
