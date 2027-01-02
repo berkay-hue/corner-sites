@@ -303,6 +303,15 @@ const IYI_PRO = 'sahne(function (c, t, y) {\n' +
   '  P.skor(c, 1250, y.aralik(t, 0, 2), { y: g.y + g.h * 0.85, sonEk: " TL" });\n' +
   '  P.gecis(c, "perde", y.aralik(t, 0.5, 1.5));\n});';
 
+// kp1 v5 (video3 F2): karakter, balon, kareler, etki, kamera, kaynak ve verisiz veri işlevleri gerçek bağlamda (64x64); aynı beklentiler
+const IYI_V5 = 'sahne(function (c, t, y) {\n' +
+  '  y.kareler(2, { egim: 0.05 }, function (k, i) {\n' +
+  '    var g = k.guvenli, a = y.karakter("ada", { x: g.x + g.w * 0.3, y: k.zemin, h: g.h * 0.7, poz: i ? ["yuruyor", "cokmus"] : "tasiyor", gec: y.aralik(t, 0, 2), ifade: i ? "saskin" : "gulen", tut: "kutu", t: t });\n' +
+  '    y.etki(i ? "ter" : "unlem", a, { boy: 8 }); y.balon(i ? "Eyvah" : "Hazır", a, { tur: i ? "bagirma" : "konusma" });\n' +
+  '  });\n' +
+  '  c.save(); y.kamera({ yakin: 1 + y.aralik(t, 0, 2), x: 32, y: 32 }); c.fillStyle = y.palet.fg; c.fillRect(20, 30, 10, 3); c.restore();\n' +
+  '  y.buyukSayi("yok"); y.yuzluk("yok"); y.halka("yok"); y.yaris(["yok", "yok2"]); y.olcek(["yok"]); y.seri(["yok"]); y.kaynak("temsili");\n});';
+
 /* ---------- 1080x1920 kare süresi sahneleri ---------- */
 // Ağır, yalnız k2 API'si: iki kabukta da aynı kod (k3'ün ek yükü = kabuk farkı)
 const AGIR = 'sahne(function (c, t, y) {\n' +
@@ -568,6 +577,15 @@ try {
     bekle(new Set(b1.kareler.map((k) => k && k.ozet)).size > 1, 'y.pro beta sahnesi zamanla değişmiyor');
     bekle(!b1.gunluk.ust.length && !b1.gunluk.kabuk.length && !b1.gunluk.ws.length && !b1.gunluk.stun.length, 'y.pro beta sahnesinde istek: ' + JSON.stringify(b1.gunluk));
     console.log('  y.pro beta (burcIzgara/ilkGor/burc/mum) bitmap özet ' + b1.kareler.map((k) => k && k.ozet).join(','));
+    // v5 kök işlevleri gerçek bağlamda: aynı beklentiler
+    const v1 = await kos(KAD, IYI_V5, { ara: 100, son: 100 });
+    const v2 = await kos(KAD, IYI_V5, { ara: 100, son: 100 });
+    bekle(v1.hz.a && v1.hz.a.ok === true, 'v5 sahnesi hazır değil: ' + JSON.stringify(v1.hz));
+    bekle(v1.durum === 'hazir' && v1.kareler.every((k) => k && k.w === 64 && k.h === 64), 'v5 sahnesi karesi gelmedi: ' + ozetle(v1));
+    bekle(JSON.stringify(v1.kareler.map((k) => k && k.ozet)) === JSON.stringify(v2.kareler.map((k) => k && k.ozet)), 'v5 iki yüklemede farklı bitmap');
+    bekle(new Set(v1.kareler.map((k) => k && k.ozet)).size > 1, 'v5 sahnesi zamanla değişmiyor');
+    bekle(!v1.gunluk.ust.length && !v1.gunluk.kabuk.length && !v1.gunluk.ws.length && !v1.gunluk.stun.length, 'v5 sahnesinde istek: ' + JSON.stringify(v1.gunluk));
+    console.log('  kp1 v5 (karakter/balon/kareler/etki/kamera/kaynak) bitmap özet ' + v1.kareler.map((k) => k && k.ozet).join(','));
   }
 
   /* 2) yayındaki kabuk: kötü sahnelerin hepsi statik denetimde */

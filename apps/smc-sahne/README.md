@@ -39,6 +39,14 @@ yoksa v3 çizimi piksel piksel aynı. Ölçüme üç sayaç eklendi (`kontrastDu
 3:1 altında kalan metin bloğu, saydamlık dahil; `ustCakisma`: saat ile zaman çizgisi kutuları kesişiyor; `ctaKucuk`: kapanışta CTA metni uyarı
 notundan büyük değil). Yayın sırası: 1) bu Pages projesi, 2) site (`aivideo-pro.js?v=p20` KAYNAK `kp1?v=4`, `aivideo-vp-kapi.js?v=p94`),
 3) en son worker. Yayından önce `kp1?v=4` ve yeni p20/p94 adreslerini çağırmayın.
+video3 F2 (`kp1?v=5`, yalnız ekleme; "kp1 eksi ekler = k5" ve eski sahnelerin görüntüsü aynı): kök işlevler `y.karakter` (gövdeli; 10 duruş,
+8 ifade, duruş geçişi, tutulan eşya), `y.balon`, `y.kareler`, `y.etki` (karede en çok 2), `y.kamera`; veri işlevleri `y.buyukSayi`, `y.yuzluk`,
+`y.halka("kimlik", …)` (sayı argümanlı eski `y.halka` aynı), `y.yaris`, `y.olcek`, `y.seri`, `y.kaynak`. Kabuk üç alanı okur: `veri.pro.kart`
+(12 görsel dil kodu; yoksa sade görünüm), `veri.pro.dil` (`tr`/`en`) ve `veri.pro.veriler` (en çok 24 kayıt: `id, kaynak, olgu, deger, birim,
+etiket, donem` + isteğe bağlı `kaynakAd, yil`). Sahne kodu değer yazmaz, kimlik verir; yüzde olmayan, 0–100 dışı, birimi ya da dönemi karışık veri
+yanlış grafik yerine büyük sayıya düşer. Veri çizilen karede `y.kaynak` çağrılmadıysa kaynak satırını kabuk yazar. `y.veri.pro` boyut/derinlik
+sınırları aynı. Karakter görünüşü `proje.tohum` + addan gelir. Yayın sırası: 1) bu Pages projesi, 2) site (`KAYNAK` `kp1?v=5`), 3) en son worker
+(belgeyi yalnız yeni sürümü bildiren istemci alır). Yayından önce `kp1?v=5` adresini çağırmayın; yayından sonra bulunan kabuk hatası `v=6` ile düzeltilir.
 Ölçüm (`--sure`, bu Mac, Chrome 159): Pro ağır sahne 1080x1920 piksel okumalı medyan 9,1–18,5 ms, p90 16,4–30,3 ms (hedef ≤33 ms);
 F19-11 beta sahnesi (burç ızgarası + ilkGor + burç + mum, 1080x1920) piksel okumalı medyan 8,9–15,6 ms, p90 14,7–19,5 ms.
 k5 ağır sahnesi kp1'de k5'in 0,99–1,05 katı. Plan 3 cihazda ölçüm ister; diğer cihazlar açık.

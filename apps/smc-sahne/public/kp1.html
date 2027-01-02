@@ -3655,7 +3655,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     yaz(0, 0, dol);
   }
   /* rakamın arkasındaki ve altındaki süs; veri taşımaz, metnin altında kalır */
-  function rakamSus(c, x0, y, g, b, st, V, p) {
+  function rakamSus(c, x0, y, g, b, st, V, p, orta) {
     var i, W = Y.w, r = mulberry32(ozet('sus' + proje.tohum)); c.lineCap = 'round'; c.lineJoin = 'round';
     if (st.geo) { c.fillStyle = V.iz; c.beginPath(); c.arc(x0 + g * 0.82, y - b * 0.06, b * 0.56 * p, 0, TAM_TUR); c.fill(); c.fillStyle = proKaris(V.z, V.v, 0.32); c.beginPath(); c.moveTo(x0, y + b * 0.5); c.arc(x0, y + b * 0.5, b * 0.6 * p, -_Math.PI / 2, 0); c.closePath(); c.fill(); }
     else if (st.gecis) { c.fillStyle = proKaris(V.z, V.v, 0.16); c.beginPath(); var n = 9; for (i = 0; i <= n; i++) { var a = i / n * TAM_TUR, q = 1 + 0.12 * _Math.sin(i * 2.3 + KR.t * 0.6), px = x0 + g / 2 + _Math.cos(a) * (g * 0.5 + b * 0.18) * (i === n ? 1 + 0.12 * _Math.sin(KR.t * 0.6) : q) * p, py = y + _Math.sin(a) * b * 0.72 * (i === n ? 1 + 0.12 * _Math.sin(KR.t * 0.6) : q) * p; if (i) c.lineTo(px, py); else c.moveTo(px, py); } c.closePath(); c.fill(); }
@@ -3664,7 +3664,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     else if (st.hortum) { c.strokeStyle = proKaris(V.z, V.v, 0.35); c.lineWidth = b * 0.045; for (i = 0; i < 14; i++) { var h = (i / 14) * TAM_TUR; c.beginPath(); c.moveTo(x0 + g / 2 + _Math.cos(h) * b * 0.55, y + _Math.sin(h) * b * 0.55); c.lineTo(x0 + g / 2 + _Math.cos(h) * (b * 0.55 + (g * 0.35 + b * 0.25) * p), y + _Math.sin(h) * (b * 0.55 + b * 0.35 * p)); c.stroke(); } }
     else if (st.kat) { c.fillStyle = V.iz; c.beginPath(); c.ellipse(x0 + g * 0.5, y + b * 0.08, (g * 0.5 + b * 0.16) * p, b * 0.5 * p, -0.05, 0, TAM_TUR); c.fill(); }
     else if (st.tek) { c.fillStyle = V.v; c.fillRect(x0, y + b * 0.47, g * p, b * 0.07); }
-    else if (!st.bos && !st.neon && !st.kalin && st.yer !== 'iso') { c.fillStyle = V.v; c.fillRect(x0, y + b * 0.5, _Math.min(g, b * 0.9) * p, _Math.max(W * 0.008, b * 0.035)); }
+    else if (!st.bos && !st.neon && !st.kalin && st.yer !== 'iso') { c.fillStyle = V.v; var cz = _Math.min(g, b * 0.9) * p; c.fillRect(orta ? x0 + (g - cz) / 2 : x0, y + b * 0.5, cz, _Math.max(W * 0.008, b * 0.035)); }
   }
   function altYazi(v) { return v.etiket; }
   function gec01(p) { return 1 - _Math.pow(1 - p, 3); }
@@ -3693,7 +3693,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       if (k < 1) { B.b *= _Math.max(0.35, 1 - (top - K.h) / (B.b * 1.12)); B.g = gen(c, B.T.sayi, B.b, 900); top = B.b * 1.12 + (B.eb ? B.eb * 1.3 : 0) + B.lh + B.dh; }
       var y0 = K.y + _Math.max(0, (K.h - top) / 2), x0 = hiza === 'left' ? K.x : K.x + (K.w - B.g) / 2, yo = y0 + B.b * 0.52, ax = hiza === 'left' ? K.x : K.x + K.w / 2;
       if (p > 0) {
-        c.globalAlpha = kis(p * 3); rakamSus(c, x0, yo, B.g, B.b, st, V, e);
+        c.globalAlpha = kis(p * 3); rakamSus(c, x0, yo, B.g, B.b, st, V, e, hiza === 'center');
         rakamCiz(c, B.T.sayi, ax, yo + (1 - e) * B.b * 0.3, B.b, st, V, hiza);
         var y = y0 + B.b * 1.12, q = kis((p - 0.35) / 0.5); c.globalAlpha = q;
         if (B.eb) { tekYaz(c, B.T.ek, ax, y + B.eb * 0.6, B.eb, 800, V.fg, hiza); y += B.eb * 1.3; }
@@ -3723,7 +3723,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       c.strokeStyle = st.neon || st.bos ? r : V.fg; c.lineWidth = k * 2; c.strokeRect(x, y, w, h); c.restore();
     }
   }
-  function yuzdeMi(v) { return v.deger >= 0 && v.deger <= 100; }
+  function yuzdeMi(v) { return v.deger >= 0 && v.deger <= 100 && /^(%|y[uü]zde|percent)$/i.test(v.birim.trim()); }
   function yuzlukCiz(c, id, o) {
     var S = { n: 0 };
     try {
@@ -3842,7 +3842,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
           }
         }
         c.globalAlpha = kis(p * 2);
-        var vb = sigdir(c, T[i].tek, lb * 2, 900, sut * 0.86); tekYaz(c, T[i].tek, cx, taban + lb * 1.35, vb, 900, r === V.v ? V.vm : V.fg, 'center');
+        var vb = _Math.min(sigdir(c, T[0].tek, lb * 2, 900, sut * 0.86), sigdir(c, T[1].tek, lb * 2, 900, sut * 0.86)); tekYaz(c, T[i].tek, cx, taban + lb * 1.35, vb, 900, r === V.v ? V.vm : V.fg, 'center');
         yaziBlok(c, olcEt(L[i], donF), cx - sut * 0.45, taban + lb * 2.5, sut * 0.9, lb, 700, V.fg, 'center', 3);
         c.globalAlpha = 1;
         ekleD(cik, _dondur({ x: cx - d / 2, y: taban - d, w: d, h: d }));
