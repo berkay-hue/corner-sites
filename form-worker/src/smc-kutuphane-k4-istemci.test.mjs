@@ -549,7 +549,7 @@ test("f1) ?v: Kütüphane sayfaları varlik-kit f1 + varlik-sayfa f7 (K2) + varl
     assert.ok(a > 0 && b > a && c > b, p + ": varlik → varlik-kit → varlik-sayfa");
     assert.ok(H.includes('href="/assets/varlik.css?v=f51"'), p);
   }
-  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo.js?v=f104"'), p);
+  for (const p of ["ai-video.html", "en/ai-video.html"]) assert.ok(oku(p).includes('/assets/aivideo.js?v=f105"'), p);
   for (const p of ["gorsel.html", "video.html", "en/video.html", "en/visual.html"]) assert.ok(oku(p).includes('/assets/studyo-kurgu-ek.js?v=f55"'), p);
   assert.match(EK, /KIT_V='f11'/);
 });

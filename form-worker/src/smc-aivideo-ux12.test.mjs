@@ -255,9 +255,9 @@ test('D09-1 pencere birincili mürekkep ck-btn--birincil KALIR (amber/data-ck-bi
 test('?v: aivideo.js f56, aivideo.css f38, aivideo-arayuz.js f14, aivideo-editore.js f3 (TR + EN); eski sürüm yok; aivideo.js ≤889 satır', () => {
   for (const h of ['ai-video.html', 'en/ai-video.html']) {
     const H = oku(h);
-    for (const s of ['/assets/aivideo.js?v=f104"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f32"', '/assets/aivideo-editore.js?v=f7"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f105"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f33"', '/assets/aivideo-editore.js?v=f7"']) assert.equal(H.split(s).length - 1, 1, h + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f55"', '/assets/aivideo.css?v=f35"', '/assets/aivideo-arayuz.js?v=f13"', '/assets/aivideo-editore.js?v=f2"']) assert.ok(!H.includes(s), h + ' eski ' + s);
-    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f32') < H.indexOf('/assets/aivideo-editore.js?v=f7') && H.indexOf('/assets/aivideo-editore.js?v=f7') < H.indexOf('/assets/aivideo.js?v=f104'), h + ' sıra');
+    assert.ok(H.indexOf('/assets/aivideo-arayuz.js?v=f33') < H.indexOf('/assets/aivideo-editore.js?v=f7') && H.indexOf('/assets/aivideo-editore.js?v=f7') < H.indexOf('/assets/aivideo.js?v=f105'), h + ' sıra');
   }
   assert.ok(ED.startsWith('/* aivideo-editore.js?v=f7'));
   assert.ok(JS.split('\n').length <= 890, 'aivideo.js ' + JS.split('\n').length);

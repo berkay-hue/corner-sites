@@ -11,8 +11,9 @@
 import { json, fail, sha, decr, noTable, batchLater, olcum, keyOf, reserve, genDay } from "./generate.js";
 import { llmJson, LlmError } from "./llm.js";
 import { AV, PROJE_RE, mulberry, bayrakAcik, tavanDurum, sahteMi, SURE_SAHNE, yonetimMi, SINIRSIZ } from "./aivideo.js";
-import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, sahteKodKlip, ONB_1SA, kabukAdlar } from "./aivideo-sahne-istem.js";
+import { SAHNE_ISTEM_SURUM, SAHNE_YAR_SURUM, SAHNE_YAR2_SURUM, SAHNE_BRIF_MAX, SAHNE_SISTEM_BLOK, SAHNE_SISTEM_YAR_BLOK, SAHNE_SISTEM_YAR3_BLOK, SAHNE_KOD_SEMA, TEKNIK, TEKNIK_KOD, teknikBul, sahneMesaji, sahneMesajiYar, sahneMesajiYarBloklar, sahteKod, YASAK_SOZ, SAHNE_YARK_SURUM, SAHNE_SISTEM_YARK_BLOK, SAHNE_SISTEM_YAR7_BLOK, SAHNE_SISTEM_YARK7_BLOK, sahteKodKlip, ONB_1SA, kabukAdlar } from "./aivideo-sahne-istem.js";
 import { denetleOnar, izCikar, ikonBilinmeyen, k3Kod, klipDenetle, klipGecerli, maskele, varlikKlipGecerli } from "./aivideo-sahne-kontrol.js";
+import { K7_KABUK, K7_SAHNE_SURUM, K7_KLIP_SURUM, k7Damga, k7Kod, k7Isaret, k7Veriler, kisiler, kisiKodlari, katla } from "./aivideo-k7.js";
 import { ikonEsle } from "./aivideo-ikon-esle.js";
 import { varlikKlipDogrula } from "./varlik.js";
 import { GORSEL_KOD, semaEksik, aileSirala, SEKIL_AILE, SEKIL_DILI_AILE } from "./aivideo-gorsel-dil.js";
@@ -23,7 +24,8 @@ import { kol as puanKol, kutuphaneKip, kutuphaneP, kutuphaneCarpan, KUTUPHANE_PU
 // F12-7d 3b: yalnız k3 (klipsiz) sistem bloğu 1 saat (ONB_1SA); B1 de 1 saat, B2 5 dk (sahneMesajiYarBloklar). Öteki üç blok 5 dk, aynen.
 const onbBlok = (text, cc = Object.freeze({ type: "ephemeral" })) => Object.freeze([Object.freeze({ type: "text", text, cache_control: cc })]);
 export const SAHNE_SISTEM_ONB = onbBlok(SAHNE_SISTEM_BLOK), SAHNE_SISTEM_YAR_ONB = onbBlok(SAHNE_SISTEM_YAR_BLOK),
-  SAHNE_SISTEM_YAR3_ONB = onbBlok(SAHNE_SISTEM_YAR3_BLOK, ONB_1SA), SAHNE_SISTEM_YARK_ONB = onbBlok(SAHNE_SISTEM_YARK_BLOK);
+  SAHNE_SISTEM_YAR3_ONB = onbBlok(SAHNE_SISTEM_YAR3_BLOK, ONB_1SA), SAHNE_SISTEM_YARK_ONB = onbBlok(SAHNE_SISTEM_YARK_BLOK),
+  SAHNE_SISTEM_YAR7_ONB = onbBlok(SAHNE_SISTEM_YAR7_BLOK, ONB_1SA), SAHNE_SISTEM_YARK7_ONB = onbBlok(SAHNE_SISTEM_YARK7_BLOK);
 
 // F11c (§2.4 [D#14]) mod "sahne" onceki_hata beyaz listesi: denetim:* sunucunun önceki yanıtındaki kural; calisma/zaman/derleme host
 // çizim hatası (istemci eşlemesi aivideo-ozel.js HOST_HATA). Listede olmayan değer 400 {field:"onceki_hata"} (doğrulamayı B yazar).
@@ -43,9 +45,12 @@ export const K3_SURUM = SAHNE_YAR_SURUM;
 // F12-5 inceleme: k3 istemi her sürüm artışında yeni damga alır (F12-3 av-sahne7-y, F12-4 av-sahne8-y, F12-5 av-sahne9-y, F12-8d av-sahne10-y, F12-7 8b av-sahne11-y, F12-7c av-sahne12-y, F12-7d av-sahne13-y, F12-7e av-sahne14-y, F12-7g av-sahne15-y…); eski k3 damgalı
 // satırlar da k3'tür. Kapı tek damgaya değil bu listeye bakar; k3 sürümü artınca yeni damga listeye kendiliğinden girer (eskiler elle kalır).
 // av-sahne4..6-y k2 damgalarıdır, listeye girmez.
-export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y", K3_SURUM])]);
+export const K3_DAMGA = Object.freeze([...new Set(["av-sahne7-y", "av-sahne8-y", "av-sahne9-y", "av-sahne10-y", "av-sahne11-y", "av-sahne12-y", "av-sahne13-y", "av-sahne14-y", "av-sahne15-y", K3_SURUM])]);
 // F14-3: klip damgalı kod (av-sahne10-yk) da k3'tür (k3 bloğundan türer); K3_DAMGA listesi birebir kalır (F12-5 testi), kapı K3_TUM'e bakar
-const K3_TUM = Object.freeze([...K3_DAMGA, SAHNE_YARK_SURUM]);
+// video3 F6: k7 damgaları da k2 istemciye verilmez (K3_TUM) ve ayrıca kabuk 3 istemciye verilmez (K7_TUM). Klip ayrımı iki damgaya bakar.
+const K7_TUM = Object.freeze([K7_SAHNE_SURUM, K7_KLIP_SURUM]), KLIP_TUM = Object.freeze([SAHNE_YARK_SURUM, K7_KLIP_SURUM]);
+const klipDamga = x => KLIP_TUM.includes(x);
+const K3_TUM = Object.freeze([...K3_DAMGA, SAHNE_YARK_SURUM, ...K7_TUM]);
 const k3Damga = x => K3_TUM.includes(x);
 const K3_YER = K3_TUM.map(() => "?").join(", ");
 const K3_KUTUPHANE_SQL = `SELECT 1 FROM aivideo_kutuphane k JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = ? AND sk.istem_surum IN (${K3_YER})`;
@@ -252,7 +257,7 @@ export function sahneBrif(b) {
 // F12-5: sekil { sd?, fh?, go? } (kullanıcının şekil dili / foto hissi / görsel önerileri; plan brifinden). Yalnız hepsi'de atamaya girer.
 // Çakışma: yaratıcıda kullanıcının şekil dili kazanır (aileler SEKIL_DILI_AILE[sd] içinden, kart ailelerinin yerine); Benzerini yap'ta (eb)
 // kart kazanır → sd ve fh atamaya yazılmaz, aileler kartın; go (içerik nesneleri) iki yolda da kalır.
-export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false, sekil, kb: bayrak, kyon }) {
+export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi, oran, dil, brif, gd, tercihTeknik, kutuphane = true, ebeveynHashler, eb, hepsi = false, sekil, kb: bayrak, kyon, k7 }) {
   const sahneler = film.sahneler, n = sahneler.length;
   const uygunMu = i => Number.isInteger(i) && i > 0 && i < n - 1 && sahneler[i].tur !== "kapanis";
   const rnd = mulberry(parseInt((await sha(`${uid}|${proje}|${day}|yaratici`)).slice(0, 8), 16) >>> 0);
@@ -278,6 +283,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   const aileler = hepsi ? aileSirala(mulberry(parseInt((await sha(`${uid}|${proje}|${day}|aile`)).slice(0, 8), 16) >>> 0), GORSEL_KOD.has(gd) ? gd : null, secilen.length,
     sk.sd ? SEKIL_DILI_AILE[sk.sd] : undefined) : [];
   const hashler = Array.isArray(ebeveynHashler) ? [...new Set(ebeveynHashler.filter(h => typeof h === "string" && HASH_RE.test(h)))].slice(0, SURE_SAHNE[60][1]) : null;
+  const f7 = k7 && hepsi ? k7 : null;  // video3 F6: { abarti, anlati } yalnız k7 planında; atamaya sahne alanları ve k7 kaydı girer
   for (let k = 0; k < secilen.length; k++) {
     const i = secilen[k], sh = sahneler[i], tur = sh.tur;
     let kay = null;
@@ -295,6 +301,7 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
       sure: Math.round((sh.vurus || 4) * 60 / (film.bpm || 120) * 10) / 10, veri: veriSekli(sh, film.baslik), ...(hepsi ? { gorsel: gorselTarif(sh), metin: sahneMetni(sh) } : {}),
       ...(ik.length ? { ik } : {}), ...(aileler[k] ? { sa: aileler[k] } : {}),
       ...(hepsi && typeof sh.klip === "string" && sh.klip ? { klip: sh.klip } : {}),  // F14-3: modelin insansız klip sorgusu (yalnız klip açıkken gelir)
+      ...(f7 ? k7Sahne(sh, dil) : {}),
       ...(!kay && hashler ? { ebeveyn_hashler: hashler } : {}) });
     sh.tur = "ozel";
     sh.ozel = { teknik, yedek_tur: tur };
@@ -309,8 +316,28 @@ export async function yaraticiAta(c, { uid, proje, day, film, ozelAday, ozelSayi
   // F11c (§2.1) + F12-1: yaratıcı sahne istemine giden brif (VERİ). Yalnız hepsi; Geliştir/eski yol atamasında alan yok.
   // Nesne → etiketli satırlar ≤SAHNE_BRIF_MAX (sahneBrif); eski dizi biçimi " · " ile aynı sınırda.
   const brifMetin = !hepsi ? "" : nesne ? sahneBrif(brif) : Array.from(brifler.join(" · ")).slice(0, SAHNE_BRIF_MAX).join("");
-  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk, ...(kg ? { kg } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
+  return { atama: { v: 1, oran, dil, iz, s, ...(brifMetin ? { brif: brifMetin } : {}), ...(GORSEL_KOD.has(gd) ? { gd } : {}), ...(benzer ? { eb } : {}), ...sk, ...(f7 ? { k7: k7Film(sahneler, f7, proje) } : {}), ...(kg ? { kg } : {}) }, ozel: s.map(x => ({ sahne_i: x.sahne_i, teknik: x.teknik, kaynak: x.kaynak })) };
 }
+
+// video3 F6: atamadaki k7 alanları. Sahne: kd kadraj, kr karakterler, vl veri listesi. Film: { v, ab abartı, an anlatı, kr kişiler, kk kod adları };
+// kk bütün sahnelerde aynı kod adını verir: kabuk aynı kişiyi her sahnede aynı çizer, başka projede başka kişi çıkar.
+export const k7Sahne = (sh, dil) => {
+  const vl = k7Veriler(sh, dil);
+  return { ...(sh.kadraj ? { kd: sh.kadraj } : {}), ...(sh.karakterler?.length ? { kr: sh.karakterler } : {}), ...(vl.length ? { vl } : {}) };
+};
+export const k7Film = (sahneler, { abarti, anlati } = {}, tohum = "") => {
+  const kr = kisiler(sahneler);
+  return { v: 1, ...(abarti ? { ab: 1 } : {}), ...(anlati ? { an: anlati } : {}), ...(kr.length ? { kr, kk: kisiKodlari(kr, tohum) } : {}) };
+};
+const k7At = at => !!at?.k7 && typeof at.k7 === "object" && at.k7.v === 1;
+function k7Mesaj(at, s) {
+  const sira = (at.k7.kr || []).map(katla);
+  return { ...(s.kd ? { kadraj: s.kd } : {}), ...(at.k7.ab ? { abarti: true } : {}), ...(at.k7.an ? { anlati: at.k7.an } : {}),
+    karakterler: (s.kr || []).map(k => ({ ...k, kod: at.k7.kk?.[sira.indexOf(katla(k.ad))] })).filter(k => k.kod),
+    veriler: (s.vl || []).map(v => ({ id: v.id, etiket: v.etiket, birim: v.birim })) };
+}
+// Sahne yanıtına giden veri.k7 işareti (istemci veri.k7 olarak kabuğa aynen geçirir); yalnız k7 damgalı kodda
+const k7Yanit = (at, s, damga) => k7Damga(damga) ? { k7: k7Isaret({ kart: at.gd, dil: at.dil, veriler: s.vl }) } : {};
 
 // F12-5: atamaya yazılacak sd/fh/go (yalnız geçerli ve varsayılan dışı değerler; benzer'de sd/fh yok)
 const GO_MAX = 5, GO_KAR = 50;
@@ -615,7 +642,7 @@ export function teknikEtiket(yanit, atanan) {
 
 export async function sahne(c, a) {
   const { env, db, body, origin } = c, uid = a.user.id;
-  const proje = body.proje_id, sahne_i = body.sahne_i, tekrar = body.tekrar === true, k3 = body.kabuk === 3;
+  const proje = body.proje_id, sahne_i = body.sahne_i, tekrar = body.tekrar === true, k7Kabuk = body.kabuk === K7_KABUK, k3 = body.kabuk === 3 || k7Kabuk;
   if (typeof proje !== "string" || !PROJE_RE.test(proje)) return fail("bad_input", 400, origin, { field: "proje_id" });
   if (!sahneIdGecerli(sahne_i)) return fail("bad_input", 400, origin, { field: "sahne_i" });
   if (body.tekrar !== undefined && typeof body.tekrar !== "boolean") return fail("bad_input", 400, origin, { field: "tekrar" });
@@ -631,6 +658,9 @@ export async function sahne(c, a) {
   if (r.iade) return json({ ok: false, error: "iade", yedek: true }, 200, origin);
   const at = atamaOku(r), s = at?.s.find(x => x.sahne_i === sahne_i);
   if (!s) return fail("bad_input", 400, origin, { field: "sahne_i" });
+  // video3 F6: k7 istemi yalnız kabuk:7 gönderen istemcide ve k7 ile planlanmış projede. Ayar (AIVIDEO_F18.k7) plan anında sorulur, burada değil:
+  // ayar sonradan kapanırsa bu projeler üretilmeye ve düzeltilmeye devam eder. kabuk:3 gönderen açık sekme bugünkü istemi ve damgayı alır.
+  const k7 = k7Kabuk && k7At(at);
   // F14-3 (bayrak arkasında): klip sahnesi = k3 + atamada geçerli klip_<sahne_i> (klipYanit yazar; bayrak kapalıyken hiç yok). Klipte zemin
   // çizilmez: YARK istemi, av-sahne10-yk damgası, kütüphane/önbellek/ebeveyn klipsiz kodla karışmaz, kod aday olmaz.
   // K5: kütüphane varlığı zeminli sahne ({kaynak:"varlik"}) da klip sahnesi gibi zeminsiz çizilir (altta kullanıcının görseli/videosu); kisi yok.
@@ -654,20 +684,23 @@ export async function sahne(c, a) {
     // F12-3: k3 ebeveyn kodu k2 istemciye verilmez; şablona düşer (LLM, sayaç, hataSay yok). İnceleme: kütüphaneden gelen (damgasız) ebeveyn
     // de kaynak kütüphane satırına ve kodun kendisine bakılarak elenir.
     if (!k3 && await k3Satir(db, k)) return json({ ok: false, error: "kabuk", yedek: true }, 200, origin);
-    if ((k.istem_surum === SAHNE_YARK_SURUM) !== klip) return json({ ok: false, error: "klip", yedek: true }, 200, origin);  // F14-3
-    return json({ ok: true, kod_id: k.id, kod: k.kod, teknik: k.teknik, kaynak: "ebeveyn" }, 200, origin);
+    if (!k7Kabuk && k7Damga(k.istem_surum)) return json({ ok: false, error: "kabuk", yedek: true }, 200, origin);  // k7 kodu k6 kabukta çizilmez
+    if (klipDamga(k.istem_surum) !== klip) return json({ ok: false, error: "klip", yedek: true }, 200, origin);  // F14-3
+    return json({ ok: true, kod_id: k.id, kod: k.kod, teknik: k.teknik, kaynak: "ebeveyn", ...k7Yanit(at, s, k.istem_surum) }, 200, origin);
   }
 
   if (!tekrar) {  // aynı plan için üretilmiş, hatasız son kod bedava döner
     // F12-7f 2E inceleme 2: sıra yalnız id DESC (hata satırları süzülür); 'cizildi' önceliği elle yeniden üretilen, onayı henüz yazılamamış
     // daha yeni kodu eski onaylı kodla gölgelerdi. Kabuk tekrarında elenen kod kabuk:geri ile 'hata' olur (bir kez yeniden denenir).
     // F12-3: k2 istemciye k3 damgalı kod ve k3 kaynaklı kütüphane kodu önbellekten dönmez (en yeni uygun satır döner ya da yeniden üretilir)
-    const eski = await db.prepare(`SELECT id, kod, teknik, kaynak FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
-      AND created_at >= ?${k3 ? (klip ? " AND istem_surum = ?" : " AND (istem_surum IS NULL OR istem_surum != ?)") : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${K3_YER})) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
+    // video3 F6: klipte izinli, klipsizde dışlanan damgalar; kabuk 3 istemciye k7 damgalı kod hiç dönmez
+    const kDamga = k7Kabuk ? KLIP_TUM : klip ? [SAHNE_YARK_SURUM] : [SAHNE_YARK_SURUM, ...K7_TUM], yer = l => l.map(() => "?").join(", ");
+    const eski = await db.prepare(`SELECT id, kod, teknik, kaynak, istem_surum FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? AND durum != 'hata'
+      AND created_at >= ?${k3 ? (klip ? ` AND istem_surum IN (${yer(kDamga)})` : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${yer(kDamga)}))`) : ` AND (istem_surum IS NULL OR istem_surum NOT IN (${K3_YER})) AND (kutuphane_id IS NULL OR NOT EXISTS (SELECT 1 FROM aivideo_kutuphane k
       JOIN aivideo_sahne_kod sk ON sk.id = k.kaynak_kod_id WHERE k.id = aivideo_sahne_kod.kutuphane_id AND sk.istem_surum IN (${K3_YER})))`} ORDER BY id DESC LIMIT 1`)
-      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? [SAHNE_YARK_SURUM] : [...K3_TUM, ...K3_TUM])).first();
+      .bind(uid, proje, sahne_i, r.created_at, ...(k3 ? kDamga : [...K3_TUM, ...K3_TUM])).first();
     // İnceleme: SQL damga/kütüphane zinciriyle eler; zinciri kopmuş (NULL kaynak_kod_id) k3 kod içerikle elenir, yeniden üretime düşer
-    if (eski && (k3 || !k3Kod(eski.kod))) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true }, 200, origin);
+    if (eski && (k3 || !k3Kod(eski.kod))) return json({ ok: true, kod_id: eski.id, kod: eski.kod, teknik: eski.teknik, kaynak: eski.kaynak, onbellek: true, ...k7Yanit(at, s, eski.istem_surum) }, 200, origin);
   }
   // F11b Geliştir: değiştirilecek eski kod (kullanıcının kendi kodu; başkasınınki 404). Ebeveynde standart olan sahnede eski kod yok.
   let eski = null;
@@ -677,7 +710,7 @@ export async function sahne(c, a) {
     if (!eski) return fail("not_found", 404, origin);
   }
   // F12-3: k2 istemcide k3 eski kod istemde örnek olmaz (y.ikon kopyalanırdı); kopya denetimi yine eski kodla yapılır
-  const eskiIstem = eski && (k3 ? (eski.istem_surum === SAHNE_YARK_SURUM) === klip : (!k3Damga(eski.istem_surum) && !k3Kod(eski.kod))) ? eski : null;  // F14-3: klip/klipsiz örnek karışmaz
+  const eskiIstem = eski && (k3 ? klipDamga(eski.istem_surum) === klip && (k7 || !k7Damga(eski.istem_surum)) : (!k3Damga(eski.istem_surum) && !k3Kod(eski.kod))) ? eski : null;  // F14-3: klip/klipsiz örnek karışmaz
   const gelistirme = s.yonerge && typeof s.yonerge === "object" ? { yonerge: s.yonerge, ...(eskiIstem ? { kod: eskiIstem.kod } : {}) } : null;
   // F11c D (inceleme F1): sahne başı 'avsd'/'avsh'/'avsb' sayaçları plan günü r.day'de tutulur ve genCleanup 2 gün sonra siler; daha eski
   // planda sınır sıfırlanır, bedava LLM olurdu. Yeni kod yalnız bugün/dün planlanan projeye; eskisi şablona düşer (önbellek + ebeveyn yukarıda).
@@ -720,6 +753,7 @@ export async function sahne(c, a) {
     let k = await db.prepare("SELECT id, kod, teknik FROM aivideo_kutuphane WHERE id = ? AND durum = 'onayli'").bind(s.kutuphane_id).first();
     // F12-3: kaynağı k3 damgalı kütüphane kodu k2 istemciye verilmez; aday LLM üretimine düşer (kütüphane kodu yokmuş gibi).
     // İnceleme: kaynak zinciri kopmuşsa koddan okunur; k3 kütüphane kodu kullanıcı satırına K3_SURUM damgasıyla yazılır (zincir orada sürer)
+    if (k && !k7Kabuk && k7Kod(k.kod)) k = null;  // k7 yardımcısı kullanan kod k6 kabukta çizilmez (bugün aday olmaz; ek güvence)
     const kK3 = !!k && (k3Kod(k.kod) || await k3Kutuphane(db, k.id));
     if (k && !k3 && kK3) k = null;
     if (k) {
@@ -765,7 +799,7 @@ export async function sahne(c, a) {
     } else if (!oncekiHata.startsWith("denetim:") && Number.isSafeInteger(kid) && kid > 0) {
       const ok = await db.prepare("SELECT kod, istem_surum FROM aivideo_sahne_kod WHERE id = ? AND user_id = ? AND proje_id = ? AND sahne_i = ? AND durum = 'hata'")
         .bind(kid, uid, proje, sahne_i).first();
-      if (typeof ok?.kod === "string" && (k3 ? (ok.istem_surum === SAHNE_YARK_SURUM) === klip : (!k3Damga(ok.istem_surum) && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
+      if (typeof ok?.kod === "string" && (k3 ? klipDamga(ok.istem_surum) === klip && (k7 || !k7Damga(ok.istem_surum)) : (!k3Damga(ok.istem_surum) && !k3Kod(ok.kod)))) onceki.kod = ok.kod;  // F12-3: k3 kodu k2 istemine örnek olmaz
     }
     // F11d §3b: biçim reddinde reddedilen kodun son 300 karakteri atamada (kuyruk_<sahne_i>) durur; tekrar istemine <onceki_kuyruk> olarak gider
     const kuy = at["kuyruk_" + sahne_i];
@@ -779,12 +813,13 @@ export async function sahne(c, a) {
     else if (yar) {
       o = await llmJson(env, c.io.fetch, {
         // F12-3: kabuk:3 → k3 bloğu + ÖNERİLEN İKONLAR (atamadaki ik, yalnız gerçek ikon adı); k2 → eski blok ve mesaj birebir
-        system: klip ? SAHNE_SISTEM_YARK_ONB : k3 ? SAHNE_SISTEM_YAR3_ONB : SAHNE_SISTEM_YAR_ONB, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
+        system: k7 ? (klip ? SAHNE_SISTEM_YARK7_ONB : SAHNE_SISTEM_YAR7_ONB) : klip ? SAHNE_SISTEM_YARK_ONB : k3 ? SAHNE_SISTEM_YAR3_ONB : SAHNE_SISTEM_YAR_ONB, schema: SAHNE_KOD_SEMA, maxTokens: AV.MAX_TOK_SAHNE, timeout: AV.T_SAHNE, model: t.model, tekDeneme: true,
         // F12-7c: klipsiz k3 → üç content bloğu (sabit + video-ortak önbellekli, sahne kuyruğu sonda); k2 ve klip tek dizgi, birebir
         user: (k3 && !klip ? sahneMesajiYarBloklar : sahneMesajiYar)({ ...yarMesajVeri(at, s, onceki), ...(gelistirme ? { gelistirme } : {}), ...(k3 && Array.isArray(s.ik) ? { ikonlar: s.ik } : {}),
           ...(k3 && Object.hasOwn(SEKIL_AILE, s.sa) ? { aile: s.sa, onceAile: at.s.find(x => x.sahne_i === s.sahne_i - 1)?.sa } : {}),  // F12-4: k3 + atamada sa
           ...(k3 ? { ...sekilMesaj(at), k3: true } : {}),  // F12-5: k3 + atamada sd/fh/go; F12-8d: k3 KOMŞU "ana şekli" demez (k2 birebir)
-          ...(klip ? { klip: true, fotoHissi: false, ...(klipKisi ? { klipKisi: true } : {}) } : {}) }),  // F14-3: KLİP satırı, foto hissi (doku) yok
+          ...(klip ? { klip: true, fotoHissi: false, ...(klipKisi ? { klipKisi: true } : {}) } : {}),
+          ...(k7 ? { k7: k7Mesaj(at, s) } : {}) }),  // F14-3: KLİP satırı, foto hissi (doku) yok
       });
     } else {
       const son = gelistirme ? [] : await sonTeknikler(db, uid, 5);  // Geliştir yapıyı korur: "son tekniklere benzeme" satırı yok
@@ -799,7 +834,7 @@ export async function sahne(c, a) {
   }
   if (o) {
     // dizgi içi çıplak satır sonu ölçülü onarılır (denetleOnar); biçim hatasının alt nedeni (ayrinti) yanıta ve günlüğe gider
-    d = denetleOnar(o.obj?.kod, new Set(at.iz || []));
+    d = denetleOnar(o.obj?.kod, new Set(at.iz || []), { k7 });
     if (d.onarim) { o.obj.kod = d.kod; console.log("aivideo sahne onarim", d.onarim, sahne_i); }
     if (d.ciplak) console.log("aivideo sahne onar:ciplak", d.ciplak, sahne_i);  // F12-7d 2b: çıplak yardımcıya y. öneki
     if (!d.ok) {
@@ -869,18 +904,20 @@ export async function sahne(c, a) {
     if (klip && String(err.why).startsWith("denetim:klip")) {
       const ilk = await ilkKod();
       if (!(await bitti(ilk))) return iadeYanit();
-      const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: SAHNE_YARK_SURUM, model: o?.model, kod: sahteKodKlip,
+      const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: k7 ? K7_KLIP_SURUM : SAHNE_YARK_SURUM, model: o?.model, kod: sahteKodKlip,
         boyut: new TextEncoder().encode(sahteKodKlip).length, aday: false, gorsel_dil: at.gd });
       console.log("aivideo sahne klip_yedek", sahne_i);
-      return json({ ok: true, kod_id: ins.meta.last_row_id, kod: sahteKodKlip, teknik, kaynak: "llm", klip_yedek: true }, 200, origin);
+      return json({ ok: true, kod_id: ins.meta.last_row_id, kod: sahteKodKlip, teknik, kaynak: "llm", klip_yedek: true, ...(k7 ? k7Yanit(at, s, K7_KLIP_SURUM) : {}) }, 200, origin);
     }
     return json({ ok: false, error: kod, yedek: true, ...(err.ayrinti ? { ayrinti: err.ayrinti } : {}), ...iadeAlan(await kesin()) }, 200, origin);
   }
   if (yar && !sahte) teknik = teknikEtiket(o.obj?.teknik, teknik);
   const ilk = await ilkKod();
   if (!(await bitti(ilk))) return iadeYanit();
-  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: klip ? SAHNE_YARK_SURUM : yar ? (k3 ? SAHNE_YAR_SURUM : SAHNE_YAR2_SURUM) : SAHNE_ISTEM_SURUM, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: klip ? false : d.aday, gorsel_dil: at.gd });
-  return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm" }, 200, origin);
+  const damga = k7 && yar ? (klip ? K7_KLIP_SURUM : K7_SAHNE_SURUM) : klip ? SAHNE_YARK_SURUM : yar ? (k3 ? SAHNE_YAR_SURUM : SAHNE_YAR2_SURUM) : SAHNE_ISTEM_SURUM;
+  // video3 F6: k7 yardımcısı kullanan kod filmin kişilerine bağlıdır ve k6 kabukta çizilmez → kütüphane adayı olmaz
+  const ins = await kodKaydet(db, { uid, proje, sahne_i, teknik, kaynak: "llm", istem_surum: damga, model: o.model, kod: o.obj.kod, boyut: d.boyut, aday: klip || (k7 && k7Kod(o.obj.kod)) ? false : d.aday, gorsel_dil: at.gd });
+  return json({ ok: true, kod_id: ins.meta.last_row_id, kod: o.obj.kod, teknik, kaynak: "llm", ...k7Yanit(at, s, damga) }, 200, origin);
 }
 
 // ---- mod "sahne_sonuc" ----
@@ -897,7 +934,7 @@ export async function sahneSonuc(c, a) {
   if (!k) return fail("not_found", 404, origin);
   // İnceleme: k3 kodu k2 kabukta (eski sekme, geri alınmış istemci) çizilemez; bu beyan kodu 'hata' yapmaz ve kütüphane hata sayacına
   // girmez (sağlam k3 kütüphane kodu k2 beyanlarıyla gizlenmesin). Yeni istemci kabuk:3 gönderir; ok:true beyanı her zaman sayılır.
-  if (!body.ok && body.kabuk !== 3 && await k3Satir(db, k)) {
+  if (!body.ok && body.kabuk !== K7_KABUK && (body.kabuk === 3 ? k7Damga(k.istem_surum) : await k3Satir(db, k))) {
     console.log("aivideo sahne kabuk_uyumsuz", id);
     return json({ ok: true }, 200, origin);
   }
@@ -907,7 +944,7 @@ export async function sahneSonuc(c, a) {
   // Kredi sayaçlarına (ozel_ok/ozel_hata) ve iadeye DOKUNMAZ: kodu zaten almış istemci beyanla fark iadesi alamaz;
   // iade yalnız sunucunun gördüğü hatalardan (LLM, denetim, tavan → hataSay) doğar.
   if (!body.ok && body.hata) console.log("aivideo sahne cizim hatasi", id, body.hata.slice(0, 80));
-  if (k.kaynak === "llm" && k.aday && body.ok && TEKNIK_KOD.has(k.teknik) && k.istem_surum !== SAHNE_YARK_SURUM) {  // F14-3: klip kodu aday olmaz
+  if (k.kaynak === "llm" && k.aday && body.ok && TEKNIK_KOD.has(k.teknik) && !klipDamga(k.istem_surum)) {  // F14-3: klip kodu aday olmaz
     const r = await sonSatir(db, uid, k.proje_id);
     const at = r && atamaOku(r), oran = at?.oran || null, gd = GORSEL_KOD.has(at?.gd) ? at.gd : null;
     const deger = [k.kod, await sha(k.kod), k.teknik, oran, k.id, uid, Date.now()];

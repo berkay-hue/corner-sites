@@ -557,6 +557,37 @@
       'Ready-made vs custom kitchens: compare price, delivery time and daily use. Say who each one suits.', 'Karşılaştırma', 'Side by side',
       'Hazır mutfak mı, ölçüye özel mi?', 'Ready-made or custom kitchen?'],
   ];
+  /* video3 F6: k7 açık hesapta altı tür. Çip yalnız istemi yazar; görsel dili ve stili seçmez */
+  const ORNEKLER7 = [
+    ['kinetic', 'Muhasebe ofisinde ay sonu: beklenti ve gerçek. Karikatür olsun. Beklentide evraklar zamanında ve düzenli gelir; gerçekte hepsi son gün, koli içinde gelir.',
+      'Month-end at an accounting office: expectation vs reality, as a cartoon. Expected: tidy files, on time. Reality: a box full of receipts on the last day.', 'Beklenti ve gerçek', 'Expectation vs reality',
+      'Muhasebe ofisinde ay sonu', 'Month-end at an accounting office'],
+    ORNEKLER[0],
+    ['oynat', 'Ofislere düzenli temizlik hizmeti veriyoruz. 30 saniyede anlat: sabaha hazır ofis, sabit ekip, kolay planlama. Sonda teklif alma çağrısı olsun.',
+      'We clean offices on a regular schedule. Explain it in 30 seconds: an office ready each morning, a steady team, easy planning. End with a call to request a quote.', 'Ürün 30 saniyede', 'Product in 30 seconds',
+      'Ofis temizliği: hazır ofis, sabit ekip', 'Office cleaning: steady team, easy planning'],
+    ORNEKLER[2],
+    ['kalp', 'Kafelere kahve çekirdeği satıyoruz. “Daha ucuzunu buluyoruz” diyen müşteriye dürüst bir cevap ver; taze kavrumun farkını göster, tadıma davet et.',
+      'We sell coffee beans to cafes. Give an honest answer to customers who say “we can find it cheaper”; show what fresh roasting changes and invite them to a tasting.', 'İtiraza cevap', 'Answer an objection',
+      '“Daha ucuzu var” diyen müşteriye', 'For “we can find it cheaper”'],
+    ['grid', 'Bir kavanoz reçelin tarladan rafa yolculuğunu perde arkasıyla anlat: meyve seçimi, pişirme, kalite kontrol, paketleme. Sıcak ve iştah açıcı olsun.',
+      'Go behind the scenes of a jar of jam, from field to shelf: picking fruit, cooking, quality check, packing. Make it warm and appetising.', 'Perde arkası', 'Behind the scenes',
+      'Bir kavanoz reçel, tarladan rafa', 'A jar of jam, from field to shelf'],
+  ];
+  const ornekMi = m => ORNEKLER.concat(ORNEKLER7).some(x => x[1] === m || x[2] === m);
+  /* yenileyici(k, sinif, ciz) → k.yenile(k7): örnek listesi kota yanıtı gelince 3'ten 6'ya döner; durum aynıysa dokunulmaz, kilit korunur */
+  function yenileyici(k, sinif, ciz) {
+    let son = false;
+    k.yenile = (k7) => {
+      if (!!k7 === son) return false;
+      son = !!k7;
+      const eski = k.querySelectorAll(sinif), kilitli = !!(eski[0] && eski[0].disabled);
+      eski.forEach(b => b.remove());
+      (son ? ORNEKLER7 : ORNEKLER).forEach(ciz);
+      if (kilitli) k.querySelectorAll(sinif).forEach(b => { b.disabled = true; });
+      return true;
+    };
+  }
   /* örnek film (telefon dışı önizleme): bir işletmenin paylaşacağı önce/sonra */
   const ORNEK_FILM = {
     tr: { konu: 'Eski dükkân, yeni kafe', once: 'Karanlık ve dağınık', sonra: 'Ferah ve davetkâr', cta: 'Sıra senin mekânında' },
@@ -569,13 +600,15 @@
     const h = el('p', 'av-ornek-baslik', EN ? 'Try an example' : 'Bir örnekle dene'); h.id = hid; k.appendChild(h);
     const n = el('p', 'ipucu av-ornek-neden', EN ? 'You can pick an example once this finishes.' : 'İş bitince bir örnek seçebilirsin.'); n.id = hid + '-n'; n.hidden = true; k.appendChild(n);
     k.setAttribute('role', 'group'); k.setAttribute('aria-labelledby', hid);
-    ORNEKLER.forEach(x => {
+    const ciz = x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'av-ornek'); b.type = 'button'; b.setAttribute('data-konu', konu);
       b.appendChild(ikon(x[0], 'av-ornek-ikon'));
       const y = el('span', 'av-ornek-yazi'); y.appendChild(el('span', 'av-ornek-ad', EN ? x[4] : x[3])); y.appendChild(el('span', 'av-ornek-ozet', EN ? x[6] : x[5])); b.appendChild(y);
-      b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
+      b.addEventListener('click', () => { if (k.dur && k.dur(konu)) return; if (o.sec) o.sec(konu); });
       k.appendChild(b);
-    });
+    };
+    ORNEKLER.forEach(ciz);
+    yenileyici(k, '.av-ornek', ciz);
     return k;
   }
   /* ornekKilit(k, q) → UX bölüm 4 (G5-3): örnek döşemeleri yerel disabled (sekme sırasından çıkar, ekran okuyucu "soluk" der,
@@ -699,12 +732,16 @@
     b0.setAttribute('aria-hidden', 'true'); k.appendChild(b0);
     k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Try an example' : 'Bir örnekle dene');
     /* video3 F1: çipte kısa etiket (erişilebilir ad = görünen ad), tık tam istemi yazar; inceleme #1'in üç nokta kuralı (CSS) yedek olarak durur */
-    ORNEKLER.forEach(x => {
+    const ciz = x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'btn btn-cizgi av-ornek-cip'); b.type = 'button'; b.setAttribute('data-konu', konu);
       b.appendChild(el('span', 'av-ornek-cip-yazi', EN ? x[4] : x[3]));
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
-    });
+    };
+    ORNEKLER.forEach(ciz);
+    yenileyici(k, '.av-ornek-cip', ciz);
+    const yenile0 = k.yenile;
+    k.yenile = k7 => { const r = yenile0(k7); if (r) g(); return r; };
     let bagli = false, RO = null;
     const coz = () => { if (RO) RO.disconnect(); RO = null; if (cipCoz === coz) cipCoz = null; };
     const g = () => { if (k.isConnected === false) { if (bagli) coz(); return; } bagli = true; tasmaYaz(k); };
@@ -1174,5 +1211,5 @@
     return { yaz, oku, sil };
   }
 
-  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ORNEK_FILM, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay, istemDepo };
+  return { ALT, segment, tarzSec, tarzKapat, kart, palet, grup, temaUygula, VARS, ikon, dugmeYaz, ikonDugme, acikIlk, acikKaydir, acikTakas, sahneUst, ilerle, cubuk, ILERLEME, disaIlerleme, disaDosyalar, ORNEKLER, ORNEKLER7, ornekMi, ORNEK_FILM, ornekler, ornekKilit, ornek, ornekKapat, basIzgara, turev, tasmaYaz, ornekKatla, ornekCip, projeGit, ayrintiOzet, aiAlanSay, istemDepo };
 });

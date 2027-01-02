@@ -325,6 +325,11 @@ test("motor: kare 0 kapak (kanca yazısı tam görünür), belirlenim, rozet, ku
   const c2 = sahteCtx(1080, 1920);
   M.ciz(c2, film, t);
   assert.ok(!c2.log.some(c => c[0] === "strokeRect"), "önizleme kapalıyken çerçeve çizilmez");
+  /* video3 F6: k7 özel sahnesinde başlık güvenli alanın tepesinden başlar; rozet onun üstünde kalır. k3 ve şablon sahnesi eskisi gibi. */
+  const rozetY = f => { const c = sahteCtx(1080, 1920); M.ciz(c, f, t); return c.log.find(e => e[0] === "fillText" && e[1] === "Temsili veri")[3]; };
+  const k3 = kopya(film); k3.sahneler[di].tur = "ozel"; const k7 = { ...kopya(k3), kabuk: 7 };
+  assert.ok(rozetY(film) > G.y); assert.equal(rozetY(k3), rozetY(film)); assert.equal(rozetY({ ...kopya(film), kabuk: 7 }), rozetY(film));
+  assert.ok(rozetY(k7) < G.y && rozetY(k7) > 100, "k7 rozeti güvenli alanın hemen üstünde: " + rozetY(k7));
 
   const kay = kopya(film);
   kay.sahneler[di].grafik.kaynakli = true;

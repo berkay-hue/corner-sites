@@ -1,4 +1,4 @@
-/* aivideo-taslak-db.js?v=f2 — SmcAvTaslakDb: AI Video taslak katmanı (AX2 Y1). aivideo.js'ten taşındı; kod ve davranış aynı.
+/* aivideo-taslak-db.js?v=f3 — SmcAvTaslakDb: AI Video taslak katmanı (AX2 Y1). aivideo.js'ten taşındı; kod ve davranış aynı.
    aivideo-taslak-yaz.js'ten SONRA, aivideo.js'ten ÖNCE yüklenir. Taslak deposunu (IndexedDB) yalnız bu dosya açar (dbAc/islem);
    aivideo.js'te sil + Geri al (silGit) depoya bu dosyanın dbAc/islem'i üstünden yazar, kendi bağlantısını açmaz.
    - Depo: ad 'smc-aivideo-taslak', sürüm 1 (yükseltilmez), nesne deposu 'taslak' (keyPath id). Ad değişirse studyo-kabuk.js
@@ -39,12 +39,12 @@ function kayitOku(x){
      sahneler yalnız sahne bazında temizlenir (düzenleyicideki sahneDene ile aynı) */
   var ham=Array.isArray(f.sahneler)?f.sahneler.slice(0,S.AV.SAHNE_HAM):[],ss=[];
   for(var i=0;i<ham.length&&ss.length<S.AV.SAHNE;i++){var sh=S.sahneTemizle(ham[i],{tr:dil==='tr',kaynakli:true});if(sh)ss.push(sh)}
-  if(ss.length===r.film.sahneler.length)r.film.sahneler=ss;if(VRM)VRM.filmIsle(r.film,f);if(typeof x.kabuk==='number'&&typeof OZ.kabuk==='number'&&x.kabuk>OZ.kabuk)r.film.sahneler.forEach(function(sh){if(sh&&sh.ozel&&sh.ozel.kod)delete sh.ozel.kod}); /* F12-3: daha yeni kabukla yazılmış özel kod bu istemcide çizilemez → kod düşer, sunucudan yeniden istenir */
+  if(ss.length===r.film.sahneler.length)r.film.sahneler=ss;if(VRM)VRM.filmIsle(r.film,f);if(typeof x.kabuk==='number'&&typeof OZ.kabuk==='number'&&x.kabuk>OZ.kabuk&&x.kabuk!==7)r.film.sahneler.forEach(function(sh){if(sh&&sh.ozel&&sh.ozel.kod)delete sh.ozel.kod}); /* F12-3: daha yeni kabukla yazılmış özel kod bu istemcide çizilemez → kod düşer, sunucudan yeniden istenir */if(x.kabuk===7)r.film.kabuk=7;/* video3 F6: k7 projesi k7'de açılır (ayar kapansa da) */
   return {id:x.id,film:r.film,oran:ORANLAR.indexOf(x.oran)>=0?x.oran:'9:16',sure:S.SURE.indexOf(x.sure)>=0?x.sure:30,
     logo:typeof Blob!=='undefined'&&x.logo instanceof Blob?x.logo:null,logoAyar:logoAyarAl(x.logoAyar),tarih:typeof x.tarih==='number'&&isFinite(x.tarih)?x.tarih:0,
     ses:SV?SV.durumTemizle(x.ses):null,parca:w.SmcAvSes&&typeof x.parca==='string'&&w.SmcAvSes.parcaGecerli(x.parca)?x.parca:'oto',kilit:AK.kilitAl(x.kilit),tv:AK.tvAl(x.tv)}}
 function taslakKaydet(){var P=ac();if(!P||!w.indexedDB)return;var p=P;
-  var kayit={id:P.id,ad:S.metin(P.film.baslik,60),film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,sure:P.sure,logo:P.logo||null,logoAyar:logoAyarAl(P.logoAyar),tarih:Date.now(),sahip:sahip(),kabuk:OZ.kabuk,
+  var kayit={id:P.id,ad:S.metin(P.film.baslik,60),film:JSON.parse(JSON.stringify(P.film)),oran:P.oran,sure:P.sure,logo:P.logo||null,logoAyar:logoAyarAl(P.logoAyar),tarih:Date.now(),sahip:sahip(),kabuk:S.filmKabuk?S.filmKabuk(P.film):OZ.kabuk,
     ses:P.sesDurum?P.sesDurum():null,parca:P.parca||'oto',kilit:P.vr?P.vr.kilit():null,tv:AK.tvAl(P.tv)};
   /* E3': kendi taslağı 10/10 iken yeni id yazılmaz, hiçbir taslak kendiliğinden silinmez; kaydedilemeyen kayıt bellekte bekler (taslak silinince yazılır), uyarı + "Bir taslak sil" */(TY?dbAc().then(function(db){return TY.kaydet(db,kayit,kayitOku,sahip())}):islem('readwrite',function(st){return st.put(kayit)})).then(function(r){var dolu=!!(r&&r.dolu);if(dolu){TY.bekle(kayit);if(!p.doluDuyur)c.duyur(TY.metin('kaydedilmedi',EN));p.doluDuyur=1}else{p.doluDuyur=0;if(TY)TY.birak(kayit.id)}
     if(ac()===p&&p.kayitDurum){if(TY)TY.durumYaz(p.kayitDurum,dolu,EN,c.taslaklar,T('Taslak bu cihaza kaydedildi.','Draft saved on this device.'),p.doluKutu);else p.kayitDurum.textContent=T('Taslak bu cihaza kaydedildi.','Draft saved on this device.')}},function(){if(ac()===p&&p.kayitDurum)p.kayitDurum.textContent=T('Taslak kaydedilemedi.','Could not save the draft.')})}

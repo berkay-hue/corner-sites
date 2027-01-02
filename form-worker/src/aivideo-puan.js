@@ -20,6 +20,7 @@ import { ISTEM_SURUM, ISTEM_FIKIR_SURUM, GELISTIR_SURUM } from "./aivideo-istem.
 import { SAHNE_YAR_SURUM } from "./aivideo-sahne-istem.js";
 import { PUAN_HEDEF, etiketBul, etiketUyar } from "./aivideo-puan-etiket.js";
 import { ipNet } from "./platform.js";
+import { K7_FIKIR_SURUM, K7_YAR_SURUM, K7_SAHNE_SURUM, K7_GELISTIR_SURUM, K7_KLIP_SURUM } from "./aivideo-k7.js";
 import { ipIz, kol, kabukAd, puanBayrak, KUTUPHANE_KARA_SQL, KUTUPHANE_KARA_SIL_SQL, ozetYok, ozetYokIsaretle } from "./aivideo-puan-ogren.js";
 import { raporHafta } from "./aivideo-puan-rapor.js";
 // Not: aivideo.js ↔ bu dosya döngüsel içe aktarım; AV, PROJE_RE, YAR_SURUM, ipNet yalnız işlev içinde okunur (modül yüklenirken yok).
@@ -39,8 +40,9 @@ export const notTemizle = s => s.normalize("NFC").replace(BOSLUK_YAP, " ").repla
 // İnceleme (F12-3): sahne hedefinde SAHNE_YAR_SURUM puanlanan kodun damgasıdır (k2 istemci kodu av-sahne6-y, k3 av-sahne7-y, F12-4 sonrası av-sahne8-y); damgasız
 // (kütüphane) ya da standart kodda sabit kalır. F13-2a: ek = { kabuk, kol } sonda (kabuk k3/k5/null beyaz liste, kol k/o; ek yoksa eski biçim).
 const SAHNE_YAR_RE = /^av-sahne\d+-y(?:k\d*)?$/;  // F14-3: klip damgası (av-sahne10-yk) da yaratıcı sahne sürümü; F14-5b: yk2, yk3…
-export const puanSurum = (sahne, ek) => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM, YAR_SURUM,
-  SAHNE_YAR_SURUM: typeof sahne === "string" && SAHNE_YAR_RE.test(sahne) ? sahne : SAHNE_YAR_SURUM, GELISTIR_SURUM,
+// video3 F6: ek.k7 (film k7 istemiyle üretildi) → k7 sürümleri; yoksa çıktı bayt bayt eski.
+export const puanSurum = (sahne, ek) => JSON.stringify({ ISTEM_SURUM, ISTEM_FIKIR_SURUM: ek?.k7 ? K7_FIKIR_SURUM : ISTEM_FIKIR_SURUM, YAR_SURUM: ek?.k7 ? K7_YAR_SURUM : YAR_SURUM,
+  SAHNE_YAR_SURUM: typeof sahne === "string" && SAHNE_YAR_RE.test(sahne) ? sahne : ek?.k7 ? K7_SAHNE_SURUM : SAHNE_YAR_SURUM, GELISTIR_SURUM: ek?.k7 ? K7_GELISTIR_SURUM : GELISTIR_SURUM,
   ...(ek ? { kabuk: kabukAd(ek.kabuk), kol: ek.kol === "k" ? "k" : "o" } : {}) });
 // Kontrol payı (puan yolu, üretim değil): okunamazsa varsayılan 20
 const kontrolPay = async db => {
@@ -95,6 +97,7 @@ const UPSERT_IZ = upsertSql(true), UPSERT = upsertSql(false);
 const SAHIP_SQL = `SELECT 1 FROM aivideo_sonuc WHERE user_id = ? AND proje_id = ? AND mod = 'plan'
   UNION ALL SELECT 1 FROM aivideo_proje WHERE user_id = ? AND proje_id = ?
   UNION ALL SELECT 1 FROM aivideo_puan WHERE user_id = ? AND proje_id = ? LIMIT 1`;
+const K7_SQL = "SELECT 1 FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND istem_surum IN (?, ?) LIMIT 1";
 // sahnenin kodu: çizilmiş kod önce, sonra en yeni (aynı sahne yeniden üretildiyse son hâli)
 const KOD_SQL = "SELECT id, istem_surum, kaynak, kutuphane_id FROM aivideo_sahne_kod WHERE user_id = ? AND proje_id = ? AND sahne_i = ? ORDER BY durum = 'cizildi' DESC, id DESC LIMIT 1";
 
@@ -126,7 +129,10 @@ export async function puan(c, a) {
       db.prepare(SAHIP_SQL).bind(uid, v.proje, uid, v.proje, uid, v.proje),
     ];
     if (v.hedef === "sahne") sorgu.push(db.prepare(KOD_SQL).bind(uid, v.proje, v.sahne_i));
-    const [gor, sahip, kod] = await db.batch(sorgu);
+    // F6: film k7 istemiyle mi üretildi (k7 damgalı kodu var mı); yalnız kabuk 7 bildiren istemcide sorulur
+    const k7Sor = kabukAd(body.kabuk) === "k7";
+    if (k7Sor) sorgu.push(db.prepare(K7_SQL).bind(uid, v.proje, K7_SAHNE_SURUM, K7_KLIP_SURUM));
+    const sonuc = await db.batch(sorgu), [gor, sahip] = sonuc, kod = v.hedef === "sahne" ? sonuc[2] : undefined;
     const satir = gor.results?.[0] || (sahip.results?.length ? { kip: "standart", gorsel_dil: null } : null);
     if (!satir) return fail("not_found", 404, origin);
     const yon = await yonetimMi(c, uid);
@@ -139,7 +145,7 @@ export async function puan(c, a) {
     }
     const now = Date.now();
     const kod_id = kod?.results?.[0]?.id ?? null;
-    const surum = puanSurum(kod?.results?.[0]?.istem_surum, { kabuk: body.kabuk, kol: await kol(v.proje, await kontrolPay(db)) });
+    const surum = puanSurum(kod?.results?.[0]?.istem_surum, { kabuk: body.kabuk, kol: await kol(v.proje, await kontrolPay(db)), ...(k7Sor && sonuc.at(-1).results?.length ? { k7: true } : {}) });
     const deger = [uid, v.proje, v.hedef, v.sahne_i, v.yildiz, JSON.stringify(v.etiketler), v.not, satir.kip ?? null,
       satir.gorsel_dil ?? null, kod_id === null ? null : Number(kod_id), surum, yon ? 1 : 0, uygun(a.user, now).uygun ? 1 : 0, day, now, now];
     // 0042 öncesi: ip_iz sütunu yoksa iz'siz UPSERT; eksiklik önbelleğe alınır (ONAY 12/4) → karaYaz ve kısa süre içindeki istekler denemez

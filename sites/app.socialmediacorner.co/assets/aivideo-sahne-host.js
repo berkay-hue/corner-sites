@@ -25,6 +25,7 @@
   'use strict';
 
   const KAYNAK = 'https://smc-sahne.pages.dev/k6?v=2';
+  const KAYNAK7 = 'https://smc-sahne.pages.dev/k7?v=1';   // F6: yalnız kabuğu 7 olan projeler (ac({kabuk: 7})); diğerleri KAYNAK'ta kalır
   const SURE = Object.freeze({ ac: 5000, hazir: 5000, nabiz: 3000, kare: 2000 });
   const GEC_MAX = 3, YENIDEN_MAX = 2, CALISMA_MAX = 3, ZAMAN_MAX = 3, LRU_MAX = 90, PIKSEL_MAX = 48e6, BEKLEYEN_MAX = 8;
   const IFRAME_SAHNE = 1, AKTIF_IFRAME = 3, VIDEO_SAHNE_MAX = 16;
@@ -86,6 +87,8 @@
     if (Array.isArray(o.satirlar)) out.satirlar = liste(o.satirlar, 6, x => typeof x === 'string').map(x => x.slice(0, 200));
     // F19-4 (plan §2.2c): Pro sahne durumu (yalnız aivideo-pro.js yazar; kp1 kabuğu ayrıca süzer). Yoksa çıktı eskisiyle aynı.
     if (duzNesne(o.pro)) out.pro = o.pro;
+    // F6: k7 işareti {v,kart,dil,veriler} (README sözleşmesi; kabuk ayrıca süzer). Yoksa çıktı eskisiyle aynı.
+    if (duzNesne(o.k7)) out.k7 = o.k7;
     return out;
   }
   /* sahnelerTemizle(liste) → { tamam:[{id,sure,veri,kod}], red:[{id,hata}] } — sahne kodu ≤ 12 KB (iframe başı ≤ 36 KB; iframe'de
@@ -131,6 +134,16 @@
   }
   /* sahne koduna giden kullanıcı metni tek temizlikten geçer: kontrol karakterleri boşluğa, kırp, ≤200 */
   const duzMetin = x => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200) : '');
+  /* F6: sahnenin k7 işareti. veriler[i] ile grafik noktaları aynı sırada (sunucu k7Veriler): düzenleyicide değişen değer, etiket ve birim
+     işarete de yazılır; kabuk bayat sayı çizmez. Kaynaklı/örnek bilgisi (kaynakAd, donem) ve kimlikler sunucudan geldiği gibi kalır. */
+  function k7Veri(s) {
+    const k = s.ozel && s.ozel.k7;
+    if (!duzNesne(k) || k.v !== 1) return null;
+    const g = s.grafik, L = Array.isArray(k.veriler) ? k.veriler.filter(duzNesne) : [];
+    const N = g && Array.isArray(g.noktalar) ? g.noktalar.slice(0, 8).filter(p => p && sayi(p.d)) : [];
+    return Object.assign({}, k, { veriler: N.map((p, j) => Object.assign({ id: 'd' + (j + 1), kaynak: 'istem', donem: L[0] && typeof L[0].donem === 'string' ? L[0].donem : '' }, L[0] && typeof L[0].kaynakAd === 'string' ? { kaynakAd: L[0].kaynakAd } : null, L[j],
+      { deger: p.d, birim: String(g.birim || '').slice(0, 24), etiket: String(p.e || '').slice(0, 90) })) });
+  }
   function sahneVeri(s, film, i) {
     const metinler = [], sayilar = [], etiketler = [];
     for (const x of Array.isArray(s.satirlar) ? s.satirlar : []) if (typeof x === 'string' && x) metinler.push(x);
@@ -143,6 +156,8 @@
     if (!yaraticiFilm(film)) return v;
     v.gorsel = duzMetin(s.gorsel);
     v.satirlar = (Array.isArray(s.satirlar) ? s.satirlar : []).map(duzMetin).filter(x => x).slice(0, 6);
+    const k7 = k7Veri(s);
+    if (k7) v.k7 = k7;
     return v;
   }
   /* sahnelerYap(film, {fps}) → [{id, sure, veri, kod, i}] — kodu olan tur:"ozel" sahneler (id = Sema.ozelId). */
@@ -168,7 +183,7 @@
     const simdi = ortam.zaman && ortam.zaman.simdi || (() => Date.now());   // duvar saati: uyku ve kısma ikisini de gösterir
     const IB = () => ortam.ImageBitmap || (W && W.ImageBitmap) || null;
     const motorAl = ortam.motor || Motor;
-    const kaynak = ortam.kaynak || KAYNAK;
+    let kaynak = ortam.kaynak || KAYNAK;
     const sahneMax = ortam.sahneMax === PRO_SAHNE_MAX ? PRO_SAHNE_MAX : VIDEO_SAHNE_MAX;
 
     let proje = null, projeAnahtar = '', dinliyor = false;
@@ -478,13 +493,14 @@
     function ac(opt) {
       const p = projeTemizle(opt && opt.proje);
       if (!p) return Promise.reject(new Error('proje'));
-      const k = JSON.stringify(p);
+      /* kabuk projeyle birlikte seçilir; değişirse proje değişmiş sayılır (açık örnekler kapanır) */
+      const yeni = ortam.kaynak || (opt.kabuk === 7 ? KAYNAK7 : KAYNAK), k = JSON.stringify(p) + (yeni === KAYNAK7 ? '|k7' : '');
       motoraBagla();
       dinle();
       if (k !== projeAnahtar) {
         kusak++; sirada = null;   // F12-7g: eski projenin sıradaki isteği bitir'in mikro görevinde yeni projeyle açılmasın
         hepsiniKapat('havuz'); bekleyenBitir(); onbellekBosalt(); sonlarBosalt();
-        proje = p; projeAnahtar = k;
+        proje = p; projeAnahtar = k; kaynak = yeni;
       }
       return Promise.resolve();
     }
@@ -643,7 +659,7 @@
   }
 
   const ortak = { olustur, projeYap, sahnelerYap, sahneVeri, projeTemizle, sahnelerTemizle, veriTemizle, utf8,
-    SURE, GEC_MAX, YENIDEN_MAX, CALISMA_MAX, ZAMAN_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, FONT,
+    SURE, GEC_MAX, YENIDEN_MAX, CALISMA_MAX, ZAMAN_MAX, LRU_MAX, PIKSEL_MAX, BEKLEYEN_MAX, KAYNAK, KAYNAK7, FONT,
     IFRAME_SAHNE, AKTIF_IFRAME, VIDEO_SAHNE_MAX, PRO_SAHNE_MAX, KOD_MAX, TOPLAM_MAX, VIDEO_KOD_MAX };
   /* Tarayıcıda varsayılan örnek (window.SmcAvSahne.ac/yukle/...) + yardımcılar; Node'da yalnız yardımcılar ve olustur. */
   const tarayici = !gerek && kok && kok.document && typeof kok.document.createElement === 'function';

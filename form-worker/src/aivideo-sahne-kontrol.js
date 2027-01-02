@@ -3,6 +3,7 @@
 // CPU: 12 KB üstü kod baştan reddedilir; tüm taramalar doğrusal düzenli ifadelerdir (ücretsiz plan 10 ms).
 
 import { ikonCoz, IKON_TAKMA_K6 } from "./aivideo-ikon-esle.js";
+import { K7_AD } from "./aivideo-k7.js";
 
 export const OZEL_KOD_MAX = 12288;
 export const YASAK = [
@@ -173,6 +174,8 @@ export function maskele(kod) {
 export const CIPLAK_AD = Object.freeze(["ease", "aralik", "vurus", "metin", "kinetik", "daire", "kutu", "ok", "cizgi", "cubuk", "halka", "parcacik",
   "izgara", "gurultu", "sayac", "efekt", "ikon", "sekil", "egri", "gradyan", "golge", "hacim", "doku"]);
 const CIPLAK_RE = new RegExp(`(?<![\\p{L}\\p{N}_$.])(?:(${CIPLAK_AD.join("|")})(?=\\s*\\()|(ease|efekt)(?=\\s*\\.))`, "gu");
+// video3 F6: k7 yardımcıları yalnız k7 istemiyle üretilen kodda onarılır (k6 kabuğunda yoklar); eski yollar CIPLAK_RE ile aynı kalır
+const CIPLAK7_RE = new RegExp(CIPLAK_RE.source.replace("halka|", `halka|${K7_AD.join("|")}|`), "gu");
 const AD_RE = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
 function yerelAdlar(m) {
   const s = new Set(), ekle = t => { for (const a of t.matchAll(AD_RE)) s.add(a[0]); };
@@ -199,10 +202,10 @@ function metotMu(m, i) {
   for (j++; j < m.length && /\s/.test(m[j]); j++);
   return m[j] === "{";
 }
-export function ciplakOnar(kod) {
+export function ciplakOnar(kod, re = CIPLAK_RE) {
   if (typeof kod !== "string" || !kod || kod.length > OZEL_KOD_MAX) return { kod, n: 0 };
   const m = maskele(kod), yerel = yerelAdlar(m), yer = [];
-  for (const x of m.matchAll(CIPLAK_RE)) if (!yerel.has(x[1] || x[2]) && !(x[1] && metotMu(m, x.index))) yer.push(x.index);
+  for (const x of m.matchAll(re)) if (!yerel.has(x[1] || x[2]) && !(x[1] && metotMu(m, x.index))) yer.push(x.index);
   if (!yer.length) return { kod, n: 0 };
   let out = "", i = 0;
   for (const j of yer) { out += kod.slice(i, j) + "y."; i = j; }
@@ -252,8 +255,8 @@ export function onarSon(kod) {
 // onarim: uygulanan onarım(lar)ın adı.
 // F12-7d 2b: önce çıplak yardımcı onarımı denenir; onarılan kod denetimden geçerse o döner (ciplak: n, onarim adına "ciplak" eklenir),
 // geçmezse (ör. önek 12 KB'ı aştırdı) özgün kodla eski yol aynen çalışır.
-export function denetleOnar(kod, iz = new Set()) {
-  const c = ciplakOnar(kod);
+export function denetleOnar(kod, iz = new Set(), { k7 = false } = {}) {
+  const c = ciplakOnar(kod, k7 ? CIPLAK7_RE : CIPLAK_RE);
   if (c.n) {
     const r = denetleOnarBicim(c.kod, iz);
     if (r.ok) return { ...r, ciplak: c.n, onarim: r.onarim ? `${r.onarim}+ciplak` : "ciplak" };

@@ -140,7 +140,7 @@ test("önceki sürümün örnek metinleri tanınır: alanda kalan eski örnek ku
 test("sayfalar: yeni sürümler iki dilde yükleniyor; kapı arayüzü p82 ile çağırır", () => {
   for (const p of ["ai-video.html", "en/ai-video.html"]) {
     const h = readFileSync(new URL(p, SITE), "utf8");
-    for (const s of ['/assets/aivideo.js?v=f104"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f32"', '/assets/aivideo-vp-kapi.js?v=p109"']) assert.ok(h.includes(s), p + " " + s);
+    for (const s of ['/assets/aivideo.js?v=f105"', '/assets/aivideo.css?v=f75"', '/assets/aivideo-arayuz.js?v=f33"', '/assets/aivideo-vp-kapi.js?v=p109"']) assert.ok(h.includes(s), p + " " + s);
   }
   assert.ok(readFileSync(yol("aivideo-vp-kapi.js"), "utf8").includes("VA = 'p82'"));
 });
