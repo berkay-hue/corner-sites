@@ -543,11 +543,15 @@
     return k;
   }
 
-  /* örnek konular (başlangıç ekranı "Bir örnekle dene"): [ikon, TR, EN] */
+  /* örnek konular (başlangıç ekranı "Bir örnekle dene"): [ikon, TR istem, EN istem, TR etiket, EN etiket].
+     video3 F1: görünen yazı kısa etiket (işletmenin aradığı tür), alana yazılan tam istem (≤ 300 karakter) */
   const ORNEKLER = [
-    ['data', 'Yapay zekâ ile satış ekibinin verimliliğini artırmanın 3 yolu', '3 ways AI boosts sales team productivity'],
-    ['grid', 'Yeni ürün lansmanı: öne çıkan 3 özellik', 'New product launch: 3 standout features'],
-    ['diagram', 'Müşteri adayından sadık müşteriye 4 adım', 'From lead to loyal customer in 4 steps'],
+    ['diagram', 'Dağınık bir ofisin verimli bir çalışma alanına dönüşümünü önce ve sonra olarak anlat. Aradaki adımları da göster: ölçü, yerleşim planı, uygulama.',
+      'Show a cluttered office becoming an efficient workspace, before and after. Include the steps in between: measuring, layout plan, build.', 'Önce ve sonra', 'Before and after'],
+    ['grid', 'Ofislere düzenli temizlik hizmeti veriyoruz. 30 saniyede anlat: sabaha hazır ofis, sabit ekip, kolay planlama. Sonda teklif alma çağrısı olsun.',
+      'We clean offices on a regular schedule. Explain it in 30 seconds: an office ready each morning, a steady team, easy planning. End with a call to request a quote.', 'Ürün 30 saniyede', 'Product in 30 seconds'],
+    ['data', 'Stok takibinde elektronik tablo mu, stok programı mı? Karşılaştırma yap: hız, hata riski, ekip kullanımı. Hangisinin kime uygun olduğunu söyle.',
+      'Spreadsheets vs inventory software for stock tracking: compare speed, risk of errors and team use. Say who each one suits.', 'Karşılaştırma', 'Side by side'],
   ];
   /* ornekler({EN, sec}) → div: başlık + neden satırı (yalnız kilitliyken) + 3 button.av-ornek[data-konu]
      UX bölüm 4 (G5-3, O7): başlık cümle düzeninde; üretim/geliştirme sürerken ornekKilit düğmeleri gerçekten kapatır */
@@ -558,7 +562,7 @@
     k.setAttribute('role', 'group'); k.setAttribute('aria-labelledby', hid);
     ORNEKLER.forEach(x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'av-ornek'); b.type = 'button'; b.setAttribute('data-konu', konu);
-      b.appendChild(ikon(x[0], 'av-ornek-ikon')); b.appendChild(el('span', 'av-ornek-yazi', konu));
+      b.appendChild(ikon(x[0], 'av-ornek-ikon')); b.appendChild(el('span', 'av-ornek-yazi', EN ? x[4] : x[3]));
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
     });
@@ -684,11 +688,10 @@
     const EN = !!o.EN, k = el('div', 'av-ornek-cipler'), b0 = el('span', 'av-ornek-cip-baslik', EN ? 'Try:' : 'Dene:');
     b0.setAttribute('aria-hidden', 'true'); k.appendChild(b0);
     k.setAttribute('role', 'group'); k.setAttribute('aria-label', EN ? 'Try an example' : 'Bir örnekle dene');
-    /* inceleme #1: uzun örnek çipte tek satır üç noktayla kısalır (en çok satırın %72'si, CSS): 390'da ikinci çip kenarda görünür, kaydırılabildiği
-       anlaşılır; erişilebilir ad ve seçilen metin tam (yazı span'de) */
+    /* video3 F1: çipte kısa etiket (erişilebilir ad = görünen ad), tık tam istemi yazar; inceleme #1'in üç nokta kuralı (CSS) yedek olarak durur */
     ORNEKLER.forEach(x => {
       const konu = EN ? x[2] : x[1], b = el('button', 'btn btn-cizgi av-ornek-cip'); b.type = 'button'; b.setAttribute('data-konu', konu);
-      b.appendChild(el('span', 'av-ornek-cip-yazi', konu));
+      b.appendChild(el('span', 'av-ornek-cip-yazi', EN ? x[4] : x[3]));
       b.addEventListener('click', () => { if (o.sec) o.sec(konu); });
       k.appendChild(b);
     });

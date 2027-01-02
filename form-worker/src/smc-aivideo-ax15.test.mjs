@@ -91,7 +91,7 @@ test('A 2.2a çipler: üç örnek btn-cizgi (amber yok), grup adı "Bir örnekle
       assert.equal(x.tagName, 'BUTTON'); assert.equal(x.type, 'button');
       assert.equal(x.className, 'btn btn-cizgi av-ornek-cip', 'SMC btn sistemi; data-birincil yok');
       assert.ok(!x.hasAttribute('data-birincil'));
-      assert.equal(x.getAttribute('data-konu'), AR.ORNEKLER[i][en ? 2 : 1]); assert.equal(x.textContent, AR.ORNEKLER[i][en ? 2 : 1]);
+      assert.equal(x.getAttribute('data-konu'), AR.ORNEKLER[i][en ? 2 : 1]); assert.equal(x.textContent, AR.ORNEKLER[i][en ? 4 : 3], 'video3 F1: görünen yazı kısa etiket, istemin kendisi değil');
       assert.equal(x.children.length, 1); assert.equal(x.children[0].className, 'av-ornek-cip-yazi', 'inceleme #1: metin span\'de (üç nokta), ad tam');
     });
     b[1].click(); assert.deepEqual(secilen, [AR.ORNEKLER[1][en ? 2 : 1]], 'yalnız istemi doldurur');
@@ -308,7 +308,7 @@ test('Ek: Viral B-kanca düğmesi SMC btn sisteminde (btn btn-cizgi btn-kucuk); 
 
 test('?v: aivideo.js f81, aivideo-arayuz.js f28, aivideo-brif.js f10, aivideo-klip-arayuz.js f13, aivideo-viral.js f16, aivideo.css f62 (TR + EN); eski sürüm yok', () => {
   for (const [ad, h] of [['ai-video.html', TR], ['en/ai-video.html', EN]]) {
-    for (const s of ['/assets/aivideo.js?v=f102"', '/assets/aivideo-arayuz.js?v=f30"', '/assets/aivideo-brif.js?v=f14"', '/assets/aivideo-klip-arayuz.js?v=f52"', '/assets/aivideo-viral.js?v=f18"', '/assets/aivideo.css?v=f73"']) assert.ok(h.includes(s), ad + ' ' + s);
+    for (const s of ['/assets/aivideo.js?v=f102"', '/assets/aivideo-arayuz.js?v=f31"', '/assets/aivideo-brif.js?v=f14"', '/assets/aivideo-klip-arayuz.js?v=f52"', '/assets/aivideo-viral.js?v=f18"', '/assets/aivideo.css?v=f73"']) assert.ok(h.includes(s), ad + ' ' + s);
     for (const s of ['/assets/aivideo.js?v=f79"', '/assets/aivideo.js?v=f80"', '/assets/aivideo-arayuz.js?v=f26"', '/assets/aivideo-arayuz.js?v=f27"', '/assets/aivideo-brif.js?v=f8"', '/assets/aivideo-brif.js?v=f9"', '/assets/aivideo-klip-arayuz.js?v=f11"', '/assets/aivideo-klip-arayuz.js?v=f12"', '/assets/aivideo-klip-arayuz.js?v=f13"', '/assets/aivideo-klip-arayuz.js?v=f14"', '/assets/aivideo-klip-arayuz.js?v=f15"', '/assets/aivideo-viral.js?v=f10"', '/assets/aivideo-viral.js?v=f11"', '/assets/aivideo.css?v=f60"', '/assets/aivideo.css?v=f61"']) assert.ok(!h.includes(s), ad + ' eski ' + s);
   }
 });
