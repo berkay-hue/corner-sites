@@ -3461,19 +3461,21 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         for (j = 0; j < KI.length; j++) {
           if (kesisK(Q, KI[j])) ce += 1e6;
           for (n = 4; n < 6; n++) { var e5 = KI[j][n], r5 = KI[j][6]; if (kesisK(Q, [e5[0] - r5, e5[1] - r5, e5[0] + r5, e5[1] + r5])) ce += 400; }
-          if (KI[j][7] && kesisK(Q, KI[j][7])) ce += 60;
+          if (KI[j][7] && kesisK(Q, KI[j][7])) { var g7 = KI[j][7]; ce += 60 + 900 * (_Math.min(Q[2], g7[2]) - _Math.max(Q[0], g7[0])) * (_Math.min(Q[3], g7[3]) - _Math.max(Q[1], g7[1])) / ((Q[2] - Q[0]) * (Q[3] - Q[1])); }
         }
         for (j = 0; j < KR.bal.length; j++) if (kesisK(Q, KR.bal[j])) ce += 3e4;
         for (j = 0; j < KR.dolu.length; j++) if (kesisK(Q, KR.dolu[j])) ce += 1e5;
+        for (j = 0; j < (KR.yazi || []).length; j++) if (kesisK(Q, KR.yazi[j])) ce += 2e4;
         /* kuyruk başka bir yüzün ya da balonun üstünden geçmesin */
         if (ux === ux) for (n = 1; n < 5; n++) {
           var kx = ax + bw / 2 + (ux - ax - bw / 2) * n / 5, ky = ay + bh / 2 + (uy - ay - bh / 2) * n / 5, N = [kx - 2, ky - 2, kx + 2, ky + 2];
           for (j = 0; j < KI.length; j++) if (kesisK(N, KI[j]) && !(K && kesisK(KI[j], [K.bas[0] - 1, K.bas[1] - 1, K.bas[0] + 1, K.bas[1] + 1]))) ce += 700;
           for (j = 0; j < KR.bal.length; j++) if (kesisK(N, KR.bal[j])) ce += 500;
+          for (j = 0; j < KR.dolu.length; j++) if (kesisK(N, KR.dolu[j])) ce += 900;
         }
         if (EN === null || ce < EN.ce) EN = { ce: ce, x: ax, y: ay, w: bw, h: bh, b: b, maxW: _Math.max(b * 2, maxW - 2 * pad), sat: sat, ag: Z.L.agirlik, ux: ux, uy: uy, Q: Q, tur: tur };
       }
-      if (EN.ce < 3e3) break;
+      if (EN.ce < 260) break;
     }
     if (K && EN.y + EN.h > K.bas[1] - K.r * 0.9) { j = EN.x + EN.w / 2 > K.bas[0] ? 1 : -1; EN.ux = K.bas[0] + j * K.r * 1.18; EN.uy = K.agiz[1]; }
     return EN;
@@ -3959,9 +3961,13 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     return /^(19|20)[0-9][0-9]$/.test(k) ? y : null;
   }
   /* seri bir göstergenin zaman içindeki değeridir: etiket aynı, dönemler farklı; sıra dönemden okunur, okunamazsa grafik çizilmez */
+  function etiketDonem(v) { var d = donemSayi(v.etiket); return d === null ? donemSayi(v.etiket + ' ' + (/(?:19|20)[0-9][0-9]/.exec(v.donem || '') || ['2000'])[0]) : d; }
   function seriSira(L) {
     var A = [], ay = true, i, j, m, ek = null;
-    for (i = 0; i < L.length; i++) { if (!L[i].donem || katla(L[i].etiket) !== katla(L[0].etiket)) return null; j = donemSayi(L[i].donem); if (j === null) ay = false; ekleD(A, [j, L[i]]); }
+    /* dönem etikete yazıldıysa ("Ocak", "Şubat" ya da "2024", "2025") etiket dönem sayılır, başlık birimden gelir */
+    for (i = 0, j = 0; i < L.length; i++) if (L[i].donem === L[0].donem && etiketDonem(L[i]) !== null) j++;
+    if (j === L.length && katla(L[0].etiket) !== katla(L[1] && L[1].etiket)) for (i = 0; i < L.length; i++) L[i] = { id: L[i].id, deger: L[i].deger, birim: L[i].birim, yazi: L[i].yazi, kaynak: L[i].kaynak, yil: L[i].yil, ornek: L[i].ornek, donem: L[i].etiket, etiket: '', s: etiketDonem(L[i]) };
+    for (i = 0; i < L.length; i++) { if (!L[i].donem || katla(L[i].etiket) !== katla(L[0].etiket)) return null; j = sayi(L[i].s) ? L[i].s : donemSayi(L[i].donem); if (j === null) ay = false; ekleD(A, [j, L[i]]); }
     if (!ay) for (i = 0; i < A.length; i++) { m = /^([^0-9]*)([0-9]{1,4})([^0-9]*)$/.exec(katla(L[i].donem)); if (!m || ek !== null && ek !== m[1] + '|' + m[3]) return null; ek = m[1] + '|' + m[3]; A[i][0] = _ayristir(m[2], 10); }
     for (i = 1; i < A.length; i++) for (j = i; j > 0 && A[j][0] < A[j - 1][0]; j--) { m = A[j]; A[j] = A[j - 1]; A[j - 1] = m; }
     for (i = 1; i < A.length; i++) if (A[i][0] === A[i - 1][0]) return null;
@@ -4073,6 +4079,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     var q = KR.kuy || [], i, E = []; KR.kuy = [];
     for (i = 0; i < q.length; i++) if (q[i].tur === 'kaynak') kaynakSon(KR.c, q[i].ids, q[i].o, q[i].g, q[i].al || KR.alan);
     if (hepsi) { for (i = 0; i < KR.ciz.length; i++) if (!KR.kay[KR.ciz[i]]) { KR.kay[KR.ciz[i]] = 1; ekleD(E, KR.ciz[i]); } if (E.length) kaynakSon(KR.c, E, {}, gv, KR.alan); }
+    KR.yazi = []; for (i = 0; i < metinler.length; i++) if (!metinler[i].g && metinler[i].b) ekleD(KR.yazi, metinler[i].b);   /* balon, sahnenin kendi yazısını da örtmez */
     balonlarCiz(KR.c, q);
   }
   function kareSon() { try { kareBosalt(proGv(), true); } catch (_) { /* yok */ } }
