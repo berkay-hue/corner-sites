@@ -2103,7 +2103,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     for (var dn = PL ? PL.dn : 0; dn < 8; dn++) {
       var b = _Math.max(b0 * (1 - 0.08 * (dn >> 1)), _Math.max(tb, br() / 25)), maxW = dn % 4 === 1 ? w0 * 0.6 : dn % 4 === 3 ? gv.w * (dn > 5 ? 0.5 : 0.94) : w0, pad = b * (tur === 'bagirma' ? 1.15 : 0.72), sat = dn > 3 ? 6 : 4;
       var Z = proYazi(c, q.yazi, { boyut: b, agirlik: tur === 'bagirma' ? 800 : 700, maxGenislik: _Math.max(b * 2, maxW - 2 * pad), satir: sat });
-      b = Z.L.boyut; var bw = proGenis(c, Z.L) + 2 * pad, bh = Z.L.satirlar.length * Z.lh + 1.5 * pad, ek = Z.L.satirlar[Z.L.satirlar.length - 1], kes = ek && ek.charAt(ek.length - 1) === '…' && q.yazi.charAt(q.yazi.length - 1) !== '…' ? 4e3 : 0;
+      b = Z.L.boyut; var bw = proGenis(c, Z.L) + 2 * pad, bh = Z.L.satirlar.length * Z.lh + 1.5 * pad, ek = Z.L.satirlar[Z.L.satirlar.length - 1], kes = ek && ek.charAt(ek.length - 1) === '…' && q.yazi.charAt(q.yazi.length - 1) !== '…' ? (TB ? 1.8e4 : 4e3) : 0;
       var tx5 = tur === 'bagirma' ? bw * 0.13 : tur === 'dusunce' ? bh * 0.08 : 0, ty5 = tur === 'bagirma' ? bh * 0.2 : tur === 'dusunce' ? bh * 0.16 : 0, A, ux = NaN, uy = NaN;   /* şekil metin kutusundan bu kadar taşar */
       if (K) {
         var yy = K.agiz[0] >= K.bas[0] ? 1 : -1; if (o.yon === 'sol') yy = -1; else if (o.yon === 'sag') yy = 1; else if (yp) yy = yp;
@@ -2123,7 +2123,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
           for (n = 4; n < 6; n++) { var e5 = KI[j][n], r5 = KI[j][6]; if (kesisK(Q, [e5[0] - r5, e5[1] - r5, e5[0] + r5, e5[1] + r5])) ce += 400; }
           if (KI[j][7] && kesisK(Q, KI[j][7])) { var g7 = KI[j][7]; ce += 60 + 900 * (_Math.min(Q[2], g7[2]) - _Math.max(Q[0], g7[0])) * (_Math.min(Q[3], g7[3]) - _Math.max(Q[1], g7[1])) / ((Q[2] - Q[0]) * (Q[3] - Q[1])); }
         }
-        for (j = 0; j < KR.bal.length; j++) if (kesisK(Q, KR.bal[j])) ce += 3e4;
+        for (j = 0; j < KR.bal.length; j++) if (kesisK(Q, KR.bal[j])) ce += TB ? 1.5e4 : 3e4;   /* hazırlıkta: yazı kesilmesindense eski balon söner; sahne yazısı örtülmez */
         for (j = 0; j < KR.dolu.length; j++) if (kesisK(Q, KR.dolu[j])) ce += 1e5;
         for (j = 0; j < (KR.yazi || []).length; j++) if (kesisK(Q, KR.yazi[j])) ce += 2e4;
         /* kuyruk başka bir yüzün ya da balonun üstünden geçmesin */

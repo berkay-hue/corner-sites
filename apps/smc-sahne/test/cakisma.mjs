@@ -10,12 +10,12 @@
    ayrıca raporlanır; ikon içinde ikon sayılır); kırpılan alan eleman başına ≤ %15;
    metinSigmadi = 0; video başına atlanan ≤ 2 (F12-7e: sahne başına karelerdeki en çok (atlanan − kural), video boyunca toplanır; k5.atlanan_net ile aynı; deneme kodlarının her
    biri ayrı video sayılır). ikonYok / renkHata girdiye bağlıdır: raporlanır.
-   --kabuk k6 (F12-7f): k6 kabuğu (2D-1 + onaylı 2D-2 a/b/e) denetlenir; E15 k3 ile k6 arasında, kahin hedefi k6k (M2 referansı k3k).
+   --kabuk k6 (F12-7f): k6 kabuğu (2D-1 + onaylı 2D-2 a/b/e) denetlenir; E15 k3 ile k6 arasında, kahin hedefi k6k (M2 referansı k3k). --kabuk k7 (video3 F5) aynı düzende; hedef k7k.
    --kabuk k3: k3 davranışlı denetim çeşidi (k5 + metin maskesi, E9 kırpma/atlama, E12 yerleşim ve çözücü kapalı; k3'ün kendisi denetim
    yanıtı vermez). Bu kipte test KIRMIZI olmalıdır (testin sorunu yakaladığının kanıtı).
    E15 (--perf-yok ile atlanır): kosu-24, 1080×1920, gerçek host (aivideo-sahne-host.js) ile k3 ve k5; 1 ısınma turu + --tur (varsayılan 4)
    ölçüm turu, her karede sıra döner, t tur başına kaydırılır (host önbelleği vurulmasın). GEÇTİ: k5 p95 ≤ 1.6 × k3 p95 ve ≤ 45 ms.
-   Kullanım: node apps/smc-sahne/test/cakisma.mjs [--kabuk k5|k6|k3] [--kosu 24,21,23] [--t 12] [--tur 4] [--perf-yok] [--yalniz-perf]
+   Kullanım: node apps/smc-sahne/test/cakisma.mjs [--kabuk k5|k6|k7|k3] [--kosu 24,21,23] [--t 12] [--tur 4] [--perf-yok] [--yalniz-perf]
              [--png <klasör> [--png-hepsi]] [--ayrinti] [--video ad1,ad2 (kosu-24, ekran-5 …; E14 ve --kahin)] [--k5|--k6 <yol>]
    --kahin: T1 bağımsız piksel kahini (test/kahin.mjs; k5'in olcum/kesisimPx sayaçlarına ve denetim kipine güvenmez). Aynı kare üç kez
    oynatılır: (a) son kare, (b) şeffaf zeminde yalnız metin, (c) metin hariç her şey; maske ve kap/atla kapalı. Ölçütler M1 okunurluk,
@@ -40,7 +40,7 @@ const arg = (ad) => { const i = process.argv.indexOf(ad); return i > 0 ? process
 const var_ = (ad) => process.argv.includes(ad);
 const AYRINTI = var_('--ayrinti');
 const KABUK_AD = arg('--kabuk') || 'k5';
-if (!['k5', 'k6', 'k3'].includes(KABUK_AD)) { console.log('--kabuk k5, k6 ya da k3'); process.exit(2); }
+if (!['k5', 'k6', 'k7', 'k3'].includes(KABUK_AD)) { console.log('--kabuk k5, k6, k7 ya da k3'); process.exit(2); }
 const KOSULAR = (arg('--kosu') || '24,21,23').split(',').map((x) => x.trim()).filter(Boolean);
 const T_SAY = Math.max(11, Number(arg('--t')) || 12);
 const TUR = Math.max(1, Number(arg('--tur')) || 4);
@@ -144,7 +144,7 @@ const OZ_BEKLE = {
   'cak-6': { grupAtla: 1, kural: 0, grupDisi: 0, net: 1, enAz: { kaydir: 1 } },
   'cak-7': { grupAtla: 0, kural: 0, grupDisi: 1, net: 1 }
 };
-/* F12-7f inceleme 2: α muafiyeti eşiği kabuğun bildirdiği değerden değil, buradan gelir (k6 K6_ALFA_ESIK ile aynı); yalnız --kabuk k6 */
+/* F12-7f inceleme 2: α muafiyeti eşiği kabuğun bildirdiği değerden değil, buradan gelir (k6 K6_ALFA_ESIK ile aynı); yalnız --kabuk k6 ve k7 */
 const ALFA_ESIK_K6 = 0.1;
 
 /* ---------- sunucular ---------- */
@@ -176,9 +176,9 @@ genel['Cache-Control'] = 'no-store';
 const EBEVEYN_SATIR = /var EBEVEYN = "[^"]*"/;
 const cesit = {};
 function degis(K, a, b, ad) { if (K.split(a).length !== 2) throw new Error(ad + ': "' + a + '" tam bir kez bulunmalı'); return K.replace(a, b); }
-for (const ad of ['k3', 'k5', 'k6']) {
+for (const ad of ['k3', 'k5', 'k6', 'k7']) {
   /* --k5 <yol>: kahin kanıtı için eski/başka k5 kopyasıyla koşu (k3d/k5k de ondan türetilir); --k6 <yol> aynı biçimde (bayrak ayrıştırma) */
-  const K = fs.readFileSync((ad === 'k5' || ad === 'k6') && arg('--' + ad) ? arg('--' + ad) : path.join(PUBLIC, ad + '.html'), 'utf8');
+  const K = fs.readFileSync(ad !== 'k3' && arg('--' + ad) ? arg('--' + ad) : path.join(PUBLIC, ad + '.html'), 'utf8');
   if (!EBEVEYN_SATIR.test(K)) throw new Error(ad + '.html: EBEVEYN satırı yok');
   cesit[ad + '.html'] = K.replace(EBEVEYN_SATIR, 'var EBEVEYN = "' + UST + '"');
 }
@@ -197,6 +197,8 @@ for (const ad of ['k3', 'k5', 'k6']) {
   cesit['k3k.html'] = kahinCesit(cesit['k3d.html'], degis, 'k3k');
   /* F12-7f: k6 (2D-1 + onaylı 2D-2) kahin çeşidi; M2 referansı yine k3k */
   cesit['k6k.html'] = kahinCesit(cesit['k6.html'], degis, 'k6k');
+  /* video3 F5: k7 = k6 + işaretli çizimler; kayıtlı (işaretsiz) sahnelerde k6 ile aynı denetimden geçer */
+  cesit['k7k.html'] = kahinCesit(cesit['k7.html'], degis, 'k7k');
 }
 kabukSrv.on('request', (req, res) => {
   const u = new URL(req.url, KABUK);
@@ -414,7 +416,7 @@ try {
             if (ikA !== ikB && (ikA ? icinde(kucult(p.bga || p.ba), kucult(p.bb)) : icinde(kucult(p.bgb || p.bb), kucult(p.ba)))) { icPx += p.px; continue; }
             /* F12-7f (k6 2D-2a): kabuk α eşiği verdiyse α ≤ eşik grubun (neredeyse görünmez) çakışması kusur değildir */
             /* inceleme 2: eşik bu dosyanın sabiti; kabuk farklı eşik bildirirse muafiyet yok (çakışma sayılır); muaf pikseller ayrı sütunda */
-            if (KABUK_AD === 'k6' && p.alfaEsik === ALFA_ESIK_K6 && ((typeof p.aAl === 'number' && p.aAl <= ALFA_ESIK_K6) || (typeof p.bAl === 'number' && p.bAl <= ALFA_ESIK_K6))) { icPx += p.px; alfaPx += p.px; continue; }
+            if ((KABUK_AD === 'k6' || KABUK_AD === 'k7') && p.alfaEsik === ALFA_ESIK_K6 && ((typeof p.aAl === 'number' && p.aAl <= ALFA_ESIK_K6) || (typeof p.bAl === 'number' && p.bAl <= ALFA_ESIK_K6))) { icPx += p.px; alfaPx += p.px; continue; }
             /* D1 (k5 E9 ile aynı): önce çizilmiş yumuşak zemin şekli (blob/damla/bulut) üstündeki ikon içeriktir (Berkay onay listesinde) */
             if (!ikA && ikB && YUMUSAK_AD.has(p.aAd)) { icPx += p.px; continue; }
             /* F12-7 (k5 CAKIS_ALFA ile aynı): önce çizilmiş yarı saydam (α ≤ 0,5) şekil/hacim üstündeki ikon dekor zemin üstündedir */
