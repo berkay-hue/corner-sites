@@ -2095,7 +2095,7 @@ test('kp1: k5 + yalnız eklemeler (başlık, kütüphane bloğu, PRO kurulumu, p
   // video3 F2 (kp1?v=5): v5 bloğu ayrı işaretli, yalnız ekleme; kök adlar ve k5 koduna çağrı satırları tam satır
   const v5 = s.indexOf('/* ---------- kp1 v5 (video3 F2)');
   assert.ok(v5 < 0, 'v5 bloğu kütüphane bloğunun içinde');
-  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v5 */')).length, 12, 'on iki işaretli v5 satırı');
+  assert.equal(s.split('\n').filter((l) => l.includes('/* kp1-v5 */')).length, 13, 'on üç işaretli v5 satırı');
   s = s.split('\n').filter((l) => !l.includes('/* kp1-v5 */')).join('\n');
   s = s.split(', pro: PRO\n').join('\n');
   // vpux45 (kp1?v=4): ölçüm eklerinin k5 koduna çağrı satırları (yalnız tam satır, işaretli)
@@ -2932,4 +2932,39 @@ test('kp1 v5: balon hiçbir yüze, öteki balona ya da veriye binmez (iki kişi,
     }
     assert.ok(ops.some((o) => o[0] === 'fillText' && o[1] === 'BEKLENTİ'));
   }
+});
+
+// Görüntü incelemesi (ikinci tur): yazı, balon ve kaynak satırı birbirini örtmez; çizilen kişi metin yüzünden yerinden oynamaz
+
+test('kp1 v5: balon sahnenin kendi yazısını örtmez', async () => {
+  const { ops } = await v5json('c.globalAlpha = 1; var g = y.guvenli; y.metin(c, "Aynı bütçe iki sonuç", { x: g.x + g.w / 2, y: 900, boyut: 80, maxGenislik: g.w, satir: 1 }); var a = y.karakter("a", { x: 420, y: 1500, h: 480 }); y.balon("Randevuyu hemen ayarlıyorum", a, {}); R = 1;', { onsoz: GERCEK_CTX });
+  const ys = ops.filter((o) => o[0] === 'fillText' && /^(Randevuyu|hemen|ayarlıyorum)/.test(o[1])).map((o) => o[3]);
+  assert.ok(ys.length && ys.every((v) => Math.abs(v - 900) > 60), 'balon satırları ' + ys.join(' '));
+});
+
+test('kp1 v5: dönem etiketin içinde ay adıyla yazılsa da seri çizilir', async () => {
+  const L = [['a', 10, 'adet', '', { etiket: 'Ocak cirosu' }], ['b', 20, 'adet', '', { etiket: 'Şubat cirosu' }], ['d', 40, 'adet', '', { etiket: 'Mart cirosu' }]];
+  const { R } = await v5json('var q = y.seri(["a", "b", "d"], { x: 80, y: 200, w: 900, h: 900 }); R = q && q.noktalar ? q.noktalar.map(function (n) { return Math.round(q.taban - n.y); }) : "tek";', { veri: v5veri(L) });
+  assert.ok(Array.isArray(R) && R[0] < R[1] && R[1] < R[2], JSON.stringify(R));
+});
+
+test('kp1 v5: yer yoksa yeni balon açılınca altta kalan eski balon söner; iki yazı hiç üst üste durmaz', async () => {
+  const { ops } = await v5json('c.globalAlpha = 1; y.kareler(4, {}, function (k, i) { if (i) return; var a = y.karakter("a", { x: k.cx, y: k.zemin, h: k.guvenli.h * 0.7 }); y.balon("Birinci söz burada uzunca duruyor", a, { bas: 0.2 }); y.balon("İkinci söz burada uzunca duruyor", a, { bas: 2 }); }); R = 1;', { onsoz: GERCEK_CTX });
+  let al = 1; const yig = [], g = {};
+  for (const o of ops) { if (o[0] === 'save') yig.push(al); if (o[0] === 'restore') al = yig.pop(); if (o[0] === '=globalAlpha') al = o[1]; if (o[0] === 'fillText') g[o[1].split(' ')[0]] = [al, o[3]]; }
+  assert.ok(g['İkinci'] && g['İkinci'][0] === 1, JSON.stringify(g));
+  assert.ok(!g.Birinci || g.Birinci[0] <= 0.05 || Math.abs(g.Birinci[1] - g['İkinci'][1]) > 60, JSON.stringify(g));
+});
+
+test('kp1 v5: otomatik kaynak satırı sahne yazısına ve gösterge yazısına binmez', async () => {
+  const { ops } = await v5json('var g = y.guvenli; y.metin(c, "Alt yazı burada duruyor", { x: g.x + g.w / 2, y: 1180, boyut: 70, maxGenislik: g.w, satir: 1 }); y.halka("a", { x: g.x, y: 300, w: g.w, h: 780 }); R = 1;', { veri: v5veri([['a', 42]]) });
+  const ky = ops.filter((o) => o[0] === 'fillText' && /^Kaynak/.test(o[1])); assert.equal(ky.length, 1);
+  assert.ok(Math.abs(ky[0][3] - 1180) > 50 && ky[0][3] > 1040, 'kaynak y ' + ky[0][3]);
+});
+
+test('kp1 v5: çakışma çözücü kişi, balon ve veri gruplarını yerinden oynatmaz (sahte tuval bu kaymayı üretmez; kaynak kilidi)', () => {
+  const s = fs.readFileSync(new URL('../public/kp1.html', import.meta.url), 'utf8');
+  const satir = s.split('\n').find((l) => l.includes('var SABIT5 = ')) || '';
+  for (const ad of ['karakter', 'etki', 'balon5', 'kareBaslik', 'buyukSayi', 'yuzluk', 'halkaVeri', 'yaris', 'olcek', 'seri', 'kaynak']) assert.ok(satir.includes('SABIT5.' + ad + ' ='), ad);
+  assert.ok(s.includes('if (SABIT5[u0.g] === 1) hareket = false; /* kp1-v5 */'));
 });

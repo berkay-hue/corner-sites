@@ -3441,7 +3441,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     var o = q.o, K = q.K, gv = q.g, tur = balonTur(o), KI = KR.kisi || [], i, j, n, EN = null, tb = Y.w * 0.0315;
     var b0 = _Math.max(sayi(o.boyut) && o.boyut > 0 ? o.boyut : Y.w / (tur === 'bagirma' ? 17 : 20), tb), w0 = _Math.min(sayi(o.w) && o.w > 0 ? o.w : gv.w * 0.66, gv.w);
     for (var dn = 0; dn < 8; dn++) {
-      var b = _Math.max(b0 * (1 - 0.1 * (dn >> 1)), tb), maxW = dn % 2 ? gv.w * (dn > 5 ? 0.5 : 0.94) : w0, pad = b * (tur === 'bagirma' ? 1.15 : 0.72), sat = dn > 3 ? 6 : 4;
+      var b = _Math.max(b0 * (1 - 0.1 * (dn >> 1)), tb), maxW = dn % 4 === 1 ? w0 * 0.6 : dn % 4 === 3 ? gv.w * (dn > 5 ? 0.5 : 0.94) : w0, pad = b * (tur === 'bagirma' ? 1.15 : 0.72), sat = dn > 3 ? 6 : 4;
       var Z = proYazi(c, q.yazi, { boyut: b, agirlik: tur === 'bagirma' ? 800 : 700, maxGenislik: _Math.max(b * 2, maxW - 2 * pad), satir: sat });
       b = Z.L.boyut; var bw = proGenis(c, Z.L) + 2 * pad, bh = Z.L.satirlar.length * Z.lh + 1.5 * pad, ek = Z.L.satirlar[Z.L.satirlar.length - 1], kes = ek && ek.charAt(ek.length - 1) === '…' && q.yazi.charAt(q.yazi.length - 1) !== '…' ? 4e3 : 0;
       var tx5 = tur === 'bagirma' ? bw * 0.13 : tur === 'dusunce' ? bh * 0.08 : 0, ty5 = tur === 'bagirma' ? bh * 0.2 : tur === 'dusunce' ? bh * 0.16 : 0, A, ux = NaN, uy = NaN;   /* şekil metin kutusundan bu kadar taşar */
@@ -3484,7 +3484,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   function balonlarCiz(c, L) {
     var M = [], i, j, S = { n: 0 }, say = 0; for (i = 0; i < L.length; i++) if (L[i].tur === 'balon') say++;
     if (!say) return;
-    try { kokAl(c, S); for (i = 0; i < L.length; i++) if (L[i].tur === 'balon') { var m = balonYer(c, L[i]); m.q = L[i]; m.al = L[i].al; for (j = 0; j < M.length; j++) if (kesisK(m.Q, M[j].Q)) M[j].al *= 1 - m.q.p; ekleD(M, m); if (L[i].p > 0) ekleD(KR.bal, m.Q); } proGeri(c, S); } finally { proBitir(c, S); }
+    try { kokAl(c, S); for (i = 0; i < L.length; i++) if (L[i].tur === 'balon') { var m = balonYer(c, L[i]), b9 = KR.bal, m9; if (m.ce > 400 && b9.length) { KR.bal = []; try { m9 = balonYer(c, L[i]); } finally { KR.bal = b9; } if (m9.ce < m.ce - 300) m = m9; } m.q = L[i]; m.al = L[i].al; for (j = 0; j < M.length; j++) if (kesisK(m.Q, M[j].Q)) M[j].al *= 1 - m.q.p; ekleD(M, m); if (L[i].p > 0) ekleD(KR.bal, m.Q); } proGeri(c, S); } finally { proBitir(c, S); }
     for (i = 0; i < M.length; i++) if (M[i].q.p > 0 && M[i].al > 0.02) balonSon(c, M[i]);
   }
   var balonSon = grupla('balon5', balonYazdir);
@@ -3495,6 +3495,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
       var q = M.q, o = q.o, p = q.p, st = KSTIL[stilAl(o)], tur = M.tur, bx = M.x, by = M.y, bw = M.w, bh = M.h, b = M.b, ux = M.ux, uy = M.uy, i, j, n;
       var cx = bx + bw / 2, cy = by + bh / 2, dolgu = o.renk ? renkSay(o.renk, 'fg') : st.bos || st.neon ? Y.pal.bg : st.tek ? Y.pal.fg : pLum(Y.pal.bg) > 0.4 && !st.kon ? '#ffffff' : pLum(Y.pal.fg) > 0.4 ? Y.pal.fg : '#ffffff';
       var yaziR = kontrast(dolgu), hat = st.neon ? Y.pal.vurgu : st.bos ? Y.pal.fg : '#1d1f23', kal = st.kon ? _Math.max(b * 0.1, Y.w * 0.0055) : 0, P = [], s = ease.back(p);
+      if (!kal && !st.neon && pLum(dolgu) > 0.8 && pLum(Y.pal.bg) > 0.8) { kal = b * 0.05; hat = proTon(dolgu, -0.28); }   /* açık zeminde beyaz balon kaybolmasın */
       if (tur === 'bagirma') {
         n = 18; for (i = 0; i < n * 2; i++) { var aa = i / n * _Math.PI, e1 = i % 2 ? 0.93 : 1.16 + 0.1 * _Math.sin(i * 2.7); ekleD(P, cx + _Math.cos(aa) * bw / 2 * e1 * 1.06); ekleD(P, cy + _Math.sin(aa) * bh / 2 * e1 * 1.1); }
       } else {
@@ -3674,7 +3675,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   function veriAl(id) { return typeof id === 'string' && KR.veri && KR.veri[id] ? KR.veri[id] : null; }
   function veriListe(a, max) { var o = []; if (!_diziMi(a)) return o; for (var i = 0; i < a.length && o.length < max; i++) { var v = veriAl(a[i]); if (v) ekleD(o, v); } return o; }
   /* çözücünün yerini değiştirmediği yazılar: veri, kaynak, balon ve kare başlığı kendi yerini kendisi seçer */
-  var SABIT5 = _nullYap(); SABIT5.balon5 = SABIT5.kareBaslik = SABIT5.buyukSayi = SABIT5.yuzluk = SABIT5.halkaVeri = SABIT5.yaris = SABIT5.olcek = SABIT5.seri = SABIT5.kaynak = 1;
+  var SABIT5 = _nullYap(); SABIT5.karakter = SABIT5.etki = SABIT5.balon5 = SABIT5.kareBaslik = SABIT5.buyukSayi = SABIT5.yuzluk = SABIT5.halkaVeri = SABIT5.yaris = SABIT5.olcek = SABIT5.seri = SABIT5.kaynak = 1;
   function sabit5(bl) { if (!bl.g) return false; for (var i = 0; i < gruplar.length; i++) if (gruplar[i].id === bl.g) return SABIT5[gruplar[i].tur] === 1; return false; }
   function sabitKutu5(B, P) { for (var i = 0; i < B.length; i++) if (B[i].b && !B[i].tam && sabit5(B[i])) ekleD(P, genis(B[i].b, -1)); }
   function doluEkle(x, y, w, h) { if (KR.dolu && KR.dolu.length < 40) ekleD(KR.dolu, [x, y, x + w, y + h]); }
@@ -4040,9 +4041,10 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
     if (sayi(o.y) || sayi(o.x)) D = [[sayi(o.x) ? o.x : D[0][0], sayi(o.y) ? o.y : D[0][1]]];
     for (i = 0; i < D.length; i++) {
       var ax = _Math.max(0, _Math.min(D[i][0], Y.w - bw)), ay = _Math.max(0, _Math.min(D[i][1], Y.h - h)), Q = [ax - pd, ay, ax + bw + pd, ay + h], ce = i;
-      for (j = 0; j < KR.kisi.length; j++) { var kj = KR.kisi[j]; if (kesisK(Q, kj)) ce += 1e5; else if (kesisK(Q, kj[7])) ce += 300; }
+      for (j = 0; j < KR.kisi.length; j++) { var kj = KR.kisi[j]; if (kesisK(Q, kj)) ce += 1e5; else if (kesisK(Q, kj[7])) ce += 20 + 300 * (_Math.min(Q[2], kj[7][2]) - _Math.max(Q[0], kj[7][0])) / (Q[2] - Q[0]); }
       for (j = 0; j < KR.bal.length; j++) if (kesisK(Q, KR.bal[j])) ce += 1e4;
       for (j = 0; j < KR.dolu.length; j++) if (kesisK(Q, KR.dolu[j])) ce += 3e3;
+      for (j = 0; j < (KR.yazi || []).length; j++) if (kesisK(Q, KR.yazi[j])) ce += 3e3;
       if (ce < en) { en = ce; x = ax; y = ay; }
     }
     return { L: L, lh: lh, pd: pd, ID: ID, x: x, y: y, w: bw, h: h };
@@ -4077,9 +4079,9 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
   /* kare sonu: önce kaynak satırları, sonra balonlar; etiketi çağrılmamış her veri için kaynak satırı kendiliğinden yazılır */
   function kareBosalt(gv, hepsi) {
     var q = KR.kuy || [], i, E = []; KR.kuy = [];
+    KR.yazi = []; for (i = 0; i < metinler.length; i++) if (!metinler[i].g && metinler[i].b) ekleD(KR.yazi, metinler[i].b);   /* kaynak satırı ve balon, sahnenin kendi yazısını da örtmez */
     for (i = 0; i < q.length; i++) if (q[i].tur === 'kaynak') kaynakSon(KR.c, q[i].ids, q[i].o, q[i].g, q[i].al || KR.alan);
     if (hepsi) { for (i = 0; i < KR.ciz.length; i++) if (!KR.kay[KR.ciz[i]]) { KR.kay[KR.ciz[i]] = 1; ekleD(E, KR.ciz[i]); } if (E.length) kaynakSon(KR.c, E, {}, gv, KR.alan); }
-    KR.yazi = []; for (i = 0; i < metinler.length; i++) if (!metinler[i].g && metinler[i].b) ekleD(KR.yazi, metinler[i].b);   /* balon, sahnenin kendi yazısını da örtmez */
     balonlarCiz(KR.c, q);
   }
   function kareSon() { try { kareBosalt(proGv(), true); } catch (_) { /* yok */ } }
@@ -6575,6 +6577,7 @@ html,body{margin:0;padding:0;background:transparent;overflow:hidden}
         u = S[k].U[u0.an];
         if (!u || u.tam || !u.b) { hareket = false; engel = false; break; }
         if (u.klip) hareket = false;
+        if (SABIT5[u0.g] === 1) hareket = false; /* kp1-v5 */
         if (alan(u.b) >= buyuk) { hareket = false; engel = false; }
         if (u.zm) engel = false;
         ekleD(kb, u.b); ekleD(imz, u.imza); ekleD(ss, u.s); ekleD(pk, u.pk || null);
